@@ -7,7 +7,7 @@ import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-p
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
-import { DesktopImportedHistory, openHistoryAsset } from './DesktopImportedHistory';
+import { copyImageBytes, DesktopImportedHistory, openHistoryAsset, type HistoryImage } from './DesktopImportedHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
@@ -615,17 +615,19 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const title = () => selectedImported()?.title ?? snapshot().sessions.find(s => s.id === snapshot().sessionId)?.title ?? '新会话';
   const status = () => snapshot().current ? `${snapshot().current!.task?.status ?? (snapshot().current!.busy ? 'submitting' : 'idle')} · ${snapshot().current!.busy ? (snapshot().current!.stopping ? '停止请求中，等待收尾' : '读取事件中') : snapshot().current!.drained ? '已排空' : '未确认完成'} · ${snapshot().current!.sequence} 事件` : '加载项目/会话';
   const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode ? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
-  const imagePreview = signal<{ url: string; source: 'draft' | 'history' } | null>(null);
+  const imagePreview = signal<(HistoryImage & { source: 'draft' | 'history' }) | null>(null);
+  const imageCopy = signal<'idle' | 'copying' | 'copied' | 'error'>('idle');
   let assetRequest = 0;
   function closeImagePreview() {
     assetRequest++;
     const preview = imagePreview();
     if (preview?.source === 'history') URL.revokeObjectURL(preview.url);
-    imagePreview.set(null);
+    imagePreview.set(null); imageCopy.set('idle');
   }
   function showDraftImage(asset: Attachment) {
     closeImagePreview();
-    imagePreview.set({ url: asset.url, source: 'draft' });
+    imagePreview.set({ url: asset.url, source: 'draft', copy: async () =>
+      copyImageBytes(asset.file.type, [await asset.file.arrayBuffer()]) });
   }
   async function showSavedAsset(asset: ImportedAsset) {
     const scope = controller.current?.scope;
@@ -634,9 +636,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const request = assetRequest;
     const current = () => !disposed && request === assetRequest;
     try {
-      const url = await openHistoryAsset(value => transport('sessions.manage', value), scope, asset, current);
-      if (url && current()) imagePreview.set({ url, source: 'history' });
-      else if (url) URL.revokeObjectURL(url);
+      const preview = await openHistoryAsset(value => transport('sessions.manage', value), scope, asset, current);
+      if (preview && current()) imagePreview.set({ ...preview, source: 'history' });
+      else if (preview) URL.revokeObjectURL(preview.url);
     } catch { if (current()) sessionError.set('无法读取该会话附件'); }
   }
   async function showLocalAsset(asset: LocalAsset) {
@@ -645,9 +647,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     closeImagePreview();
     const version = assetRequest, current = () => !disposed && version === assetRequest && pickerScope() === scopeKey(scope);
     try {
-      const url = await openHistoryAsset(request => transport('sessions.manage', { ...scope, action: 'taskAsset',
+      const preview = await openHistoryAsset(request => transport('sessions.manage', { ...scope, action: 'taskAsset',
         taskId: asset.taskId, assetId: asset.id, offset: request.offset, reveal: request.reveal }), scope, asset, current);
-      if (url && current()) imagePreview.set({ url, source: 'history' });
+      if (preview && current()) imagePreview.set({ ...preview, source: 'history' });
+      else if (preview) URL.revokeObjectURL(preview.url);
     } catch { if (current()) sessionError.set('无法打开附件。'); }
   }
   const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
@@ -1464,15 +1467,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         <Button testID="history-asset-close" style={menuItem} hoverStyle={controlHover} onPress={closeImagePreview}>
           <Text style={menuLabel()}>关闭图片</Text>
         </Button>
-        <Button testID="copy-preview-image" style={menuItem} onPress={() => {
-          const url = imagePreview()?.url;
-          if (url) void (async () => {
-            const blob = await (await fetch(url)).blob();
-            const bytes = new Uint8Array(await blob.arrayBuffer()), parts = [];
-            for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
-            await Clipboard.writeImage('data:' + blob.type + ';base64,' + btoa(parts.join('')));
-          })().catch(() => sessionError.set('复制图片失败。'));
-        }}><Text style={menuLabel()}>复制图片</Text></Button>
+        <Button testID="copy-preview-image" style={menuItem} disabled={imageCopy() === 'copying'} onPress={() => {
+          const preview = imagePreview();
+          if (!preview) return;
+          imageCopy.set('copying');
+          void preview.copy().then(() => { if (imagePreview() === preview) imageCopy.set('copied'); })
+            .catch(() => { if (imagePreview() === preview) imageCopy.set('error'); });
+        }}><Text style={menuLabel()}>{imageCopy() === 'copied' ? '已复制图片' :
+          imageCopy() === 'copying' ? '正在复制…' : imageCopy() === 'error' ? '复制失败，点击重试' : '复制图片'}</Text></Button>
         <Image testID="expanded-image" src={imagePreview()!.url} style={{ width: '100%', flex: 1, objectFit: 'contain' }} />
       </Dialog>}
       {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}

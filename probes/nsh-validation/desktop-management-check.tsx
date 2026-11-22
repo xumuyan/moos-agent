@@ -334,3 +334,20 @@ test('desktop maintenance expands long history, retries and edits command and ke
   await app.press('id:shortcuts-save');
   await app.waitFor('text:已保存');
 });
+
+test('chat image previews open and acknowledge copying local and migrated attachments', async () => {
+  const app = await open('./desktop-image-copy-fixture.tsx', { width: 1240, height: 820, reducedMotion: true });
+  for (const [asset, label] of [
+    ['task-asset-0', 'local'],
+    ['history-asset-1', 'migrated'],
+  ]) {
+    await app.waitFor('id:' + asset);
+    await app.press('id:' + asset);
+    await app.waitFor('id:expanded-image');
+    await app.screenshot('chat-image-' + label + '.png');
+    await app.press('id:copy-preview-image');
+    await app.waitFor('text:已复制图片');
+    await app.press('id:history-asset-close');
+    await app.waitUntil(() => !app.shows('id:history-asset-preview'));
+  }
+});

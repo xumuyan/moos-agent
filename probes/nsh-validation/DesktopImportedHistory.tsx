@@ -1,8 +1,19 @@
-import { cleanup, effect, Image, Scroll, signal, Text, View } from 'nsh';
+import { cleanup, Clipboard, effect, Image, Scroll, signal, Text, View } from 'nsh';
 import { Button } from 'nsh/base';
 import type { Calls, ImportedAsset, ImportedPage, ImportedRequest } from './desktop-contract';
 import { controlSurface, controlHover, controlFocus } from './desktop-control-style';
 import { desktopTheme as t } from './desktop-theme';
+
+export type HistoryImage = { url: string; copy: () => Promise<void> };
+
+export async function copyImageBytes(mime: string, parts: readonly ArrayBuffer[]) {
+  const chunks: string[] = [];
+  for (const part of parts) {
+    const bytes = new Uint8Array(part);
+    for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+  }
+  await Clipboard.writeImage(`data:${mime};base64,${btoa(chunks.join(''))}`);
+}
 
 export async function openHistoryAsset(load: (request: Extract<ImportedRequest, { action: 'importedAsset' }>) => Promise<Calls['sessions.manage']['result']>,
   scope: { projectId: string; sessionId: string }, asset: ImportedAsset, current: () => boolean) {
@@ -19,21 +30,21 @@ export async function openHistoryAsset(load: (request: Extract<ImportedRequest, 
     offset += bytes.length;
     if (Boolean(chunk?.end) !== (offset === asset.bytes)) throw Error('invalid');
   }
-  return URL.createObjectURL(new Blob(parts, { type: asset.mime }));
+  return { url: URL.createObjectURL(new Blob(parts, { type: asset.mime })), copy: () => copyImageBytes(asset.mime, parts) };
 }
 
 export function DesktopImportedHistory(props: { dark: boolean; projectId: string; sessionId: string;
   load: (request: ImportedRequest) => Promise<Calls['sessions.manage']['result']> }) {
   const page = signal<ImportedPage | null>(null);
   const busy = signal(true), error = signal(''), cursors = signal<(number | null)[]>([null]);
-  const image = signal<string | null>(null);
+  const image = signal<HistoryImage | null>(null), copied = signal(false);
   let edition = 0, selection = 0, imageEdition = 0, disposed = false;
   let imageURL: string | null = null;
   const closeImage = () => {
     imageEdition++;
     if (imageURL) URL.revokeObjectURL(imageURL);
     imageURL = null;
-    image.set(null);
+    image.set(null); copied.set(false);
   };
   cleanup(() => { disposed = true; closeImage(); });
   const ink = () => ({ fontFamily: t.fontFamily, color: props.dark ? t.dark.ink : t.ink, fontSize: 13 });
@@ -57,9 +68,9 @@ export function DesktopImportedHistory(props: { dark: boolean; projectId: string
     const version = imageEdition;
     const current = () => !disposed && version === imageEdition;
     try {
-      const url = await openHistoryAsset(props.load, { projectId: props.projectId, sessionId }, asset, current);
-      if (url && current()) { imageURL = url; image.set(url); }
-      else if (url) URL.revokeObjectURL(url);
+      const preview = await openHistoryAsset(props.load, { projectId: props.projectId, sessionId }, asset, current);
+      if (preview && current()) { imageURL = preview.url; image.set(preview); }
+      else if (preview) URL.revokeObjectURL(preview.url);
     } catch { if (current()) error.set('无法读取该附件'); }
   }
   effect(() => {
@@ -77,7 +88,13 @@ export function DesktopImportedHistory(props: { dark: boolean; projectId: string
     {!!error() && <Text style={ink()}>{error()}</Text>}
     {image() ? <>
       {button('返回聊天记录', closeImage, 'imported-close-image')}
-      <Image src={image()!} style={{ flex: 1, width: '100%', objectFit: 'contain' }} />
+      {button(copied() ? '已复制图片' : '复制图片', () => {
+        const preview = image();
+        if (!preview) return;
+        void preview.copy().then(() => { if (image() === preview) copied.set(true); })
+          .catch(() => { if (image() === preview) error.set('复制图片失败。'); });
+      }, 'copy-imported-image')}
+      <Image src={image()!.url} style={{ flex: 1, width: '100%', objectFit: 'contain' }} />
     </> : page() ? <>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
         <Text style={{ ...ink(), fontSize: 12 }}>原工作区 {page()!.session.workspace} · 历史记录{page()!.session.archived ? ' · 已归档' : ''}</Text>

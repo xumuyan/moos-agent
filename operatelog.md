@@ -3618,3 +3618,12 @@
 - 验证结果：macOS 27.0.1 arm64 上定向 Host 24/24，调度 13/13，原生 `verify-desktop-theme.mjs --management` 13/13。核心 `node --test --test-concurrency=1` 419 通过、1 跳过；`npm run test:electron` 142 通过、1 跳过；M01 Rust 11/11。离线 AppKit 应用严格验签，旧 Swift helper 包内版本 2。隔离的包内 PI 从私有管道完成回环任务，并核对任务终态、轨迹与 helper 默认关闭，正常退出。证据见 `desktop-workbench-workflows-evidence.json`。
 - 遗留问题：候选包待安装和真实桌面权限/输入验收。旧 Electron 执行数据仍待单独补迁。文件当前最多 8 个，每个 5 MiB，工作区外文件使用系统选择器。文档全量 263/265，AppKit 历史 `open.err` 摘要不符及 E124 报告缺失继续阻塞推送。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): port formal desktop workbench workflows`，查询 `git log --oneline --grep="port formal desktop workbench workflows"`。
+
+## 2026-11-22 21:14:31 +08:00｜N01-D3 聊天图片预览与复制
+
+- 修改或新增内容：修复普通会话和旧会话的图片复制，独立导入历史的预览也接通复制，原生界面提供复制完成和重试提示。
+- 遇到的难题：上一候选包遗漏 NSH 剪贴板能力，点击复制失败。开发宿主的测试剪贴板不能读回图片，因此原生测试的按钮反馈需要系统剪贴板证据补充。
+- 处理方式：打包声明 `clipboard`，复制直接使用附件已读字节或草稿文件字节，预览仍使用本机图片 URL。通过独立签名 AppKit 夹具运行同一复制函数，验证后恢复原系统剪贴板。
+- 验证结果：macOS 27.0.1 arm64 原生管理 14/14，通过新本机附件与迁移附件的大图及复制反馈。独立 AppKit 依次写入并读回 17×13 和 19×11 测试图，系统实际取得 PNG。AppKit 候选包严格验签，包内剪贴板能力检查通过，私有管道用回环视觉模型验证附件存取字节一致。全量 Node 419 通过、1 跳过；Electron 142 通过、1 跳过；Rust 11/11。见 `desktop-chat-image-copy-evidence.json`。
+- 遗留问题：现用 NSH 安装版未替换。两项历史证据仍阻塞推送，旧 AppKit `open.err` 摘要不符与 E124 报告缺失，文档测试 263/265。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): copy chat images to the macOS clipboard`，查询 `git log --oneline --grep="copy chat images to the macOS clipboard"`。

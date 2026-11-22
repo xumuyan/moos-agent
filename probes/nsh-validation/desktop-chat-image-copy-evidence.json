@@ -1,0 +1,130 @@
+{
+  "base": "758bfc6c58a9f6aef6e2321a8448e2fcce0e8998",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopImportedHistory.tsx": "30243887bdc8116164e4ec22821fa6de4297f33632c34ac630bebe62c9d43df1",
+    "probes/nsh-validation/DesktopView.tsx": "ec7e4f2f30bc3fbd1d897c2454dbc4a84c61ed7b2292a289a32853adc401caa6",
+    "probes/nsh-validation/desktop-management-check.tsx": "1a6cb92b8cf79918c5054755d9eae59ddf72e1bec0b72d30ba5a19a6af4b19e3",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "7c4f442c1de787894fa1b801e68edf92be643d98cb5dddeaa1ed93e9db8c7865",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "05311a147f6d9a54e1e3f829438432a44ddb40aa1668e74adc40aaee9e78eeac",
+    "tests/nsh_composer_provenance.py": "b82cf1052283ed42999ee6953232aece2eee6a329e04280c1f1c53a2f2e09a97",
+    "tests/test_nsh_desktop_appkit_chat.py": "b8971164f65291985a9a6494fe23bfce98e92f2cbb83372204e8bd2fce7a0060",
+    "tests/test_nsh_desktop_appkit_package.py": "dc82ba20006fd9e3c185e196edffa55c5f89c34836f0d28b79b5474ee78c3556"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopImportedHistory.tsx": {
+      "sha256": "b02eb776e11dd33a5c21d8fa3bd565ddcd75d43a831733022347b1c086fa7548",
+      "bytes": 7444
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "3babcfaf2037626aa129d8f7362185e02041650d06395a31cac6324cc647d4b6",
+      "bytes": 113589
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "6a42bc1e9157a9b6f0f7f6a0c57e48ca424ea2442fa2179e2125fab66a1a0f37",
+      "bytes": 18508
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "sha256": "2478e6d008afff621e8ae387c540f7517756dc294ff94bfd016404351cdada01",
+      "bytes": 17258
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "sha256": "98f385b1020d96b6ca5210c6099b74b5e7615b64f3b331ec13d75e1777fd0737",
+      "bytes": 18998
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "dca66aa5cfa9430f33d4dae457749e4c8993959b811a7fa0240528e0f7b761f8",
+      "bytes": 6486
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "e219b724e45084745fbb2bb0b14579d44c1ed6a4f27ac88475bbb8b357b6d643",
+      "bytes": 33390
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "32f8d0e114fdce1557e0a61e6e1eb4ee377c77023b9d26e5654a74fef11f1ef2",
+      "bytes": 6114
+    },
+    "probes/nsh-validation/desktop-image-copy-fixture.tsx": {
+      "sha256": "40caf8da05f32debeca4f2e461f2e30d4bc466b929dd6213db9b251526c5c465",
+      "bytes": 1764
+    }
+  },
+  "native": {
+    "passed": 14,
+    "failed": 0,
+    "capture": "artifacts/nsh-validation/desktop-theme/run-aG4i6Z/capture-inputs.json",
+    "tests": [
+      "local attachment preview and copy action",
+      "migrated attachment preview and copy action"
+    ],
+    "screenshots": [
+      {
+        "path": "artifacts/nsh-validation/desktop-theme/run-aG4i6Z/chat-image-local.png",
+        "sha256": "f9733f63cb08ceab90dd94324c8fd77373fc2cc5a8d7f6ab2c77f53d99987eba",
+        "bytes": 663261
+      },
+      {
+        "path": "artifacts/nsh-validation/desktop-theme/run-aG4i6Z/chat-image-migrated.png",
+        "sha256": "f6146f2c7e1d79450d279068d0e23db93eb27e88a9df2511b0e9d871e98efad8",
+        "bytes": 663387
+      }
+    ]
+  },
+  "systemClipboard": {
+    "appKitFixture": true,
+    "clipboardCapability": true,
+    "sizesWrittenAndRead": [
+      [
+        17,
+        13
+      ],
+      [
+        19,
+        11
+      ]
+    ],
+    "pngInspectedWithNativePasteboard": true,
+    "previousClipboardRestored": true,
+    "testHostImageClipboardReadbackAvailable": false,
+    "log": {
+      "sha256": "d10b55167e539759cf9c675e771dfc29cbaf66a4ffe5589100b41deefccd05ae",
+      "bytes": 267
+    }
+  },
+  "package": {
+    "result": "artifacts/nsh-validation/appkit-chat-interactive.EGmpNz/result.json",
+    "archive": "artifacts/nsh-validation/appkit-chat-interactive.EGmpNz/MuMa-AppKit-Chat.zip",
+    "installed": false,
+    "bundle": "/private/tmp/n01-appkit-chat-interactive-tC09u9/沐码.app",
+    "strictSignatureVerified": true,
+    "clipboardCapabilityVerified": true,
+    "assetSmoke": {
+      "packagedHost": true,
+      "loopbackVision": true,
+      "attachmentBytesEqual": true,
+      "profile": "disposable"
+    }
+  },
+  "regressions": {
+    "node": {
+      "tests": 420,
+      "pass": 419,
+      "fail": 0,
+      "skipped": 1
+    },
+    "electron": {
+      "tests": 143,
+      "pass": 142,
+      "fail": 0,
+      "skipped": 1
+    },
+    "rustPassed": 11,
+    "docs": {
+      "passed": 263,
+      "failed": 2,
+      "knownFailures": [
+        "historical AppKit open.err hash mismatch",
+        "missing E124 report.json"
+      ]
+    }
+  }
+}
