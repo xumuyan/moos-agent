@@ -1,5 +1,5 @@
 import { cleanup, Clipboard, effect, Image, List, signal, Text, View } from 'nsh';
-import { Button } from 'nsh/base';
+import { Button, ContextMenu, MenuItem } from 'nsh/base';
 import type { Calls, ImportedAsset, ImportedPage, ImportedRequest, Scope } from './desktop-contract';
 import { controlSurface, controlHover, controlFocus } from './desktop-control-style';
 import { desktopTheme as t } from './desktop-theme';
@@ -32,8 +32,9 @@ async function readImage(read: AttachmentRead, asset: { mime: string; bytes: num
     if (Boolean(chunk?.end) !== (offset === asset.bytes)) throw Error('invalid');
   }
   const blob = new Blob(parts, { type: asset.mime });
-  const duplicate = (): HistoryImage => ({ url: URL.createObjectURL(blob), copy: () => copyImageBytes(asset.mime, parts) });
-  return { url: URL.createObjectURL(blob), duplicate };
+  const copy = () => copyImageBytes(asset.mime, parts);
+  const duplicate = (): HistoryImage => ({ url: URL.createObjectURL(blob), copy });
+  return { url: URL.createObjectURL(blob), duplicate, copy };
 }
 
 export function DesktopChatAttachment(props: {
@@ -43,14 +44,18 @@ export function DesktopChatAttachment(props: {
 }) {
   const image = signal<Awaited<ReturnType<typeof readImage>>>(null);
   const failed = signal(false), attempt = signal(0);
+  const copyStatus = signal<'idle' | 'copying' | 'copied' | 'error'>('idle');
+  let menuImage: ReturnType<typeof image> = null;
   const scope = () => ({ projectId: props.scope.projectId, sessionId: props.scope.sessionId });
   const previewable = () => isPreviewImage(props.asset.mime, props.asset.bytes);
   effect(() => {
     const owner = scope(), { mime, bytes } = props.asset;
     props.testID;
     attempt();
+    menuImage = null;
     image.set(null);
     failed.set(false);
+    copyStatus.set('idle');
     if (!isPreviewImage(mime, bytes)) return;
     let active = true;
     let url: string | undefined;
@@ -75,7 +80,18 @@ export function DesktopChatAttachment(props: {
     if (previewable()) { attempt.set(attempt() + 1); return; }
     void props.read(scope(), 0, true).catch(() => failed.set(true));
   }
-  return <Button testID={props.testID} onPress={open}
+  async function copy() {
+    const current = menuImage;
+    if (!current || current !== image() || copyStatus() === 'copying') return;
+    copyStatus.set('copying');
+    try {
+      await current.copy();
+      if (image() === current) copyStatus.set('copied');
+    } catch {
+      if (image() === current) copyStatus.set('error');
+    }
+  }
+  const attachment = () => <Button testID={props.testID} onPress={open}
     accessibilityLabel={previewable() ? '查看图片 ' + props.asset.name : props.asset.name}
     disabled={!props.asset.bytes || (previewable() && !image() && !failed())}
     hoverStyle={controlHover} focusVisibleStyle={controlFocus}
@@ -89,6 +105,21 @@ export function DesktopChatAttachment(props: {
           props.asset.name + (!props.asset.bytes ? '（文件缺失）' : failed() ? '（打开失败）' : '')}
       </Text>}
   </Button>;
+  return <View style={{ alignSelf: 'flex-start', minWidth: 0, maxWidth: '100%' }}>
+    {previewable() ? <ContextMenu disabled={!image()} trigger={attachment()}
+      onOpenChange={({ open }) => { if (open) menuImage = image(); }}
+      popupStyle={{ ...controlSurface, padding: 4, backgroundColor: props.dark ? '#18294f' : '#e7edf9' }}>
+      <MenuItem testID={props.testID + '-copy'} disabled={copyStatus() === 'copying'} onSelect={() => void copy()}
+        hoverStyle={controlHover} style={{ paddingHorizontal: 10, minHeight: 30, justifyContent: 'center' }}>
+        <Text style={{ fontFamily: t.fontFamily, fontSize: 13, color: props.dark ? t.dark.ink : t.ink }}>复制图片</Text>
+      </MenuItem>
+    </ContextMenu> : attachment()}
+    {(copyStatus() === 'copied' || copyStatus() === 'error') &&
+      <Text testID={props.testID + '-copy-feedback'} style={{ position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 4,
+        borderRadius: 6, backgroundColor: '#101c36e8', color: '#fff', fontSize: 11, pointerEvents: 'none' }}>
+        {copyStatus() === 'copied' ? '已复制图片' : '复制图片失败'}
+      </Text>}
+  </View>;
 }
 
 export function DesktopImportedHistory(props: { dark: boolean; projectId: string; sessionId: string;

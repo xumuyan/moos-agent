@@ -1,0 +1,157 @@
+{
+  "base": "3f05bddd71533a4872a73fb64ca77702bd8021f2",
+  "previousInputs": {
+    "packages/pi-runtime/desktop-tools.mjs": "e12dab00c5e49bbf1eb712ce38441b153c7ef14450ce5e15ce42d23b516f5d59",
+    "probes/nsh-validation/DesktopImportedHistory.tsx": "604fbfb6d8065618e438ba7dd3ecb7a44e1f651a0f9262bbde155fec27ab3139",
+    "probes/nsh-validation/DesktopSettings.tsx": "b044a4f411971bad35a391f2d33aa9ff7c6caafbd4e18b5ce818a805b8bcee9b",
+    "probes/nsh-validation/DesktopView.tsx": "8b45a15aa28469260bf284f37791ced39baee02bd13f0c506bdefee7a26eb55b",
+    "probes/nsh-validation/desktop-contract.ts": "b9d07cb689351a323d775986e8ef062a712aa16d3ac9a0b0c2eba7fd0b243a38",
+    "probes/nsh-validation/desktop-host.mjs": "2ae821326c0ca6d9ade229dc0ba002e3b678f90c9490283db03ae2962ccc08b0",
+    "probes/nsh-validation/desktop-management-check.tsx": "c722ec3ebc768fb265e01eeae60e5cc0a06697830fb60cd5865b2bad7e9087ac",
+    "probes/nsh-validation/desktop-management-fixture.ts": "cc8cb508f2bfba161d3c3804337c22a8d71fdebb6f1125c2bc6126ef3536b35d",
+    "probes/nsh-validation/desktop-management.test.mjs": "ff202e8fcb08f0272b2f51b380a086f8ef466acd8a90fee8aca06b99cb73b67e",
+    "tests/nsh_composer_provenance.py": "3a87383a4d119d45c52fb0f6303ecb0e615a1b7004d0ca81d5d193a223f591ae",
+    "tests/test_nsh_desktop_appkit_chat.py": "5a5cbf43fda4c412736968cd2b5267b5641fb42e8d3b86c187799ceebba28682",
+    "tests/test_nsh_desktop_appkit_package.py": "476b99419df19e8f07dc7effd41a69c3bd2eeec3eb534ef1b71c8f348b53c874",
+    "tests/test_repository_docs.py": "68e3fa47b734ab1b90f944d85811b0687cdb7c6017a5c37da8f97deb8483f586",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "2c375014e1f205ab1f9ec3807684b49350eb1b16319337fd03f9e8d63efdd95b"
+  },
+  "inputs": {
+    "packages/pi-runtime/desktop-tools.mjs": {
+      "sha256": "66a4205ff69a58b50da72808e5287736c7fdcdd949b4c3182f836cb575c86a78",
+      "bytes": 31882
+    },
+    "probes/nsh-validation/DesktopImportedHistory.tsx": {
+      "sha256": "9dea6b1effbe62687bf92f977439b1c5d594d0abbf77318c7edca3114b21b20d",
+      "bytes": 11606
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "sha256": "89e33f208a152cf3f2d540ffa735a836387d0a6171f37fcacf7ce1c86cc57d8e",
+      "bytes": 40616
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "1818abb0b66f19be1b9a4f891fd3b91b48053b58aeb0cdd8e12b4e5d3994aa5c",
+      "bytes": 114597
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "94baa4abec864e6063b86b1534a9c592c94e5549f03a8b0462a03c9566537a64",
+      "bytes": 12902
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "6626ecdf60f778bfdcf1b40d350ca4f24c02ee1515c78ce12225fb331a97596a",
+      "bytes": 43281
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "7b44f2b010244045976a0d60e97e0adb2c1dd63c0692eee1b9a3321a3bfa24fd",
+      "bytes": 22319
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "e8a45aed630e392bb4d15e5ecc3a9e0e01aa596e626cf9622f7cb89bfecc245d",
+      "bytes": 10164
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "36e6b7c39876d7ec1431219493ac5dd693098f084cc08cedd1245771ce608a5c",
+      "bytes": 29888
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "3a42ac7a5fc3a04ea6c10602010a54f04323056f9a261b624ba957cd9c143739",
+      "bytes": 6999
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "4f4d973a199e2b2d8043c59bc4da3c925607e263d4d474e7845ccad05b98a15e",
+      "bytes": 34688
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "32d787b944334bb78ce37477b166e1103b8c2819e24ebac79c643ef3e91526de",
+      "bytes": 6521
+    },
+    "tests/test_repository_docs.py": {
+      "sha256": "15291a2c8aa7778a50d0563d63a25dfc008201815efbd5966d5052ad4c1dc82e",
+      "bytes": 219020
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "sha256": "1c8aebd58dd62f17992248d0ea44480eb2fc8f36b8551231ef9c7aaab514a2c0",
+      "bytes": 8387
+    }
+  },
+  "permissionProbe": {
+    "appKitPackage": true,
+    "readOnlyHelperCall": true,
+    "bothBooleansValidated": true,
+    "independentDisposableProfile": true,
+    "terminalLaunched": true,
+    "installedGuiPermissionClaims": false
+  },
+  "package": {
+    "report": "artifacts/nsh-validation/appkit-chat-interactive.uo1EFz/result.json",
+    "archive": "artifacts/nsh-validation/appkit-chat-interactive.uo1EFz/MuMa-AppKit-Chat.zip",
+    "archiveSha256": "be1e75ef08215d3cce395cb2453909d07c5e9426fcf7da067648536c692f21f7",
+    "strictSignatureVerified": true,
+    "installed": false,
+    "clipboardCapabilityVerified": true
+  },
+  "electronComparison": {
+    "localFileActionsPlugin": true,
+    "imageActions": [
+      "copy",
+      "download",
+      "saveAs"
+    ],
+    "remainingImageActions": [
+      "download",
+      "saveAs"
+    ]
+  },
+  "native": {
+    "platform": "macOS 27.0.1 arm64",
+    "passed": 17,
+    "failed": 0,
+    "rightClickCopyExercise": [
+      "local",
+      "migrated",
+      "read-only imported"
+    ],
+    "separatePermissionRefresh": true,
+    "copyTargetBoundToMenuOpen": true,
+    "realPasteboardReadbackInThisRun": false,
+    "log": "artifacts/nsh-validation/desktop-theme/run-0uFgmZ/test.log",
+    "screenshots": {
+      "artifacts/nsh-validation/desktop-theme/run-0uFgmZ/settings-permission-status.png": {
+        "bytes": 1269762,
+        "sha256": "6424f960ffff59c8049e01e785d1bb3355bd2080b97468cabcf628b459878758"
+      },
+      "artifacts/nsh-validation/desktop-theme/run-0uFgmZ/chat-context-copy-local.png": {
+        "bytes": 1485380,
+        "sha256": "ff98e7a255b2439de2d46f0cfc69d1ed76a3ffcad931f4b3ee86a91788c14f82"
+      },
+      "artifacts/nsh-validation/desktop-theme/run-0uFgmZ/chat-context-copy-migrated.png": {
+        "bytes": 1487672,
+        "sha256": "364179a8017db7458f87fd86db23dbb7033131f78799cc3f0c5aa499815bc672"
+      }
+    }
+  },
+  "regressions": {
+    "node": {
+      "passed": 420,
+      "failed": 0,
+      "skipped": 1
+    },
+    "electron": {
+      "passed": 142,
+      "failed": 0,
+      "skipped": 1
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    },
+    "docs": {
+      "passed": 265,
+      "failed": 2,
+      "knownFailures": [
+        "historical AppKit open.err hash mismatch",
+        "missing E124 report.json"
+      ]
+    }
+  }
+}

@@ -3663,3 +3663,12 @@
 - 验证结果：macOS 27.0.1 arm64。卸载一次性更新进程前核对执行回执、单实例、界面和 Host 摘要。6 个项目、10 个会话、1,709 条消息、6 条任务、2,605 条事件和 20 条设置逐行保留。26 个旧档会话及 177 张旧档图片可读取，2 个服务、8 个模型及档位可读，模型凭据与保护文件字节一致。本次停机备份和前一份 NSH 程序包已清理。见 `desktop-chat-recovery-evidence.json` 的 `localUpdate`。
 - 遗留问题：原任务未自动续跑，本次使用正式档案做只读核对，未向模型发送请求。新增安装回执检查通过。文档测试 265/267，既有 AppKit `open.err` 摘要不符和 E124 报告缺失仍阻塞 GitHub 推送。
 - 对应 Git 提交：唯一说明 `docs(N01-D3): record local chat recovery update`，查询 `git log --oneline --grep="record local chat recovery update"`。
+
+## 2026-11-23 07:47:05 +08:00｜N01-D3 聊天图片右键复制与系统授权状态
+
+- 修改或新增内容：聊天内的图片加「复制图片」右键菜单，保留左键大图。设置的命令执行页分别显示屏幕录制及辅助功能授权并提供刷新。核对旧 Electron 包内 file-actions 插件，下载和另存为仍是 NSH 图片菜单的差异。
+- 遇到的难题：初验权限状态已显示，测试定位器将文字自身误当成父容器。改为使用权限行定位。并发构建期间原生测试有两项超时，串行复跑通过。首次核心回归的契约正则仍只接受旧 RPC，补上权限查询的明确形状后通过。
+- 处理方式：缩略图的菜单动作绑定打开时那张已加载图片，复用原剪贴板编码。权限查询按需调用随包的只读 helper，返回屏幕录制与辅助功能两个独立布尔值。探针失败显示无法读取；读取和刷新均独立于桌面操作开关和保存。
+- 验证结果：macOS 27.0.1 arm64。`verify-desktop-theme.mjs --management` 同一皮肤原生 17/17，覆盖本机、迁移及独立旧档右键复制与权限独立刷新。签名交互候选解包验签，通过隔离私有管道调用真实权限 helper，并核对布尔响应。核心 `node --test --test-concurrency=1` 420 通过、1 跳过，`npm run test:electron -- --test-concurrency=1` 142 通过、1 跳过，M01 Rust 离线 11/11。见 `desktop-image-actions-permissions-evidence.json`，证据对应提交前工作区。
+- 遗留问题：本轮开发宿主验证复制菜单和反馈，未另做系统剪贴板图像读回；包内权限探针为终端隔离验证，已安装 GUI 的真实授权状态待更新后确认。本机应用未更新。文档检查 265/267，既有 AppKit `open.err` 摘要不符与 E124 报告缺失仍阻塞 GitHub 推送。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): copy chat images and show desktop permission status`，查询 `git log --oneline --grep="copy chat images and show desktop permission status"`。

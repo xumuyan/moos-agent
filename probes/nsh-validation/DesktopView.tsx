@@ -541,6 +541,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (!('execution' in result)) throw Error('invalid_response');
     return result.execution;
   }
+  async function desktopPermissions() {
+    const result = await transport('models.manage', { action: 'execution-permissions' });
+    if (!('desktopPermissions' in result)) throw Error('invalid_response');
+    return result.desktopPermissions;
+  }
   function imageSettings(params: ImageSettingsRequest) {
     return transport('models.manage', params).then(result => {
       if (!('imageSettings' in result) && !('imageProbe' in result)) throw Error('invalid_response');
@@ -1515,6 +1520,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
         statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
         onUsage={managed() ? readUsage : undefined} onExecution={backgroundAvailable() ? executionSettings : undefined}
+        onDesktopPermissions={backgroundAvailable() ? desktopPermissions : undefined}
         shortcuts={shortcuts()} shortcutStatus={shortcutStatus()} onShortcuts={backgroundAvailable() ? saveShortcuts : undefined} onImage={managed() ? imageSettings : undefined} onLayout={measured('settings-content')} />}
     </View>
   );

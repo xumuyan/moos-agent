@@ -50,6 +50,10 @@ test('shows imported history and attachments without submitting a task', async (
   await app.waitFor('text:原始回复');
   expect(app.shows('id:composer')).toBe(false);
   await app.waitFor('id:imported-asset-1-inline');
+  await app.rightClick('id:imported-asset-1');
+  await app.press('id:imported-asset-1-copy');
+  await app.waitFor('text:已复制图片');
+  expect(app.shows('id:imported-close-image')).toBe(false);
   await app.press('id:imported-asset-1');
   await app.waitFor('id:imported-close-image');
   await app.press('id:imported-close-image');
@@ -358,13 +362,43 @@ test('desktop maintenance expands long history, retries and edits command and ke
   await app.waitFor('text:已保存');
 });
 
-test('chat shows local and migrated images inline before opening their copyable previews', async () => {
+test('execution settings report macOS grants independently of the desktop switch and refresh them', async () => {
+  const app = await open('./Maintenance.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.press('id:settings-trigger');
+  await app.press('id:settings-section-execution');
+  const screen = 'id:execution-permission-screenCaptureGranted';
+  const accessibility = 'id:execution-permission-accessibilityGranted';
+  await app.waitFor(screen + ' >> text:已授权');
+  await app.waitFor(accessibility + ' >> text:未授权');
+
+  await app.press('id:execution-desktop');
+  await app.press('id:execution-permissions-refresh');
+  await app.waitFor(screen + ' >> text:未授权');
+  await app.waitFor(accessibility + ' >> text:已授权');
+  expect(records(app).some(call => (call.data as { action?: string }).action === 'execution-save')).toBe(false);
+  await app.screenshot('settings-permission-status.png');
+
+  await app.press('id:execution-permissions-refresh');
+  await app.waitFor(screen + ' >> text:无法读取');
+  await app.waitFor(accessibility + ' >> text:无法读取');
+  await app.press('id:execution-save');
+  const saved = records(app).find(call => (call.data as { action?: string }).action === 'execution-save');
+  expect((saved?.data as { desktopEnabled: boolean }).desktopEnabled).toBe(true);
+});
+
+test('chat copies local and migrated images from the transcript and keeps enlargement', async () => {
   const app = await open('./desktop-image-copy-fixture.tsx', { width: 1240, height: 820, reducedMotion: true });
   for (const [asset, label] of [
     ['task-asset-sample-task-0', 'local'],
     ['history-asset-1', 'migrated'],
   ]) {
     await app.waitFor('id:' + asset + '-inline');
+    expect(app.shows('id:history-asset-preview')).toBe(false);
+    await app.rightClick('id:' + asset);
+    await app.waitFor('id:' + asset + '-copy');
+    await app.screenshot('chat-context-copy-' + label + '.png');
+    await app.press('id:' + asset + '-copy');
+    await app.waitFor('id:' + asset + '-copy-feedback');
     expect(app.shows('id:history-asset-preview')).toBe(false);
     await app.screenshot('chat-inline-' + label + '.png');
     await app.press('id:' + asset);

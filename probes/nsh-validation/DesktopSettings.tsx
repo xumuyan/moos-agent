@@ -1,6 +1,6 @@
 import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
-import type { DesktopImageSettings, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
+import type { DesktopImageSettings, DesktopPermissionStatus, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
 import { reasoningEfforts as efforts } from './desktop-model-picker';
@@ -72,6 +72,7 @@ type SettingsProps = {
   shortcutStatus?: string;
   onShortcuts?: (value: DesktopShortcuts) => void;
   onExecution?: (params: ExecutionSettingsRequest) => Promise<ExecutionSettings>;
+  onDesktopPermissions?: () => Promise<DesktopPermissionStatus>;
   onImage?: (params: ImageSettingsRequest) => Promise<ImageSettingsResult>;
   onLayout?: (event: { bounds: Bounds }) => void;
 };
@@ -348,7 +349,8 @@ function ImageGeneration(props: { dark: boolean; onImage: NonNullable<SettingsPr
   </Scroll>;
 }
 
-function ExecutionPreferences(props: { dark: boolean; update: NonNullable<SettingsProps['onExecution']> }) {
+function ExecutionPreferences(props: { dark: boolean; update: NonNullable<SettingsProps['onExecution']>;
+  readPermissions?: SettingsProps['onDesktopPermissions'] }) {
   const config = signal<ExecutionSettings | null>(null);
   const busy = signal(false), status = signal('');
   const ink = () => props.dark ? '#e7edfa' : '#172b50';
@@ -360,6 +362,25 @@ function ExecutionPreferences(props: { dark: boolean; update: NonNullable<Settin
     }).catch(() => { if (active) status.set('读取执行设置失败。'); });
     return () => { active = false; };
   });
+  const permissions = signal<DesktopPermissionStatus | null>(null);
+  const permissionRequest = signal(0);
+  const canCheckPermissions = () => !!props.readPermissions;
+  effect(() => {
+    permissionRequest();
+    if (!canCheckPermissions()) return;
+    let active = true;
+    permissions.set(null);
+    void props.readPermissions!().then(value => {
+      if (active) permissions.set(value);
+    }).catch(() => { if (active) permissions.set({ status: 'unknown' }); });
+    return () => { active = false; };
+  });
+  function permissionText(key: 'screenCaptureGranted' | 'accessibilityGranted') {
+    const value = permissions();
+    if (value === null) return '正在检查';
+    if (value.status === 'ready') return value[key] ? '已授权' : '未授权';
+    return value.status === 'unavailable' ? '不可用' : '无法读取';
+  }
   function change(value: Partial<ExecutionSettings>) {
     const saved = config();
     if (saved) config.set({ ...saved, ...value });
@@ -390,6 +411,20 @@ function ExecutionPreferences(props: { dark: boolean; update: NonNullable<Settin
         '启用后普通聊天可调用桌面工具，需要 macOS 屏幕录制与辅助功能权限。' : '当前构建未提供 macOS 桌面工具。'}
         checked={config()!.desktopEnabled} disabled={busy() || !config()!.desktopAvailable}
         onChange={desktopEnabled => change({ desktopEnabled })} color={ink()} muted={ink()} />
+      {canCheckPermissions() && <View testID="execution-system-permissions" style={{ gap: 7 }}>
+        {([['screenCaptureGranted', '屏幕录制'], ['accessibilityGranted', '辅助功能']] as const).map(([key, label]) =>
+          <View testID={'execution-permission-' + key}
+            style={{ ...controlSurface, paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Text style={{ ...text(), flex: 1 }}>{label}</Text>
+            <Text style={text()}>{permissionText(key)}</Text>
+          </View>)}
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button testID="execution-permissions-refresh" disabled={permissions() === null}
+            onPress={() => permissionRequest.set(permissionRequest() + 1)} hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+            style={{ ...controlSurface, padding: 7 }}><Text style={text()}>刷新授权状态</Text></Button>
+          <Text style={{ ...text(), fontSize: 12 }}>可在系统设置的「隐私与安全性」中授权。</Text>
+        </View>
+      </View>}
       <Button testID="execution-save" style={{ ...controlSurface, padding: 9, alignSelf: 'flex-start' }}
         disabled={busy()} onPress={() => void save()} hoverStyle={controlHover}><Text style={text()}>保存</Text></Button>
     </>}
@@ -546,7 +581,7 @@ export function DesktopSettings(props: SettingsProps) {
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
             section() === 'image' && props.onImage ? <ImageGeneration dark={props.dark} onImage={props.onImage} /> :
-            section() === 'execution' && props.onExecution ? <ExecutionPreferences dark={props.dark} update={props.onExecution} /> :
+            section() === 'execution' && props.onExecution ? <ExecutionPreferences dark={props.dark} update={props.onExecution} readPermissions={props.onDesktopPermissions} /> :
             section() === 'shortcuts' && props.shortcuts && props.onShortcuts ?
               <ShortcutPreferences dark={props.dark} value={props.shortcuts} save={props.onShortcuts} status={props.shortcutStatus} /> :
             section() === 'usage' && props.onUsage ? <TokenUsage dark={props.dark} onUsage={props.onUsage} /> :

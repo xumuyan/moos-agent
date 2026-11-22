@@ -50,6 +50,9 @@ export type ModelSettingsRequest = { action: 'list' } |
 export type ModelSettingsResult = { services: SavedService[]; models: DesktopModelCatalog };
 export type DesktopImageSettings = { enabled: boolean; baseUrl: string; model: string; keyConfigured: boolean };
 export type ExecutionSettings = { mode: 'workspace-write' | 'danger-full-access'; desktopEnabled: boolean; desktopAvailable: boolean };
+export type DesktopPermissionStatus =
+  { status: 'ready'; screenCaptureGranted: boolean; accessibilityGranted: boolean } |
+  { status: 'unavailable' | 'unknown' };
 export type ExecutionSettingsRequest = { action: 'execution-status' } |
   { action: 'execution-save'; mode: ExecutionSettings['mode']; desktopEnabled: boolean };
 export type ImageSettingsRequest = { action: 'image-status' } |
@@ -88,8 +91,8 @@ export type Calls = {
     (Scope & { action: 'messageText'; messageId: string; offset: number }) |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
     result: { sessions: Session[]; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
-  'models.manage': { params: ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest | ExecutionSettingsRequest;
-    result: ModelSettingsResult | { usage: DesktopUsageSummary } | ImageSettingsResult | { execution: ExecutionSettings } };
+  'models.manage': { params: ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest | ExecutionSettingsRequest | { action: 'execution-permissions' };
+    result: ModelSettingsResult | { usage: DesktopUsageSummary } | ImageSettingsResult | { execution: ExecutionSettings } | { desktopPermissions: DesktopPermissionStatus } };
   'images.stage': { params: Scope & { batchId: string; draft?: true; index: number; offset: number; data: string; mime: string; name?: string };
     result: Record<string, never> };
   // Only the trusted persistent fixture enables this historical (not live) view.

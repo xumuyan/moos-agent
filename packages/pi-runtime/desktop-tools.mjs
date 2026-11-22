@@ -113,6 +113,14 @@ function assertHelperPayload(payload) {
   return payload;
 }
 
+export async function readDesktopPermissions(helperPath, { signal, timeoutMs = 10000 } = {}) {
+  const payload = assertHelperPayload(await runHelper(helperPath, ['permissions'], { signal, timeoutMs }));
+  if (typeof payload.screenCaptureGranted !== 'boolean' || typeof payload.accessibilityGranted !== 'boolean') {
+    throw new Error('无效的桌面权限状态');
+  }
+  return payload;
+}
+
 export function createDesktopTools({ helperPath, dataDir, ownerId, getMode, emit, queue = SHARED_QUEUE, queueLimits = {}, taskSignal, compressImage }) {
   if (!helperPath || typeof helperPath !== 'string' || !existsSync(helperPath)) return [];
   // P03.13.21：发给模型的截图经图片预算压缩（sdk-runtime 注入；未注入/失败时原样返回），
@@ -222,8 +230,7 @@ export function createDesktopTools({ helperPath, dataDir, ownerId, getMode, emit
     async execute(toolCallId, input, signal) {
       signal?.throwIfAborted();
       if (mode() === 'read-only') throw new Error('当前会话为只读权限，桌面操作不可用');
-      const payload = await runHelper(helperPath, ['permissions'], { timeoutMs: 10000, signal });
-      assertHelperPayload(payload);
+      const payload = await readDesktopPermissions(helperPath, { signal });
       const text = [
         `屏幕录制权限：${payload.screenCaptureGranted ? '已授予' : '未授予'}`,
         `辅助功能权限：${payload.accessibilityGranted ? '已授予' : '未授予'}`,
@@ -442,7 +449,7 @@ export function createDesktopTools({ helperPath, dataDir, ownerId, getMode, emit
       if (!/^[A-Za-z0-9][A-Za-z0-9.-]{0,199}$/.test(bundleId)) throw new Error('bundleId 格式非法');
       if (!input.transactionId) throw new Error('切换应用需要 desktop_begin 事务');
       return guarded(`${input.action === 'launch' ? '启动' : '切换'}应用 ${bundleId}`, signal, async (lockSignal) => {
-        const permissions = assertHelperPayload(await runHelper(helperPath, ['permissions'], { signal: lockSignal }));
+        const permissions = await readDesktopPermissions(helperPath, { signal: lockSignal, timeoutMs: 30000 });
         if (!permissions.accessibilityGranted || !permissions.screenCaptureGranted) throw new Error(permissionGuidance(!permissions.accessibilityGranted ? 'accessibility' : 'screen-capture'));
         if (lastFocus && !isDeepStrictEqual(lastFocus, await readFocus(lockSignal))) throw changedFocus();
         transaction.invalidateObservation(input.transactionId);

@@ -16,6 +16,7 @@ export function managementFixture(switching = false, maintenance = false) {
   const ok = (result: unknown) => ({ version: 1, id: 'test', ok: true, result });
   let execution = { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true };
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
+  let permissionChecks = 0;
   let goalSubmission = false;
   return { handlers: {
     'projects.list': () => ok({ projects: [{ id: 'demo', name: '候选验收' }, { id: 'other', name: '隔离验收' }], models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
@@ -74,6 +75,12 @@ export function managementFixture(switching = false, maintenance = false) {
     },
     'models.manage': (p: Calls['models.manage']['params']) => {
       if (p.action === 'execution-status') return ok({ execution });
+      if (p.action === 'execution-permissions') {
+        const checks = ++permissionChecks;
+        return ok({ desktopPermissions: checks === 3 ? { status: 'unknown' } : {
+          status: 'ready', screenCaptureGranted: checks === 1, accessibilityGranted: checks !== 1,
+        } });
+      }
       if (p.action === 'execution-save') {
         execution = { mode: p.mode, desktopEnabled: p.desktopEnabled, desktopAvailable: true };
         return ok({ execution });

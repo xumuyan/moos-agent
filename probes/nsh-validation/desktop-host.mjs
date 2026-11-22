@@ -428,6 +428,16 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             exact(p, ['action']);
             return { execution: executionSettings() };
           }
+          if (p?.action === 'execution-permissions') {
+            exact(p, ['action']);
+            if (!desktopHelperPath) return { desktopPermissions: { status: 'unavailable' } };
+            return import('../../packages/pi-runtime/desktop-tools.mjs')
+              .then(({ readDesktopPermissions }) => readDesktopPermissions(desktopHelperPath, { timeoutMs: 4000 }))
+              .then(({ screenCaptureGranted, accessibilityGranted }) => ({
+                desktopPermissions: { status: 'ready', screenCaptureGranted, accessibilityGranted },
+              }))
+              .catch(() => ({ desktopPermissions: { status: 'unknown' } }));
+          }
           if (p?.action === 'execution-save') {
             exact(p, ['action', 'mode', 'desktopEnabled']);
             if (!['workspace-write', 'danger-full-access'].includes(p.mode) || typeof p.desktopEnabled !== 'boolean' ||

@@ -437,3 +437,37 @@ test('execution preferences are read in the selected tasks and stay disabled unt
   await host.close(); host = await launch();
   assert.deepEqual(status(), { mode: 'danger-full-access', desktopEnabled: true, desktopAvailable: true });
 });
+
+
+test('desktop permission settings recheck both grants read-only and distinguish probe failures', async t => {
+  const { launch } = await profile(t);
+  const noHelper = await launch();
+  const request = { action: 'execution-permissions' };
+  assert.deepEqual(result(noHelper, 'models.manage', request), { desktopPermissions: { status: 'unavailable' } });
+  await noHelper.close();
+
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'n01-permissions-helper-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const binary = join(root, 'read-only-permissions');
+  const stub = payload => writeFile(binary, [
+    '#!/bin/sh', '[ "$#" -eq 1 ] && [ "$1" = permissions ] || exit 2',
+    "printf '%s' '" + JSON.stringify(payload) + "'", '',
+  ].join('\n'), { mode: 0o700 });
+  await stub({ helperVersion: '2', screenCaptureGranted: false, accessibilityGranted: true, activeDisplays: 2 });
+  const fixture = await profile(t, { desktopHelperPath: binary });
+  const host = await fixture.launch();
+  const settings = () => result(host, 'models.manage', { action: 'execution-status' }).execution;
+  const probe = async () => {
+    const response = await call(host, 'models.manage', request);
+    assert.equal(response.ok, true);
+    return response.result.desktopPermissions;
+  };
+  const before = settings();
+  assert.equal(code(host, 'models.manage', { ...request, path: binary }), 'invalid_request');
+  assert.deepEqual(await probe(), { status: 'ready', screenCaptureGranted: false, accessibilityGranted: true });
+  await stub({ helperVersion: '2', screenCaptureGranted: true, accessibilityGranted: false });
+  assert.deepEqual(await probe(), { status: 'ready', screenCaptureGranted: true, accessibilityGranted: false });
+  await stub({ helperVersion: '2', screenCaptureGranted: true, accessibilityGranted: 'unknown' });
+  assert.deepEqual(await probe(), { status: 'unknown' });
+  assert.deepEqual(settings(), before);
+});

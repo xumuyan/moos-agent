@@ -6,6 +6,8 @@ import hashlib
 import subprocess
 import unittest
 
+from nsh_composer_provenance import current_composer_input
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -3257,7 +3259,8 @@ class ClickSettleEvidenceTests(unittest.TestCase):
         for i in [3, 4, 5, 7]:
             self.assertEqual(seq[i]['focus'], seq[2]['focus'])
         for name, sha in e['package']['runtimeSha256'].items():
-            self.assertEqual(hashlib.sha256((ROOT / 'packages/pi-runtime' / name).read_bytes()).hexdigest(), sha)
+            path = 'packages/pi-runtime/' + name
+            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), current_composer_input(self, path, sha))
         self.assertEqual(e['validation']['core'], 227)
         self.assertEqual(e['validation']['docs'], 108)
         self.assertTrue(all(value is False for value in e['deployment'].values()))
