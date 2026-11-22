@@ -49,7 +49,8 @@ export async function serveDesktopPipe({ input = process.stdin, output = process
         try { request = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(pending)); }
         catch { request = null; }
         pending = Buffer.alloc(0);
-        const response = JSON.stringify(host.call(request)) + '\n';
+        const response = JSON.stringify(await host.call(request)) + '\n';
+        if (stopped) break;
         if (Buffer.byteLength(response) > MAX_RESPONSE_BYTES) throw new Error('Response limit');
         // Exactly one bounded write in flight. A stalled reader cannot retain live PI forever.
         await new Promise((resolve, reject) => {

@@ -1,0 +1,155 @@
+{
+  "base": "08e5658d729ce617aa66f4f726ba6cc0be89113b",
+  "previousInputs": {
+    "packages/pi-runtime/image-tool.mjs": "4d0af6ad333150ad9881c8ffa57c1f38e9c73d2dbdebacfa099c17ae3a52400d",
+    "packages/pi-runtime/image-tool.test.mjs": "affcdfdc4335901a0b608f0947c48306529bd09b7689d95313563643981f3246",
+    "probes/nsh-validation/DesktopSettings.tsx": "6370ebedf157d278c250b617e3a514479bd1458f61635708a83d9ee5325171e0",
+    "probes/nsh-validation/DesktopView.tsx": "e5806437215ca22b9ff00c843635eac00690e76de8484c897b6aeb07fa4510de",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "08b94bc98825684a65d29c442faaa1f9f5cecc8cb263323ac75ad2c28ef35bab",
+    "probes/nsh-validation/desktop-contract.ts": "8ac011749211c11c3ccf561c0bf8ab26694708c7d1b9457dd1c8a3d3acc670ef",
+    "probes/nsh-validation/desktop-host-stdio.mjs": "3860772afd2e76bb357464594721079860de09be36d5c5ff896a00abb63ca802",
+    "probes/nsh-validation/desktop-host.mjs": "1465c19e0d7eeb6b2e578b7d35dc1cc2e9d9d6bc403a565aabf2e95c975cfbbe",
+    "probes/nsh-validation/desktop-management-check.tsx": "34205ca8242a03cc8a0bd29d327c3ea92119c8d25ae0e31a212f5d87ea128d7b",
+    "probes/nsh-validation/desktop-management-fixture.ts": "cf8a186739d3e49ae6690b4af3e54dde0fb5b57b1d8d2fc2f47ed98c2e751305",
+    "probes/nsh-validation/desktop-management.test.mjs": "c3ddf7803203716052df0188e10eee36d6018b56050b2c1e231b5fea1ff9955f",
+    "probes/nsh-validation/desktop-model-fixture.mjs": "faaf6ddffb9ae592527ff8f8ec90a96b0bc328ca5418f6d34d4d34522871008e",
+    "probes/nsh-validation/desktop-model-services.mjs": "81db3987824f16d3171a23b21bc8ebbb5ba89f665713309c40b1acf8a508a4a6",
+    "probes/nsh-validation/desktop-theme.ts": "e0ed0c35c5020a28a6674a7aa02a435f328109e850814247da2cdf4440d9c342",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "aa7b6b4a1fbbbd7466d80daaf28a6dd4edf91e503272858705aa94e3e2e7b506",
+    "tests/nsh_composer_provenance.py": "dd64351e16cdcd5c33a2cc8c0049b9c545880c5df27143b025b5939ad266bef9",
+    "tests/test_nsh_desktop_appkit_chat.py": "27341796ac8d427dedf8992334edb5ca7f4d29bc31a30f1644cb25ba366de874",
+    "tests/test_nsh_desktop_appkit_package.py": "96bcfee7d890817f7c541ba07d64939341a928f67fc1539326ab06eb1e32d283"
+  },
+  "inputs": {
+    "packages/pi-runtime/image-tool.mjs": {
+      "sha256": "b6180a85beda6c623cfd2772a7f7b664b243c2148674d01c29d5740f32f9499b",
+      "bytes": 13283
+    },
+    "packages/pi-runtime/image-tool.test.mjs": {
+      "sha256": "2c630650e546549ee7585298f9a7a3ed7da76a5d2fc85a8e61778c9b7d0a86cc",
+      "bytes": 15811
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "sha256": "7523c065a5e325b357434ef086b85f43a8d0d841d2153fff4f8157a741efbaea",
+      "bytes": 32239
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "6bf367c3a5774ca5e55a97c299c6061b4f2a10b5003aed08eab98054d7236895",
+      "bytes": 94230
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "sha256": "3ce876a600aaa921b9e1cccd17baea1648c6a584706209c5883cbb982be056d8",
+      "bytes": 8224
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "a692b3603783dc3787e90c08f93057539059c5e56811ca40aa7632968872be53",
+      "bytes": 9980
+    },
+    "probes/nsh-validation/desktop-host-stdio.mjs": {
+      "sha256": "caae0a8159bf43d89957e328f20e7c6ced65a228d32ced8461b4362ad9edc7c1",
+      "bytes": 4248
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "29be4afc49493ea444533026258952d5f6b39e49d79fd33144881443063232ab",
+      "bytes": 30292
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "e4cf4ab671d9ba1768ad54d43f52ea803296c259bd6eee152267e4e61daef39b",
+      "bytes": 15573
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "90eaf8c630b0902f240d191d75452de01acf9ce62e04cae9ede40c5ffe035ade",
+      "bytes": 7168
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "f533ddf252918580bc720e96000ae27e9220733b88cd79917fa1575d00478646",
+      "bytes": 18045
+    },
+    "probes/nsh-validation/desktop-model-fixture.mjs": {
+      "sha256": "bc7adba7eac91bef0026422119e7dc581ec3c68b6addfcae027a34847f14a10f",
+      "bytes": 8418
+    },
+    "probes/nsh-validation/desktop-model-services.mjs": {
+      "sha256": "6f41c61d0c022138f40b9d6e9d34e74b2cebb7ea0588ec57f68e93329e5955b3",
+      "bytes": 9229
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "sha256": "791398080de7b680b809c81a9df80ac47eb98d92393869aceb4a8e9b9afe317c",
+      "bytes": 12578
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "sha256": "981fdfcfc224a7e2396606fc0a3e9fcb757b2e0b0f10876c36d0b4897d700b6b",
+      "bytes": 18793
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "e3f5600a79a9adad6064e049fe10f096bcfea5323ba50efd5bc612c1735607cb",
+      "bytes": 6152
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "fbfae2323a4935ea87c9756396631c4669e533d2f4d1cbc90022e5ce14315e30",
+      "bytes": 32538
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "24cae5268fcffd71fb521a52c81a58e1837b801d1594d2817b50433e95fee013",
+      "bytes": 5848
+    }
+  },
+  "references": {
+    "previousDesktop": [
+      "apps/electron/plugin/client.js",
+      "apps/electron/plugin/pi-models.js"
+    ],
+    "imagesApi": "https://developers.openai.com/api/reference/resources/images/methods/generate"
+  },
+  "focused": {
+    "passed": 34,
+    "failed": 0,
+    "provider": "isolated synthetic",
+    "realPiSdk": true,
+    "noExternalCalls": true,
+    "checks": [
+      "availability follows saved settings",
+      "private settings persist across restarts",
+      "connection test only requests GET /models",
+      "PI saves the generated PNG in the active workspace",
+      "relay key omitted for cross-origin asset downloads"
+    ]
+  },
+  "native": {
+    "passed": 11,
+    "failed": 0,
+    "capture": "artifacts/nsh-validation/desktop-theme/run-r83i9f/capture-inputs.json",
+    "screenshot": "artifacts/nsh-validation/desktop-theme/run-r83i9f/settings-image-generation.png",
+    "screenshotFile": {
+      "sha256": "cc7ed5217051bd2c0398402541980647b045a3a7faf4aae958782dd28183d45a",
+      "bytes": 1201845
+    }
+  },
+  "package": {
+    "evidence": "artifacts/nsh-validation/appkit-chat-interactive.uyffWb/result.json",
+    "app": "/private/tmp/n01-appkit-chat-interactive-hms9z3/沐码.app",
+    "zip": "artifacts/nsh-validation/appkit-chat-interactive.uyffWb/MuMa-AppKit-Chat.zip",
+    "installed": false,
+    "strictMacSignatureVerified": true
+  },
+  "regression": {
+    "node": {
+      "passed": 415,
+      "skipped": 1
+    },
+    "electron": {
+      "passed": 142,
+      "skipped": 1
+    },
+    "rustPassed": 11,
+    "headlessPassed": 22,
+    "docs": {
+      "passed": 263,
+      "failed": 2,
+      "knownFailures": [
+        "historical AppKit open.err hash mismatch",
+        "E124 archived report.json missing"
+      ]
+    }
+  }
+}

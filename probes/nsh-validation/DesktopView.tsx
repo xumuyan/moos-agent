@@ -2,7 +2,7 @@ import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, host, I
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { Calls, DesktopModelCatalog, ImportedAsset, ImportedSession, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { Calls, DesktopModelCatalog, ImageSettingsRequest, ImportedAsset, ImportedSession, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
@@ -397,6 +397,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const result = await transport('models.manage', { action: 'usage' });
     if (!('usage' in result)) throw Error('invalid_response');
     return result.usage;
+  }
+  function imageSettings(params: ImageSettingsRequest) {
+    return transport('models.manage', params).then(result => {
+      if (!('imageSettings' in result) && !('imageProbe' in result)) throw Error('invalid_response');
+      return result;
+    });
   }
   async function modelSettings(params: ModelSettingsRequest) {
     const result = await transport('models.manage', params);
@@ -1206,7 +1212,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
         statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
-        onUsage={managed() ? readUsage : undefined} onLayout={measured('settings-content')} />}
+        onUsage={managed() ? readUsage : undefined} onImage={managed() ? imageSettings : undefined} onLayout={measured('settings-content')} />}
     </View>
   );
 }

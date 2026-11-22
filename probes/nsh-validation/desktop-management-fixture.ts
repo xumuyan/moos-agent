@@ -11,6 +11,7 @@ export function managementFixture(switching = false) {
     updated: '2026-10-01T12:00:00Z', archived: 0, linked: null, messages: 2 };
   const image = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGNIn3qAJMQwqmFUw/DVAACx2bwQBikQCwAAAABJRU5ErkJggg==';
   let services: SavedService[] = [];
+  let imageSettings = { enabled: false, baseUrl: '', model: 'gpt-image-2.5-flare', keyConfigured: false };
   const ok = (result: unknown) => ({ version: 1, id: 'test', ok: true, result });
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
   let goalSubmission = false;
@@ -46,6 +47,13 @@ export function managementFixture(switching = false) {
       return ok({ sessions });
     },
     'models.manage': (p: Calls['models.manage']['params']) => {
+      if (p.action === 'image-status') return ok({ imageSettings });
+      if (p.action === 'image-test') return ok({ imageProbe: { ok: true, status: 200 } });
+      if (p.action === 'image-save') {
+        imageSettings = p.enabled ? { enabled: p.enabled, baseUrl: p.baseUrl, model: p.model,
+          keyConfigured: !!p.apiKey || imageSettings.keyConfigured } : { ...imageSettings, enabled: false };
+        return ok({ imageSettings });
+      }
       if (p.action === 'usage') {
         const openai = { model: 'gpt-6.2-sol', requests: 1, pricedRequests: 1, totalTokens: 3000,
           inputTokens: 1000, outputTokens: 1000, cacheReadTokens: 1000, cacheWriteTokens: 0, estimatedCny: .08122851 };

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { lstat, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { lstat, mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import { once } from 'node:events';
+import { serveDesktopPipe } from './desktop-host-stdio.mjs';
+import { MOCK_PNG } from '../../packages/pi-runtime/mock-images-server.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { startDesktopHost } from './desktop-host.mjs';
@@ -81,6 +85,71 @@ test('NSH model sites persist independently and never return keys; the selected 
     modelId: firstModel.id, reasoningEffort: 'low' });
   assert.equal((await drain(host, scope, task.id)).task.status, 'succeeded');
   assert.deepEqual(observations, [{ model: model.model, level: 'low', key: service.apiKey }]);
+});
+
+test('NSH image generation settings work through the pipe, persist and mount only when enabled in real PI', { timeout: 30000 }, async t => {
+  const { launch } = await profile(t);
+  const baseUrl = 'https://images.example.invalid/v1';
+  const apiKey = 'synthetic-image-settings-only';
+  const network = [];
+  const originalFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    if (typeof input !== 'string' || !input.startsWith(baseUrl + '/')) return originalFetch(input, options);
+    const path = input.slice(baseUrl.length);
+    network.push({ path, method: options.method ?? 'GET', authorization: options.headers.authorization,
+      ...(options.body && { body: JSON.parse(options.body) }) });
+    if (path === '/models') return Response.json({ data: [] });
+    if (path === '/images/generations') return Response.json({ data: [{ b64_json: MOCK_PNG.toString('base64') }] });
+    throw Error('unexpected synthetic endpoint');
+  });
+  let host = await launch();
+  const status = () => result(host, 'models.manage', { action: 'image-status' }).imageSettings;
+  const request = { action: 'image-save', enabled: true, baseUrl, model: 'image-local-test', apiKey };
+  const save = changes => result(host, 'models.manage', { ...request, ...changes }).imageSettings;
+  assert.deepEqual(status(), { enabled: false, baseUrl: '', model: 'gpt-image-2.5-flare', keyConfigured: false });
+  assert.equal(code(host, 'models.manage', { ...request, apiKey: '' }), 'invalid_request');
+  assert.equal(code(host, 'models.manage', { ...request, baseUrl: 'https://x.invalid/v1?secret=abc' }), 'invalid_request');
+  assert.deepEqual(save({}), { enabled: true, baseUrl, model: request.model, keyConfigured: true });
+  assert.equal(code(host, 'models.manage', { ...request, baseUrl: 'https://elsewhere.invalid/v1', apiKey: '' }), 'invalid_request');
+  assert.equal(save({ baseUrl: baseUrl + '/', apiKey: '' }).baseUrl, baseUrl);
+  const priorModel = result(host, 'models.manage', { action: 'save', service, model }).services[0].models[0];
+  await host.close();
+  host = await launch();
+  assert.equal(status().enabled, true);
+  assert.equal(result(host, 'models.manage', { action: 'list' }).services[0].models[0].id, priorModel.id);
+  const pipeInput = new PassThrough(), pipeOutput = new PassThrough();
+  const pipe = serveDesktopPipe({ input: pipeInput, output: pipeOutput, start: async () => ({ call: host.call, close() {} }) });
+  t.after(async () => { pipeInput.destroy(); await pipe; });
+  const data = once(pipeOutput, 'data');
+  pipeInput.write(JSON.stringify({ version: 1, id: 'image-connect', method: 'models.manage',
+    params: { action: 'image-test', baseUrl, apiKey: '' } }) + '\n');
+  const [frame] = await data;
+  assert.deepEqual(JSON.parse(frame).result, { imageProbe: { ok: true, status: 200 } });
+  assert.deepEqual(network, [{ path: '/models', method: 'GET', authorization: 'Bearer ' + apiKey }]);
+  const scope = scopeFor(host);
+  const workspace = result(host, 'sessions.list', { projectId: scope.projectId }).sessions[0].preview.workspacePath;
+  async function generate(requestId) {
+    const { task } = result(host, 'tasks.submit', { ...scope, text: 'N01_GENERATE_IMAGE', requestId });
+    const done = await drain(host, scope, task.id);
+    assert.equal(done.task.status, 'succeeded');
+    const output = done.events.filter(event => event.type === 'text_delta').map(event => event.payload.delta).join('');
+    return { done, output };
+  }
+  const { done, output } = await generate('image-enabled');
+  assert.match(output, /图片已生成并保存到 images\//);
+  assert.ok(done.events.some(event => event.type === 'tool_end' && event.payload.toolName === 'generate_image' && !event.payload.isError));
+  assert.doesNotMatch(JSON.stringify(done), /synthetic-image-settings-only/);
+  const expected = { prompt: '合成验收图', model: 'image-local-test', n: 1 };
+  const generation = network[1];
+  assert.equal(generation.path, '/images/generations');
+  assert.equal(generation.method, 'POST');
+  assert.equal(generation.authorization, 'Bearer ' + apiKey);
+  for (const [key, value] of Object.entries(expected)) assert.equal(generation.body[key], value);
+  const [name] = await readdir(join(workspace, 'images'));
+  assert.deepEqual(await readFile(join(workspace, 'images', name)), MOCK_PNG);
+  assert.equal(save({ enabled: false, apiKey: '' }).enabled, false);
+  assert.equal((await generate('image-disabled')).output, 'N01_IMAGE_TOOL_DISABLED');
+  assert.equal(network.length, 2);
 });
 
 test('NSH sessions preserve history and ownership across archive, restart and restore', async t => {

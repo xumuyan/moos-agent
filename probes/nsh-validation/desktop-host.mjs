@@ -51,7 +51,7 @@ function publicPayload(type, payload, apiKey) {
   const commandPreview = type === 'tool_start' ? desktopCommandPreview(payload, apiKey) : undefined;
   return {
     toolCallId: String(payload.toolCallId ?? '').slice(0, 200),
-    toolName: ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls'].includes(payload.toolName) ? payload.toolName : 'other',
+    toolName: ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls', 'generate_image'].includes(payload.toolName) ? payload.toolName : 'other',
     ...(type === 'tool_end' ? { isError: payload.isError === true } : {}),
     ...(commandPreview && { commandPreview }),
   };
@@ -136,13 +136,16 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       const entry = configured ?? (liveModels ? liveModels.routes.get(modelId) : { apiKey: fixture.apiKey,
         provider: { id: 'n01-desktop-fixture', name: 'Desktop local fixture', baseUrl: fixture.baseUrl,
           model: modelId, api: 'openai-completions', contextWindow: 64000, maxTokens: 2048, imageInput: modelId === 'fixture-alternate' } });
+      const imageGen = goal ? null : modelServices?.imageConfig() ?? null;
+      const allowedTools = liveModels ? ['read', 'write', 'edit', 'ls', 'bash'] : ['read', 'write', 'bash'];
+      if (imageGen) allowedTools.push('generate_image');
       const execution = { ...options, task: { ...options.task, text: options.task.message },
-        provider: { ...entry.provider, thinkingLevel: reasoningEffort ?? 'off' }, apiKey: entry.apiKey, dataDir, imageGen: null, images,
+        provider: { ...entry.provider, thinkingLevel: reasoningEffort ?? 'off' }, apiKey: entry.apiKey, dataDir, imageGen, images,
         fork: metadata(options.conversation.id).fork ? { history: store.listMessages(options.conversation.id)
           .filter(m => m.taskId === null && ['user', 'assistant'].includes(m.role))
           .map(m => ({ role: m.role, text: m.content, timestamp: Date.parse(m.createdAt) })) } : undefined,
         permissions: { getMode: () => 'workspace-write' },
-        sessionPolicy: { allowedTools: liveModels ? ['read', 'write', 'edit', 'ls', 'bash'] : ['read', 'write', 'bash'] } };
+        sessionPolicy: { allowedTools } };
       try {
         const execute = () => !goal ? run(execution) : runDesktopTeamGoal(execution, goal, patch => {
           Object.assign(goal, patch);
@@ -289,6 +292,21 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'models.manage': {
           if (!modelServices) reject('unsupported_method');
+          if (p?.action === 'image-status') {
+            exact(p, ['action']);
+            return { imageSettings: modelServices.imageStatus() };
+          }
+          if (p?.action === 'image-save') {
+            exact(p, ['action', 'enabled', 'baseUrl', 'model', 'apiKey']);
+            if (typeof p.enabled !== 'boolean' || [p.baseUrl, p.model, p.apiKey].some(value => typeof value !== 'string')) reject('invalid_request');
+            try { return { imageSettings: modelServices.saveImage(p) }; }
+            catch { reject('invalid_request'); }
+          }
+          if (p?.action === 'image-test') {
+            exact(p, ['action', 'baseUrl', 'apiKey']);
+            if (typeof p.baseUrl !== 'string' || typeof p.apiKey !== 'string') reject('invalid_request');
+            return modelServices.testImage(p).then(imageProbe => ({ imageProbe }), () => reject('invalid_request'));
+          }
           if (p?.action === 'usage') {
             exact(p, ['action']);
             return { usage: readDesktopUsage(dbPath) };
@@ -437,15 +455,16 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     }
     // Synchronous admission: no await between idempotency lookup and task creation.
     function call(input) {
+      const failed = error => ({ version: 1, id: token(input?.id) ? input.id : null, ok: false,
+        error: { code: error instanceof Rejected ? error.code : 'internal' } });
       try {
         exact(input, ['version', 'id', 'method', 'params']);
         if (input.version !== 1 || !token(input.id) || typeof input.method !== 'string') reject('invalid_request');
         if (closed) reject('closed');
-        return { version: 1, id: input.id, ok: true, result: dispatch(input.method, input.params) };
-      } catch (error) {
-        return { version: 1, id: token(input?.id) ? input.id : null, ok: false,
-          error: { code: error instanceof Rejected ? error.code : 'internal' } };
-      }
+        const result = dispatch(input.method, input.params);
+        const success = value => ({ version: 1, id: input.id, ok: true, result: value });
+        return result instanceof Promise ? result.then(success, failed) : success(result);
+      } catch (error) { return failed(error); }
     }
     async function close() {
       closed = true;

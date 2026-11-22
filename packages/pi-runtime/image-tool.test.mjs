@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { chmod, mkdtemp, mkdir, readdir, readFile, rm, writeFile, lstat } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, readdir, readFile, rm, writeFile, lstat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { privateFile } from '../pi-adapter/index.mjs';
@@ -131,7 +131,8 @@ for (const [status, marker] of [[401, '认证失败'], [403, '认证失败'], [4
     mock.setPlan([{ status, body: { error: { message: 'private upstream detail' } } }]);
     await writeConfig(dataDir, { baseUrl: mock.baseUrl, apiKey: 'sk-wrong' });
     const tool = await createImageTool({ cwd, dataDir });
-    await assert.rejects(() => tool.execute('c', { prompt: '失败场景' }, undefined), new RegExp(marker));
+    await assert.rejects(() => tool.execute('c', { prompt: '失败场景' }, undefined), error =>
+      error.message.includes(marker) && !error.message.includes('private upstream detail'));
     assert.deepEqual(await readdir(cwd).catch(() => []), []);
   });
 }
@@ -221,4 +222,35 @@ test('generate_image mounts from host-injected settings config without any confi
   await tool.execute('call_j', { prompt: '第二次' }, undefined);
   assert.equal(mock.requests.length, 2);
   assert.ok(!existsSync(join(dataDir, 'private')));
+});
+
+
+test('generate_image uses no relay key for a signed cross-origin download', async t => {
+  const { cwd } = await workspace(); t.after(() => rm(join(cwd, '..'), { recursive: true, force: true }));
+  const download = 'https://media.example.invalid/generated.png?fixture-signature=opaque';
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url) === download) {
+      assert.equal(init.headers?.authorization, undefined);
+      assert.equal(init.redirect, 'error');
+      return new Response(PNG_BYTES);
+    }
+    assert.equal(url, 'https://images.example.invalid/v1/images/generations');
+    assert.equal(init.headers.authorization, 'Bearer synthetic-image-file-test');
+    assert.equal(init.redirect, 'error');
+    return Response.json({ data: [{ url: download }] });
+  });
+  const tool = await createImageTool({ cwd, config: { baseUrl: 'https://images.example.invalid/v1', apiKey: 'synthetic-image-file-test' } });
+  assert.match((await tool.execute('c', { prompt: '下载图片' })).content[0].text, /图片已生成/);
+  assert.equal(fetch.mock.callCount(), 2);
+  const [name] = await readdir(join(cwd, 'images'));
+  assert.deepEqual(await readFile(join(cwd, 'images', name)), PNG_BYTES);
+});
+
+test('generate_image checks the project image directory before requesting generation', async t => {
+  const { cwd, dataDir } = await workspace(); t.after(() => rm(join(cwd, '..'), { recursive: true, force: true }));
+  await symlink(dataDir, join(cwd, 'images'));
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected generation request'));
+  const tool = await createImageTool({ cwd, config: { baseUrl: 'https://images.example.invalid/v1', apiKey: 'synthetic-image-file-test' } });
+  await assert.rejects(tool.execute('c', { prompt: '路径验收' }), /images 必须是常规目录/);
+  assert.equal(fetch.mock.callCount(), 0);
 });

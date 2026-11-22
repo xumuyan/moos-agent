@@ -1,4 +1,5 @@
-import { chmod, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Type } from 'typebox';
 
@@ -116,7 +117,7 @@ function resolveFormat(input, defaults) {
   return { format, background, compression };
 }
 
-async function decodeImagePayload(payload, requestInit, signal) {
+async function decodeImagePayload(payload, config, signal) {
   const entry = Array.isArray(payload?.data) ? payload.data[0] : undefined;
   if (typeof entry?.b64_json === 'string' && entry.b64_json.length > 0) {
     const data = Buffer.from(entry.b64_json, 'base64');
@@ -126,7 +127,13 @@ async function decodeImagePayload(payload, requestInit, signal) {
     return data;
   }
   if (typeof entry?.url === 'string' && /^https?:\/\//.test(entry.url)) {
-    const response = await fetch(entry.url, { ...requestInit, signal });
+    const url = new URL(entry.url);
+    const sameOrigin = url.origin === new URL(config.baseUrl).origin;
+    if (url.username || url.password || (!sameOrigin && url.protocol !== 'https:')) {
+      throw new Error('图片下载地址无效');
+    }
+    const response = await fetch(url, { ...(sameOrigin && { headers: { authorization: `Bearer ${config.apiKey}` } }),
+      redirect: 'error', signal });
     if (!response.ok) throw new Error(`图片服务返回的下载地址不可用（HTTP ${response.status}）`);
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) {
@@ -137,18 +144,11 @@ async function decodeImagePayload(payload, requestInit, signal) {
   throw new Error('图片服务响应缺少图片数据（data[0].b64_json 或 url）');
 }
 
-function mapHttpError(status, bodyText) {
-  let detail = '';
-  try {
-    const parsed = JSON.parse(bodyText);
-    detail = typeof parsed?.error?.message === 'string' ? parsed.error.message
-      : typeof parsed?.message === 'string' ? parsed.message : '';
-  } catch { /* 保留空 detail */ }
-  const suffix = detail ? `：${detail.slice(0, 300)}` : '';
-  if (status === 401 || status === 403) return `图片服务认证失败（HTTP ${status}）${suffix}。请检查 image-gen.json 的 apiKey、分组与权限`;
-  if (status === 429) return `图片服务限流或额度不足（HTTP 429）${suffix}。请稍后重试或检查套餐额度`;
-  if (status === 400 || status === 404 || status === 422) return `图片请求被服务拒绝（HTTP ${status}）${suffix}。请检查 model、size 等参数是否为该服务支持的取值`;
-  return `图片服务暂时不可用（HTTP ${status}）${suffix}`;
+function mapHttpError(status) {
+  if (status === 401 || status === 403) return `图片服务认证失败（HTTP ${status}）。请检查密钥、分组与权限`;
+  if (status === 429) return '图片服务限流或额度不足（HTTP 429）。请稍后重试或检查套餐额度';
+  if (status === 400 || status === 404 || status === 422) return `图片请求被服务拒绝（HTTP ${status}）。请检查模型和图片尺寸`;
+  return `图片服务暂时不可用（HTTP ${status}）`;
 }
 
 /**
@@ -163,6 +163,12 @@ export async function createImageTool({ cwd, dataDir, getMode, config }) {
     try { injected = normalizeImageGenConfig(config); } catch { return null; }
   } else if (!dataDir || !await imageGenConfigExists(dataDir)) return null;
   const imagesDir = join(cwd, 'images');
+  async function checkImagesDir() {
+    const info = await lstat(imagesDir).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (info && !info.isDirectory()) throw new Error('工作区 images 必须是常规目录');
+  }
   const mode = getMode ?? (() => 'danger-full-access');
   return {
     name: IMAGE_TOOL_NAME,
@@ -193,6 +199,7 @@ export async function createImageTool({ cwd, dataDir, getMode, config }) {
         background, output_format: format, n: 1,
         ...(compression !== undefined ? { output_compression: compression } : {}),
       };
+      await checkImagesDir();
       const started = performance.now();
       let response;
       try {
@@ -200,27 +207,31 @@ export async function createImageTool({ cwd, dataDir, getMode, config }) {
           method: 'POST',
           headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
           body: JSON.stringify(body),
+          redirect: 'error',
           signal,
         });
       } catch (error) {
         if (signal?.aborted || error.name === 'AbortError') throw error;
         throw new Error(`无法连接图片服务（${config.baseUrl}）：${error.cause?.code ?? error.message}`);
       }
-      if (!response.ok) throw new Error(mapHttpError(response.status, (await response.text()).slice(0, 2000)));
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error(mapHttpError(response.status));
+      }
       let payload;
       try {
         payload = JSON.parse(await response.text());
       } catch {
         throw new Error('图片服务返回了非 JSON 响应');
       }
-      const data = await decodeImagePayload(payload, { headers: { authorization: `Bearer ${config.apiKey}` } }, signal);
+      const data = await decodeImagePayload(payload, config, signal);
       signal?.throwIfAborted();
       await mkdir(imagesDir, { recursive: true });
-      const filename = `${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${slug(prompt)}.${format}`;
+      await checkImagesDir();
+      const filename = `${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${slug(prompt)}-${randomUUID().slice(0, 8)}.${format}`;
       const target = resolve(imagesDir, filename);
       if (!within(imagesDir, target)) throw new Error('生成的保存路径异常，已拒绝写入');
-      await writeFile(target, data);
-      await chmod(target, 0o600);
+      await writeFile(target, data, { mode: 0o600, flag: 'wx' });
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
       const text = `图片已生成并保存到 ${relative(cwd, target)}（${body.size} / quality=${body.quality} / ${format}`
         + `，${data.length} 字节，用时 ${seconds} 秒）`;

@@ -68,7 +68,9 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
       const calls = input.messages.slice(index + 1).filter(m => m.role === 'assistant').flatMap(m => m.tool_calls ?? []);
       const results = input.messages.slice(index + 1).filter(m => m.role === 'tool');
       const team = teamReply(text, new Set((input.tools ?? []).map(tool => tool.function?.name)), calls, results);
-      const sequence = hold ? ['bash'] : marker ? ['write', 'read'] : [];
+      const generate = text === 'N01_GENERATE_IMAGE';
+      const imageTool = (input.tools ?? []).some(tool => tool.function?.name === 'generate_image');
+      const sequence = hold ? ['bash'] : marker ? ['write', 'read'] : generate && imageTool ? ['generate_image'] : [];
       if (!team && (calls.length > sequence.length || calls.length !== results.length || calls.some((c, i) => c.function?.name !== sequence[i] || !results.some(r => r.tool_call_id === c.id)))) return error(409);
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
       const chunk = (delta, finish_reason = null, usage) => res.write(`data: ${JSON.stringify({
@@ -90,6 +92,7 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
         const name = sequence[calls.length];
         const args = name === 'write' ? { path: 'result.txt', content: `${marker}\n` }
           : name === 'read' ? { path: 'result.txt' }
+            : name === 'generate_image' ? { prompt: '合成验收图' }
             : { command: 'printf "%s" "$$" > fixture-hold.pid && exec /bin/sleep 25', timeout: 30 };
         chunk({ tool_calls: [{ index: 0, id: `desktop_${index}_${name}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
         chunk({}, 'tool_calls');
@@ -103,7 +106,8 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
             prior.some(m => m.role === 'assistant' && textOf(m.content) === '本地夹具响应：N01_RESTART_FIRST');
           output = preserved ? 'N01_CONTEXT_PRESERVED' : 'N01_CONTEXT_MISSING';
         } else {
-          output = imageCheck ? 'N01_IMAGE_RECEIVED' : marker ? `完成 ${marker}` : hold ? '完成 HOLD' : `${prefix}${model.reasoning ? ` [${input.reasoning_effort}]` : ''}：${text.slice(0, 4096)}`;
+          output = generate ? (imageTool ? textOf(results[0]?.content) : 'N01_IMAGE_TOOL_DISABLED')
+            : imageCheck ? 'N01_IMAGE_RECEIVED' : marker ? `完成 ${marker}` : hold ? '完成 HOLD' : `${prefix}${model.reasoning ? ` [${input.reasoning_effort}]` : ''}：${text.slice(0, 4096)}`;
         }
         // Separate public deltas also exercise real PI streaming without a synthetic runner.
         for (const part of output.match(/.{1,16}/gs) ?? []) chunk({ content: part });

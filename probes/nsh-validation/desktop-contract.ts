@@ -39,6 +39,12 @@ export type SavedService = Omit<ServiceConfig, 'id'> & { id: string; hasKey: boo
 export type ModelSettingsRequest = { action: 'list' } |
   { action: 'save'; service: ServiceConfig & { apiKey: string }; model: ModelConfig };
 export type ModelSettingsResult = { services: SavedService[]; models: DesktopModelCatalog };
+export type DesktopImageSettings = { enabled: boolean; baseUrl: string; model: string; keyConfigured: boolean };
+export type ImageSettingsRequest = { action: 'image-status' } |
+  { action: 'image-save'; enabled: boolean; baseUrl: string; model: string; apiKey: string } |
+  { action: 'image-test'; baseUrl: string; apiKey: string };
+export type ImageSettingsResult = { imageSettings: DesktopImageSettings } |
+  { imageProbe: { ok: boolean; status: number | null } };
 export type DesktopUsageCounts = {
   requests: number; pricedRequests: number; totalTokens: number; inputTokens: number; outputTokens: number;
   cacheReadTokens: number | null; cacheWriteTokens: number | null; estimatedCny: number | null;
@@ -63,8 +69,8 @@ export type Calls = {
   'sessions.manage': { params: { projectId: string; action: 'listArchived' } |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
     result: { sessions: Session[]; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
-  'models.manage': { params: ModelSettingsRequest | { action: 'usage' };
-    result: ModelSettingsResult | { usage: DesktopUsageSummary } };
+  'models.manage': { params: ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest;
+    result: ModelSettingsResult | { usage: DesktopUsageSummary } | ImageSettingsResult };
   'images.stage': { params: Scope & { batchId: string; draft?: true; index: number; offset: number; data: string; mime: string };
     result: Record<string, never> };
   // Only the trusted persistent fixture enables this historical (not live) view.

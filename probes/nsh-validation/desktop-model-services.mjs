@@ -34,6 +34,22 @@ function checkedGroup(input, groupId, key) {
   return { id: groupId, name: input.name.trim(), baseUrl: url.href.replace(/\/$/, ''), api: input.api, service: input.service, apiKey: key };
 }
 
+const defaultImageModel = 'gpt-image-2.5-flare';
+const validImageKey = value => typeof value === 'string' && /^[\x21-\x7e]{1,4096}$/.test(value);
+function imageBase(value) {
+  if (!validText(value, 2048)) throw Error('invalid_request');
+  const url = new URL(value.trim());
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+      /\/(?:models|images\/generations)\/*$/i.test(url.pathname)) throw Error('invalid_request');
+  return url.href.replace(/\/+$/, '');
+}
+function checkedImage(input, apiKey) {
+  if (typeof input.enabled !== 'boolean' || !validImageKey(apiKey)) throw Error('invalid_request');
+  const model = typeof input.model === 'string' && input.model.trim() ? input.model.trim() : defaultImageModel;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/.test(model)) throw Error('invalid_request');
+  return { enabled: input.enabled, baseUrl: imageBase(input.baseUrl), model, apiKey };
+}
+
 export function desktopModelServices(root, fixtureOptions) {
   const folder = join(root, 'private');
   const file = join(folder, 'credentials.json');
@@ -42,7 +58,7 @@ export function desktopModelServices(root, fixtureOptions) {
   if (!folderInfo.isDirectory() || folderInfo.uid !== process.getuid() || (folderInfo.mode & 0o777) !== 0o700) {
     throw Error('Unsafe model service directory');
   }
-  let groups = [];
+  let groups = [], image;
   try {
     const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     try {
@@ -51,6 +67,7 @@ export function desktopModelServices(root, fixtureOptions) {
           (info.mode & 0o777) !== 0o600 || info.size > limit) throw Error('Unsafe model service file');
       const data = JSON.parse(readFileSync(fd, 'utf8'));
       if (data.version !== 1 || !Array.isArray(data.groups) || data.groups.length > 8) throw Error('Invalid model services');
+      if (data.imageGeneration !== undefined) image = checkedImage(data.imageGeneration, data.imageGeneration?.apiKey);
       const ids = new Set();
       groups = data.groups.map(input => {
         const unique = id => {
@@ -65,8 +82,8 @@ export function desktopModelServices(root, fixtureOptions) {
     } finally { closeSync(fd); }
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
-  function persisted(next) {
-    const value = JSON.stringify({ version: 1, groups: next });
+  function persisted(next, nextImage = image) {
+    const value = JSON.stringify({ version: 1, groups: next, ...(nextImage && { imageGeneration: nextImage }) });
     if (Buffer.byteLength(value) > limit) throw Error('limit');
     const stage = join(folder, randomUUID());
     try {
@@ -74,6 +91,7 @@ export function desktopModelServices(root, fixtureOptions) {
       try { writeFileSync(fd, value); fsyncSync(fd); } finally { closeSync(fd); }
       renameSync(stage, file);
       groups = next;
+      image = nextImage;
     } finally { rmSync(stage, { force: true }); }
   }
 
@@ -93,8 +111,37 @@ export function desktopModelServices(root, fixtureOptions) {
     return groups.map(({ apiKey, ...group }) => ({ ...group, hasKey: !!apiKey }));
   }
 
+  function imageStatus() {
+    return { enabled: image?.enabled ?? false, baseUrl: image?.baseUrl ?? '',
+      model: image?.model ?? defaultImageModel, keyConfigured: !!image };
+  }
+
   return {
-    list, catalog,
+    list, catalog, imageStatus,
+    imageConfig() {
+      return image?.enabled ? { baseUrl: image.baseUrl, model: image.model, apiKey: image.apiKey } : null;
+    },
+    saveImage(input) {
+      if (input.enabled === false) {
+        if (image?.enabled) persisted(groups, { ...image, enabled: false });
+      } else {
+        const baseUrl = imageBase(input.baseUrl);
+        const key = input.apiKey || (image?.baseUrl === baseUrl ? image.apiKey : undefined);
+        persisted(groups, checkedImage({ ...input, baseUrl }, key));
+      }
+      return imageStatus();
+    },
+    async testImage(input) {
+      const baseUrl = imageBase(input.baseUrl);
+      const key = input.apiKey || (image?.baseUrl === baseUrl ? image.apiKey : undefined);
+      if (!validImageKey(key)) throw Error('invalid_request');
+      try {
+        const response = await fetch(baseUrl + '/models', { headers: { authorization: `Bearer ${key}` },
+          redirect: 'manual', signal: AbortSignal.timeout(7000) });
+        await response.body?.cancel().catch(() => {});
+        return { ok: response.ok, status: response.status };
+      } catch { return { ok: false, status: null }; }
+    },
     route(id) {
       for (const group of groups) {
         const model = group.models.find(m => m.id === id);

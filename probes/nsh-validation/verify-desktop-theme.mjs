@@ -64,7 +64,7 @@ mount(() => <View style={{ flex: 1 }}>
   }} onDockBadge={data => record('dockBadge', data)} call={async (name, data) => {
     const handle = (handlers as Record<string, (data: unknown) => { result: any } | Promise<{ result: any }>>)[name];
     if (['sessions.history', 'sessions.manage', 'models.manage', 'images.stage', 'tasks.submit'].includes(name)) {
-      const { service, ...rest } = data as { service?: { api: string } };
+      const { service, apiKey: _, ...rest } = data as { service?: { api: string }; apiKey?: string };
       const observed = name === 'images.stage' ? { ...rest, data: undefined } : { ...rest, ...(service && { service: { api: service.api } }) };
       record(name, observed);
     }

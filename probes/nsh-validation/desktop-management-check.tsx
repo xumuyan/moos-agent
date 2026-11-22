@@ -267,3 +267,28 @@ test('settings Token usage shows local counters, partial estimates in CNY and re
   expect(queries).toHaveLength(2);
   expect(queries.every(query => Object.keys(query.data as object).length === 1)).toBe(true);
 });
+
+test('image generation settings can test, save and reopen from the workbench', async () => {
+  const app = await open('./App.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('text:导入的会话');
+  await app.press('id:settings-trigger');
+  await app.press('id:settings-section-image');
+  await app.waitFor('id:image-generation-enabled');
+  await app.type('id:image-generation-url', 'https://images.example.invalid/v1');
+  await app.type('id:image-generation-key', 'synthetic-image-fixture');
+  await app.press('id:image-generation-test');
+  await app.waitFor('text:连接成功。');
+  await app.press('id:image-generation-enabled');
+  await app.press('id:image-generation-save');
+  await app.waitFor('text:已保存。可以在聊天中请求生成图片。');
+  await app.screenshot('settings-image-generation.png');
+  await app.press('id:settings-section-models');
+  await app.press('id:settings-section-image');
+  await app.waitFor('id:image-generation-test');
+  await app.press('id:image-generation-test');
+  await app.waitFor('text:连接成功。');
+  await app.press('id:image-generation-enabled');
+  await app.press('id:image-generation-save');
+  await app.waitFor('text:图片生成已关闭。');
+  expect(JSON.stringify(records(app)).includes('synthetic-image-fixture')).toBe(false);
+});

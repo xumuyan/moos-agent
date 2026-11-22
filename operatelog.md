@@ -3600,3 +3600,12 @@
 - 验证结果：macOS 27.0.1 arm64 运行 `verify-desktop-theme.mjs --rich` 6/6。亮暗及宽窄窗口核对上翻、点击抵达末尾、轮询与缩放。冻结原生证据与截图见 `desktop-return-latest-evidence.json`。随后在包含生图改动的工作区运行全量应用回归，结果见下一条日志。
 - 遗留问题：签名候选包待安装。两项旧文档证据仍阻塞推送，AppKit 历史 `open.err` 摘要不符及 E124 `report.json` 缺失。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): jump back to the latest chat message`，查询 `git log --oneline --grep="jump back to the latest chat message"`。
+
+## 2026-11-22 19:40:13 +08:00｜N01-D3 内置图片生成
+
+- 修改或新增内容：设置左侧增加「图片生成」，支持配置、打开、关闭和测试连接。普通聊天由 PI 调用生图，文件归属当前项目 `images/`，聊天里显示真实工具动作。
+- 遇到的难题：NSH 的 Host 原本固定关闭生图，PI 的工具白名单也未包含生成工具。首次原生测试在数据加载期间尝试输入，焦点未就绪。
+- 处理方式：启用后由 Host 从本机私有配置注入服务与工具白名单。省略密钥只在地址相同时保留已有凭据，跨域下载不传中转站密钥。测试连接用有时限的模型目录 GET，生图调用保持单次。设置读取完成后显示可编辑表单。
+- 验证结果：macOS 27.0.1 arm64。定向 `node --test --test-concurrency=1` 底层/管理/生图 34/34，真实 PI 和隔离上游核对一张 PNG 字节、路径、工具开关及重启配置。原生 `verify-desktop-theme.mjs --management` 复跑 11/11，无头 22/22。全量 Node 415 通过、1 跳过，`npm run test:electron` 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包构建后严格验签，核对包内 Host 源文件。证据见 `desktop-image-generation-evidence.json`。
+- 遗留问题：真实计费服务未调用，当前安装版未替换。文档全量 263/265，历史 AppKit `open.err` 校验及 E124 `report.json` 缺失继续阻塞 GitHub 推送。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): restore built-in image generation for chat`，查询 `git log --oneline --grep="restore built-in image generation for chat"`。

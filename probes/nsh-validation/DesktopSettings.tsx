@@ -1,6 +1,6 @@
 import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
-import type { DesktopUsageSummary, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
+import type { DesktopImageSettings, DesktopUsageSummary, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
 import { reasoningEfforts as efforts } from './desktop-model-picker';
@@ -26,6 +26,7 @@ type SettingsProps = {
   defaultModel?: string;
   onModels?: (params: ModelSettingsRequest) => Promise<ModelSettingsResult>;
   onUsage?: () => Promise<DesktopUsageSummary>;
+  onImage?: (params: ImageSettingsRequest) => Promise<ImageSettingsResult>;
   onLayout?: (event: { bounds: Bounds }) => void;
 };
 
@@ -224,6 +225,83 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
   </View>;
 }
 
+function ImageGeneration(props: { dark: boolean; onImage: NonNullable<SettingsProps['onImage']> }) {
+  const saved = signal<DesktopImageSettings | null>(null);
+  const enabled = signal(false), baseUrl = signal(''), model = signal(''), apiKey = signal('');
+  const busy = signal(false), message = signal('');
+  const ink = () => props.dark ? '#e7edfa' : '#172b50';
+  const muted = () => props.dark ? '#b9c8e3' : '#485d7e';
+  const text = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: ink() });
+  const control = () => ({ ...controlSurface, backgroundColor: props.dark ? '#122144' : '#edf2fc',
+    borderWidth: 1, borderColor: '#8a9dc76b', borderRadius: 8 });
+  function apply(value: DesktopImageSettings) {
+    saved.set(value);
+    enabled.set(value.enabled);
+    baseUrl.set(value.baseUrl);
+    model.set(value.model);
+    apiKey.set('');
+  }
+  effect(() => {
+    let stale = false;
+    void props.onImage({ action: 'image-status' }).then(result => {
+      if (!stale && 'imageSettings' in result) apply(result.imageSettings);
+    }).catch(() => { if (!stale) message.set('读取图片生成设置失败。'); });
+    return () => { stale = true; };
+  });
+  const canConnect = () => !!baseUrl().trim() && (!!apiKey().trim() ||
+    (saved()?.keyConfigured && saved()?.baseUrl === baseUrl().trim().replace(/\/+$/, '')));
+  async function submit(action: 'image-test' | 'image-save') {
+    if (busy() || !saved()) return;
+    const credentials = { baseUrl: baseUrl().trim(), apiKey: apiKey().trim() };
+    busy.set(true);
+    message.set(action === 'image-test' ? '正在测试连接…' : '');
+    try {
+      const result = await props.onImage(action === 'image-test' ? { action, ...credentials } :
+        { action, ...credentials, enabled: enabled(), model: model().trim() });
+      if ('imageSettings' in result) {
+        apply(result.imageSettings);
+        message.set(result.imageSettings.enabled ? '已保存。可以在聊天中请求生成图片。' : '图片生成已关闭。');
+      } else {
+        const { ok, status } = result.imageProbe;
+        message.set(ok ? '连接成功。' : status === null ? '无法连接图片服务。' : `连接失败（HTTP ${status}）。`);
+      }
+    } catch { message.set('请检查 HTTPS 服务地址、模型 ID 和 API 密钥。'); }
+    finally { busy.set(false); }
+  }
+  const field = (id: string, label: string, value: () => string, set: (value: string) => void,
+    maxLength: number, masked = false, placeholder?: string) =>
+    <View style={{ gap: 4 }}>
+      <Text style={text()}>{label}</Text>
+      <Input testID={id} accessibilityLabel={label} masked={masked} maxLength={maxLength}
+        autoCorrect={false} autoCapitalize="none" placeholder={placeholder} disabled={!saved() || busy()}
+        style={{ ...control(), ...text(), paddingHorizontal: 9, height: 34 }} value={value()} onChange={e => set(e.value)} />
+    </View>;
+  const button = (id: string, label: string, action: 'image-test' | 'image-save', disabled: boolean) =>
+    <Button testID={id} disabled={!saved() || busy() || disabled} onPress={() => void submit(action)}
+      hoverStyle={controlHover} focusVisibleStyle={controlFocus} disabledStyle={{ opacity: .48 }}
+      style={{ ...control(), paddingHorizontal: 13, minHeight: 34, justifyContent: 'center' }}>
+      <Text style={text()}>{label}</Text>
+    </Button>;
+  return <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 13 }}>
+    <Text style={{ ...text(), fontSize: 16, fontWeight: '600' }}>图片生成</Text>
+    <Text style={{ ...text(), color: muted() }}>在聊天中请求生成图片，图片保存在当前项目的 images/ 目录。</Text>
+    {!saved() ? <Text style={{ ...text(), color: muted() }}>{message() || '正在读取图片生成设置…'}</Text> :
+      <View style={{ gap: 13 }}>
+        <Preference id="image-generation-enabled" label="启用图片生成" description="使用你配置的 OpenAI 兼容图片服务"
+          checked={enabled()} disabled={!saved() || busy()} onChange={enabled.set} color={ink()} muted={muted()} />
+        {field('image-generation-url', '服务地址', baseUrl, baseUrl.set, 2048, false, 'https://example.com/v1')}
+        {field('image-generation-model', '模型 ID', model, model.set, 200)}
+        {field('image-generation-key', 'API 密钥', apiKey, apiKey.set, 4096, true,
+          saved()?.keyConfigured ? '已保存，留空保留' : '输入 API 密钥')}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {button('image-generation-test', '测试连接', 'image-test', !canConnect())}
+          {button('image-generation-save', '保存', 'image-save', enabled() && !canConnect())}
+        </View>
+        {!!message() && <Text testID="image-generation-message" style={{ ...text(), color: muted() }}>{message()}</Text>}
+      </View>}
+  </Scroll>;
+}
+
 const tokenFormat = new Intl.NumberFormat('zh-CN');
 const cnyFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const tokens = (value: number | null) => value === null ? '—' : tokenFormat.format(value);
@@ -311,7 +389,7 @@ export function DesktopSettings(props: SettingsProps) {
   const card = (): ViewStyle => ({ padding: 5, gap: 3, borderRadius: 12, borderWidth: 1,
     backgroundColor: props.dark ? '#101f3eba' : '#f7faffc7', borderColor: props.dark ? '#7c93c04a' : '#8a9dc75c' });
 
-  const section = signal<'models' | 'usage' | 'appearance'>('models');
+  const section = signal<'models' | 'image' | 'usage' | 'appearance'>('models');
   const width = () => Math.max(0, Math.min(props.onModels ? 884 : 520, windowSize().width - 32));
   const height = () => Math.max(0, Math.min(props.onModels ? 660 : 492, windowSize().height - 52));
   const appearanceSettings = () =>
@@ -362,8 +440,8 @@ export function DesktopSettings(props: SettingsProps) {
       {props.onModels ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
         <View testID="settings-navigation" style={{ width: Math.min(154, Math.max(108, windowSize().width * .16)),
           padding: 10, gap: 6, borderRightWidth: 1, borderColor: '#8a9dc75c' }}>
-          {([['models', '模型'], ['usage', 'Token 用量'], ['appearance', '外观与显示']] as const)
-            .filter(([id]) => id !== 'usage' || props.onUsage).map(([id, label]) =>
+          {([['models', '模型'], ['image', '图片生成'], ['usage', 'Token 用量'], ['appearance', '外观与显示']] as const)
+            .filter(([id]) => (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage)).map(([id, label]) =>
             <Button testID={`settings-section-${id}`} selected={section() === id} onPress={() => section.set(id)}
               style={{ ...controlSurface, padding: 9, borderRadius: 8, backgroundColor: section() === id ?
                 props.dark ? '#354c78' : '#d5e0f5' : 'transparent' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}>
@@ -372,6 +450,7 @@ export function DesktopSettings(props: SettingsProps) {
         </View>
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
+            section() === 'image' && props.onImage ? <ImageGeneration dark={props.dark} onImage={props.onImage} /> :
             section() === 'usage' && props.onUsage ? <TokenUsage dark={props.dark} onUsage={props.onUsage} /> :
             <Scroll testID="settings-scroll" style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 13 }}>
               {appearanceSettings()}
