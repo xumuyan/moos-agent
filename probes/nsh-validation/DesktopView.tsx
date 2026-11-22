@@ -2,7 +2,7 @@ import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, host, I
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { Calls, DesktopModelCatalog, ImportedAsset, ImportedSession, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { Calls, DesktopModelCatalog, ImportedAsset, ImportedSession, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
@@ -382,8 +382,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       throw error;
     }
   }
-  async function modelSettings(params: Calls['models.manage']['params']) {
+  async function readUsage() {
+    const result = await transport('models.manage', { action: 'usage' });
+    if (!('usage' in result)) throw Error('invalid_response');
+    return result.usage;
+  }
+  async function modelSettings(params: ModelSettingsRequest) {
     const result = await transport('models.manage', params);
+    if (!('models' in result)) throw Error('invalid_response');
     if (!disposed) {
       const next = modelCatalog(result.models);
       catalog.set(next);
@@ -1178,7 +1184,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       </Dialog>}
       {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
-        statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined} onLayout={measured('settings-content')} />}
+        statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
+        onUsage={managed() ? readUsage : undefined} onLayout={measured('settings-content')} />}
     </View>
   );
 }

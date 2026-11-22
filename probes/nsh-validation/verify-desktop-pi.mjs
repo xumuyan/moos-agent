@@ -64,10 +64,10 @@ try {
   const inputs = {};
   const persistentHost = ['desktop-persistent-stdio.mjs', 'desktop-history.mjs', 'desktop-host.mjs', 'desktop-imported-history.mjs',
     'desktop-host-stdio.mjs', 'desktop-model-fixture.mjs', 'desktop-statistics.mjs', 'desktop-profile.mjs', 'desktop-team-goal.mjs',
-    'desktop-images.mjs', 'desktop-model-services.mjs'];
+    'desktop-images.mjs', 'desktop-model-services.mjs', 'desktop-usage.mjs'];
   for (const file of [...new Set([...view, ...native, 'desktop-pi-check.tsx', 'verify-desktop-pi.mjs', 'desktop-theme-assets.mjs', 'skin-source.json',
     'desktop-host-stdio.mjs', 'desktop-host.mjs', 'desktop-imported-history.mjs', 'desktop-model-fixture.mjs', 'desktop-statistics.mjs', 'desktop-profile.mjs',
-    'desktop-live-stdio.mjs', 'desktop-live-models.mjs', 'desktop-history.mjs', 'desktop-team-goal.mjs', 'desktop-images.mjs', 'desktop-model-services.mjs',
+    'desktop-live-stdio.mjs', 'desktop-live-models.mjs', 'desktop-history.mjs', 'desktop-team-goal.mjs', 'desktop-images.mjs', 'desktop-model-services.mjs', 'desktop-usage.mjs',
     ...(persistent ? [...persistentHost, 'desktop-persistent-check.tsx'] : [])])]) {
     inputs[`probes/nsh-validation/${file}`] = await record(join(probe, file));
   }

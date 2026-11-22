@@ -244,3 +244,24 @@ test('session results show success and failure dots and clear their Dock counts 
   await app.waitUntil(() => !app.shows('id:session-result-one-succeeded') && badgeCounts().length === 4);
   expect(badgeCounts()).toEqual([1, 2, 1, 0]);
 });
+
+
+test('settings Token usage shows local counters, partial estimates in CNY and refresh', async () => {
+  const app = await open('./App.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('text:导入的会话');
+  await app.press('id:settings-trigger');
+  await app.waitFor('id:settings-section-usage');
+  await app.press('id:settings-section-usage');
+  await app.waitFor('id:settings-usage-cost');
+  expect(app.shows('text:5,200')).toBe(true);
+  expect(app.shows('text:¥0.0812')).toBe(true);
+  expect(app.shows('text:已计价 1 / 2 条')).toBe(true);
+  expect(app.shows('text:非缓存输入')).toBe(true);
+  expect(app.shows('text:glm-5')).toBe(true);
+  await app.screenshot('settings-token-usage-cny.png');
+  await app.press('id:settings-usage-refresh');
+  await app.waitFor('id:settings-usage-cost');
+  const queries = records(app).filter(call => call.name === 'models.manage' && (call.data as { action: string }).action === 'usage');
+  expect(queries).toHaveLength(2);
+  expect(queries.every(query => Object.keys(query.data as object).length === 1)).toBe(true);
+});

@@ -11,6 +11,7 @@ import { TaskFailure } from '../../services/agent/errors.mjs';
 import { desktopCommandPreview } from '../../services/agent/timeline-view.mjs';
 import { desktopFixtureModels, startDesktopModelFixture } from './desktop-model-fixture.mjs';
 
+import { readDesktopUsage } from './desktop-usage.mjs';
 import { desktopTaskStatistics } from './desktop-statistics.mjs';
 import { openDesktopHistory } from './desktop-history.mjs';
 import { leaseDesktopProfile, verifyProfileEntry } from './desktop-profile.mjs';
@@ -288,6 +289,10 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'models.manage': {
           if (!modelServices) reject('unsupported_method');
+          if (p?.action === 'usage') {
+            exact(p, ['action']);
+            return { usage: readDesktopUsage(dbPath) };
+          }
           if (p?.action === 'list') {
             exact(p, ['action']);
             return { services: modelServices.list(), models: directory() };

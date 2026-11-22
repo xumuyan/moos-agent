@@ -1,0 +1,149 @@
+{
+  "base": "9a3f76fd6e82491be3b220f6be325608b5b4324f",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopSettings.tsx": "4e6de8abadf071aae3e3bc3234ff40e162964597074177f2b42b0d2bdf7689bd",
+    "probes/nsh-validation/DesktopView.tsx": "33ee28520031f20c8ad4cdaa13da2247b84d1de290bd3439a8b65a9f046d404a",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "c0c4a7d1b2c231e5505deea66e23f9a73fc832da693ba3e46781c6c5ac305327",
+    "probes/nsh-validation/desktop-contract.ts": "f8d25004331de326ccfdee907a7846bfcd87c28310411d42242be28d3751fe31",
+    "probes/nsh-validation/desktop-host.mjs": "e2a5eb77bf284ef51bfd101cb0ebd29e86e4a41a21bf679eff8b72810da29b01",
+    "probes/nsh-validation/desktop-live-models.test.mjs": "d56281654f35d781a170ef478c26550d5eee80ea0db3e083810080e146e19610",
+    "probes/nsh-validation/desktop-management-check.tsx": "a117312e9c71b398b2c162df2d89f61d500b176020d99134aa9e9044e16f1593",
+    "probes/nsh-validation/desktop-management-fixture.ts": "997c10ea3ba66ea95ad06266d994da9ec280218b0b0985b72694d5fd723d0168",
+    "probes/nsh-validation/desktop-management.test.mjs": "d68bb91e04cb99ffc6fd86c807438d0df9eb754f716de978099c403efff4c7f8",
+    "probes/nsh-validation/desktop-package.mjs": "ef8f3999a08101eca61bd3e827d73170585abc18e4dd3c6f68def7b60966afd7",
+    "probes/nsh-validation/verify-desktop-pi.mjs": "9e7d3966b171944e1ea427c5a5a2bd0db1e96b2ba8c7b616eea06d21e355d64c",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "8920a1ee1cb4e7c219697538e68e45abf4650b400c488cca22c5d67d2e54232a",
+    "tests/nsh_composer_provenance.py": "c6bfd4a7d0f442c3a2003a37b8882f6afeb0be8e329aed9e270e73ffe446e0c1",
+    "tests/test_nsh_desktop_appkit_chat.py": "a78b1951d807ef32edfdd2ff8bc44cf2a048207543a3f988cd29245c675c7df1",
+    "tests/test_nsh_desktop_appkit_package.py": "85bcc593ffa53906eb853c8dd77cd3a05fd94113cea73460f43b69378d52403d"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "sha256": "25c336b7d9613e25cf32dfe74bcaaa125c85cf40e00bfd2f1172ff8791c7fdf9",
+      "bytes": 27158
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "067344db226e5e90882c863845749f4b9fcae99bfd3de5539617128960a7a05a",
+      "bytes": 92739
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "sha256": "08b94bc98825684a65d29c442faaa1f9f5cecc8cb263323ac75ad2c28ef35bab",
+      "bytes": 8177
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "8ac011749211c11c3ccf561c0bf8ab26694708c7d1b9457dd1c8a3d3acc670ef",
+      "bytes": 9468
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "1465c19e0d7eeb6b2e578b7d35dc1cc2e9d9d6bc403a565aabf2e95c975cfbbe",
+      "bytes": 29052
+    },
+    "probes/nsh-validation/desktop-live-models.test.mjs": {
+      "sha256": "f731cbab29a9d2115aef30f1162376df25576fc5b8e325a13196ef0ca2519b4d",
+      "bytes": 13217
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "ecfcec3c38dd29672c85a5637441946ce1bb9fcf7283c3aae05bceb83df721fe",
+      "bytes": 14149
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "cf8a186739d3e49ae6690b4af3e54dde0fb5b57b1d8d2fc2f47ed98c2e751305",
+      "bytes": 6613
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "c3ddf7803203716052df0188e10eee36d6018b56050b2c1e231b5fea1ff9955f",
+      "bytes": 13276
+    },
+    "probes/nsh-validation/desktop-package.mjs": {
+      "sha256": "08806fd2736188ec6ee171dc3f5397d5e3a59c7aced56b3d82e6912ce20b67fd",
+      "bytes": 5897
+    },
+    "probes/nsh-validation/verify-desktop-pi.mjs": {
+      "sha256": "a79c83b9dcd1d28a937517f4f6a1333807e3cd2f2a1fb232ff063871b3de1947",
+      "bytes": 16937
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "sha256": "aa7b6b4a1fbbbd7466d80daaf28a6dd4edf91e503272858705aa94e3e2e7b506",
+      "bytes": 18765
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "9b5904309d68b002833fcdd41cc98f561c2909b95152ce5583f46bdbd2b8642f",
+      "bytes": 5669
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "a71c24dff330f433287678c650efc64a913c4d70333a5448358efd8ac89bf3c7",
+      "bytes": 31290
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "a9b7260698b562c06794650ec8f1ccb3240c1335ba8a08a5542dfb0347957238",
+      "bytes": 5461
+    },
+    "probes/nsh-validation/desktop-usage.mjs": {
+      "sha256": "4d2f77fce0c2799ca2bc9be5091e9c47adc14548de48f159dc9853055bbdfba0",
+      "bytes": 4576
+    },
+    "probes/nsh-validation/desktop-usage.test.mjs": {
+      "sha256": "ddc7f40048cc02cdb94bd54cc93fbbf7095c1f9da74c582dc244fd2acfb17477",
+      "bytes": 2809
+    }
+  },
+  "pricing": {
+    "date": "2026-11-22",
+    "rates": "https://developers.openai.com/api/docs/pricing",
+    "exchangeDate": "2026-11-20",
+    "usdToCny": 6.7131,
+    "exchangeSource": "https://www.chinamoney.org.cn/english/bmkcpr/index.html?tab=2"
+  },
+  "focusedTests": {
+    "passed": 16,
+    "failed": 0
+  },
+  "native": {
+    "passed": 10,
+    "failed": 0,
+    "packagedTheme": true,
+    "opensFromSidebar": true,
+    "refreshRequeries": true,
+    "partialCnyEstimates": true,
+    "screenshot": "artifacts/nsh-validation/desktop-theme/run-Me2j69/settings-token-usage-cny.png",
+    "screenshotFile": {
+      "sha256": "be39f60f875b562308fbbc5bb01c2a756739963acd8d18b672563e27be5b8a73",
+      "bytes": 1084306
+    }
+  },
+  "headless": {
+    "passed": 22,
+    "failed": 0
+  },
+  "package": {
+    "report": "artifacts/nsh-validation/appkit-chat-interactive.Lf6Jii/result.json",
+    "strictSignatureVerified": true,
+    "existingProfileUsageReadOnly": true,
+    "includedUsageModule": true,
+    "installed": false
+  },
+  "regressions": {
+    "node": {
+      "passed": 411,
+      "failed": 0,
+      "skipped": 1
+    },
+    "documents": {
+      "passed": 263,
+      "failed": 2,
+      "preexisting": [
+        "AppKit historical open.err digest mismatch",
+        "missing E124 report.json"
+      ]
+    },
+    "electron": {
+      "passed": 142,
+      "failed": 0,
+      "skipped": 1
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    }
+  }
+}

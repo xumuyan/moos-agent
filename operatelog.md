@@ -3573,3 +3573,12 @@
 - 验证结果：GitHub main 的远端提交与本地功能提交一致后开始更新。安装包 `codesign --verify --deep --strict` 通过，实际进程匹配原安装路径且单实例。旧 SQLite 的 6 个项目、10 个会话、1,703 条消息、2 条任务、1,380 条事件按原行核对。新版模块读取全部 10 个会话、2 个模型服务及 8 个模型配置。凭据、归档历史、皮肤和开屏素材字节核对通过。本机 ZIP 比对一致，图片预览代码已进入安装包。脱敏证据见 `desktop-image-preview-evidence.json` 的 `localUpdate`。
 - 遗留问题：图片点击及发送由隔离原生夹具验收，本次安装未向实际会话粘贴图片或发送模型请求。文档检查 263/265，剩余两项为既有 AppKit 日志与 E124 回执；最新超时用例见上条。
 - 对应 Git 提交：唯一说明 `docs(N01-D3): record installed composer image preview update`，查询 `git log --oneline --grep="record installed composer image preview update"`。
+
+## 2026-11-22 16:03:03 +08:00｜N01-D3 设置 Token 用量与人民币估算
+
+- 修改或新增内容：设置侧栏增加「Token 用量」。呈现累计 Token、非缓存输入、缓存读取和写入、输出、按模型明细，以及人民币估算和计价覆盖数。支持刷新。
+- 遇到的难题：现有 PI 记录有缺失的缓存细项，有些模型没有对应 OpenAI 费率。首轮原生设置测试的夹具在响应调用时读写同一个信号，引发重复执行；首轮全量还发现隔离启动夹具缺少新模块，以及一个既有 PI 续聊用例超时。
+- 处理方式：按只读请求读取既有 SQLite 用量事件，保留记录原始分项。仅在 Token 总数可对账时补齐为零的缓存项；计价不完整的条目仍统计 Token。根据 OpenAI API 标准档分别计算各模型费率与长上下文，采用 2026-11-20 中间价 6.7131 折人民币。修正原生夹具调用记账和隔离启动文件清单。
+- 验证结果：定向 Node 16/16，原生 `verify-desktop-theme.mjs --management` 10/10，验证从实际设置入口打开、人民币显示、部分可计价及刷新。无头 22/22。全量 Node 复跑 411 通过、1 跳过，Electron 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包离线构建并严格验签，包内用量模块已对现有 NSH SQLite 做只读核对。费率来源、日期、截图与打包见 `desktop-usage-evidence.json`。
+- 遗留问题：候选包待本机更新，估算使用带日期的费率和汇率快照。文档检查 `python3 -m unittest discover -s tests -v` 263/265，旧 AppKit `open.err` 哈希不一致及 E124 `report.json` 缺失继续阻塞推送。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): show token usage and CNY estimates in settings`，查询 `git log --oneline --grep="show token usage and CNY estimates in settings"`。

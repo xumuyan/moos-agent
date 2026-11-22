@@ -46,6 +46,15 @@ export function managementFixture(switching = false) {
       return ok({ sessions });
     },
     'models.manage': (p: Calls['models.manage']['params']) => {
+      if (p.action === 'usage') {
+        const openai = { model: 'gpt-6.2-sol', requests: 1, pricedRequests: 1, totalTokens: 3000,
+          inputTokens: 1000, outputTokens: 1000, cacheReadTokens: 1000, cacheWriteTokens: 0, estimatedCny: .08122851 };
+        const glm = { model: 'glm-5', requests: 1, pricedRequests: 0, totalTokens: 2200,
+          inputTokens: 1000, outputTokens: 1000, cacheReadTokens: null, cacheWriteTokens: 0, estimatedCny: null };
+        return ok({ usage: { totals: { requests: 2, pricedRequests: 1, totalTokens: 5200, inputTokens: 2000,
+          outputTokens: 2000, cacheReadTokens: null, cacheWriteTokens: 0, estimatedCny: .08122851 },
+          models: [openai, glm], invalidRecords: 0, rateDate: '2026-11-22', exchangeDate: '2026-11-20', usdToCny: 6.7131 } });
+      }
       if (p.action === 'save') {
         const { apiKey, ...metadata } = p.service;
         services = [{ ...metadata, id: 'new-relay', hasKey: !!apiKey, models: [{ ...p.model, id: 'new-model' }] }];

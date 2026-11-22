@@ -36,6 +36,17 @@ export type ModelConfig = { id: string | null; label: string; model: string; con
 export type ServiceConfig = { id: string | null; name: string; baseUrl: string; api: 'openai-completions' | 'openai-responses';
   service: 'openai' | 'glm' };
 export type SavedService = Omit<ServiceConfig, 'id'> & { id: string; hasKey: boolean; models: ModelConfig[] };
+export type ModelSettingsRequest = { action: 'list' } |
+  { action: 'save'; service: ServiceConfig & { apiKey: string }; model: ModelConfig };
+export type ModelSettingsResult = { services: SavedService[]; models: DesktopModelCatalog };
+export type DesktopUsageCounts = {
+  requests: number; pricedRequests: number; totalTokens: number; inputTokens: number; outputTokens: number;
+  cacheReadTokens: number | null; cacheWriteTokens: number | null; estimatedCny: number | null;
+};
+export type DesktopUsageSummary = {
+  totals: DesktopUsageCounts; models: (DesktopUsageCounts & { model: string | null })[];
+  invalidRecords: number; rateDate: string; exchangeDate: string; usdToCny: number;
+};
 export type WorkspaceChanges = { files: { path: string; summary: '新增' | '删除' | '修改' }[]; limited: boolean };
 export type ImportedSession = { id: string; origin: 'DSH' | 'PI'; title: string; workspace: string; updated: string;
   archived: number; linked: string | null; messages?: number };
@@ -52,8 +63,8 @@ export type Calls = {
   'sessions.manage': { params: { projectId: string; action: 'listArchived' } |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
     result: { sessions: Session[]; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
-  'models.manage': { params: { action: 'list' } | { action: 'save'; service: ServiceConfig & { apiKey: string }; model: ModelConfig };
-    result: { services: SavedService[]; models: DesktopModelCatalog } };
+  'models.manage': { params: ModelSettingsRequest | { action: 'usage' };
+    result: ModelSettingsResult | { usage: DesktopUsageSummary } };
   'images.stage': { params: Scope & { batchId: string; draft?: true; index: number; offset: number; data: string; mime: string };
     result: Record<string, never> };
   // Only the trusted persistent fixture enables this historical (not live) view.

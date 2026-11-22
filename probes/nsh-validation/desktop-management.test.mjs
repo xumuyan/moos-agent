@@ -187,3 +187,29 @@ test('NSH Git workspace summaries are turn-local and contain filenames and chang
   assert.equal(done.task.status, 'succeeded');
   assert.deepEqual(done.workspaceChanges, { files: [{ path: 'result.txt', summary: '新增' }], limited: false });
 });
+
+
+test('settings usage reads persisted response counters without duplicating records or exposing payloads', async t => {
+  const { launch } = await profile(t, { run: async ({ emit }) => {
+    const counters = { model: 'gpt-6.2-sol', inputTokens: 1000, outputTokens: 100,
+      cacheReadTokens: 200, cacheWriteTokens: null, totalTokens: 1300, providerId: 'internal-site-fixture' };
+    emit('usage', counters);
+    emit('usage', { ...counters, kind: 'compaction' });
+    return { text: 'internal-response-fixture' };
+  } });
+  let host = await launch();
+  const usage = () => result(host, 'models.manage', { action: 'usage' }).usage;
+  assert.equal(usage().totals.requests, 0);
+  assert.equal(code(host, 'models.manage', { action: 'usage', path: 'foreign.sqlite' }), 'invalid_request');
+  const scope = scopeFor(host);
+  const { task } = result(host, 'tasks.submit', { ...scope, requestId: 'usage', text: 'private-prompt-fixture' });
+  assert.equal((await drain(host, scope, task.id)).task.status, 'succeeded');
+  const report = usage();
+  assert.deepEqual(report.totals, { requests: 2, pricedRequests: 2, totalTokens: 2600,
+    inputTokens: 2000, outputTokens: 200, cacheReadTokens: 400, cacheWriteTokens: 0,
+    estimatedCny: 6040 * 6.7131 / 1_000_000 });
+  assert.doesNotMatch(JSON.stringify(report), /internal-site-fixture|private-prompt-fixture|internal-response-fixture/);
+  await host.close();
+  host = await launch();
+  assert.deepEqual(usage(), report);
+});

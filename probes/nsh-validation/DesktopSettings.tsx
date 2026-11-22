@@ -1,6 +1,6 @@
 import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
-import type { Calls, ModelConfig, SavedService, ServiceConfig } from './desktop-contract';
+import type { DesktopUsageSummary, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
 import { controlFocus, controlHover, controlPressed, controlSurface } from './desktop-control-style';
@@ -23,7 +23,8 @@ type SettingsProps = {
   statistics: boolean;
   onStatistics: (show: boolean) => void;
   defaultModel?: string;
-  onModels?: (params: Calls['models.manage']['params']) => Promise<Calls['models.manage']['result']>;
+  onModels?: (params: ModelSettingsRequest) => Promise<ModelSettingsResult>;
+  onUsage?: () => Promise<DesktopUsageSummary>;
   onLayout?: (event: { bounds: Bounds }) => void;
 };
 
@@ -226,6 +227,85 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
   </View>;
 }
 
+const tokenFormat = new Intl.NumberFormat('zh-CN');
+const cnyFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const tokens = (value: number | null) => value === null ? '—' : tokenFormat.format(value);
+const money = (value: number | null) => value === null ? '—' :
+  value > 0 && value < .0001 ? '< ¥0.0001' : `¥${cnyFormat.format(value)}`;
+
+function TokenUsage(props: { dark: boolean; onUsage: NonNullable<SettingsProps['onUsage']> }) {
+  const refresh = signal(0);
+  const state = signal<{ status: 'loading' | 'error' } | { status: 'ready'; usage: DesktopUsageSummary }>({ status: 'loading' });
+  effect(() => {
+    refresh();
+    let stale = false;
+    state.set({ status: 'loading' });
+    void props.onUsage().then(usage => {
+      if (!stale) state.set({ status: 'ready', usage });
+    }).catch(() => {
+      if (!stale) state.set({ status: 'error' });
+    });
+    return () => { stale = true; };
+  });
+  const usage = () => {
+    const current = state();
+    return current.status === 'ready' ? current.usage : null;
+  };
+  const text = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: props.dark ? '#e7edfa' : '#172b50' });
+  const muted = () => ({ ...text(), color: props.dark ? '#b9c8e3' : '#485d7e', fontSize: 12, lineHeight: 18 });
+  const card = () => ({ backgroundColor: props.dark ? '#122144' : '#edf2fc', borderWidth: 1,
+    borderColor: '#8a9dc75c', borderRadius: 9, padding: 12, gap: 7 });
+  return <Scroll testID="settings-usage" style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 18, gap: 12 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+      <Text style={{ ...text(), fontSize: 17, fontWeight: '600' }}>Token 用量</Text>
+      <Button testID="settings-usage-refresh" accessibilityLabel="刷新用量" disabled={state().status === 'loading'}
+        style={{ ...controlSurface, padding: 7 }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+        onPress={() => refresh.set(refresh() + 1)}><Text style={text()}>刷新用量</Text></Button>
+    </View>
+    {state().status === 'loading' && <Text style={muted()}>正在读取用量…</Text>}
+    {state().status === 'error' && <Text style={muted()}>用量读取失败，请刷新。</Text>}
+    {usage() && (() => {
+      const report = usage()!;
+      const { totals } = report;
+      return <>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ ...card(), flex: 1, minWidth: 0 }}>
+            <Text style={muted()}>累计 Token</Text>
+            <Text testID="settings-usage-total" style={{ ...text(), fontSize: 20, fontWeight: '600' }}>{tokens(totals.totalTokens)}</Text>
+            <Text style={muted()}>{tokens(totals.requests)} 条用量记录</Text>
+          </View>
+          <View style={{ ...card(), flex: 1, minWidth: 0 }}>
+            <Text style={muted()}>人民币估算</Text>
+            <Text testID="settings-usage-cost" style={{ ...text(), fontSize: 20, fontWeight: '600' }}>{money(totals.estimatedCny)}</Text>
+            <Text style={muted()}>已计价 {tokens(totals.pricedRequests)} / {tokens(totals.requests)} 条</Text>
+          </View>
+        </View>
+        {totals.requests === 0 ? <Text style={muted()}>暂无用量记录</Text> : <View style={card()}>
+          {([
+            ['非缓存输入', totals.inputTokens], ['缓存读取', totals.cacheReadTokens],
+            ['缓存写入', totals.cacheWriteTokens], ['输出', totals.outputTokens],
+          ] as const).map(([label, count]) =>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={text()}>{label}</Text><Text style={text()}>{tokens(count)}</Text>
+            </View>)}
+        </View>}
+        {report.models.length > 0 && <View style={card()}>
+          <Text style={{ ...text(), fontWeight: '600' }}>按模型</Text>
+          {report.models.map(item =>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text class="line-clamp-1" style={{ ...text(), flex: 1, minWidth: 0 }}>{item.model ?? '其他或未记录模型'}</Text>
+              <Text style={muted()}>{tokens(item.totalTokens)} Token</Text>
+              <Text style={text()}>{money(item.estimatedCny)}</Text>
+            </View>)}
+        </View>}
+        {totals.pricedRequests < totals.requests && <Text style={muted()}>缺少公开费率或分项 Token 的记录只统计用量。</Text>}
+        {report.invalidRecords > 0 && <Text style={muted()}>有 {tokens(report.invalidRecords)} 条无效用量记录。</Text>}
+        <Text style={muted()}>{`OpenAI API 标准费率参考（${report.rateDate}），含长上下文费率，缓存写入按 30 分钟计。汇率按 ${report.exchangeDate} 中间价，1 美元 = ${report.usdToCny} 元人民币。实际费用以服务商账单为准。`}</Text>
+      </>;
+    })()}
+  </Scroll>;
+}
+
 export function DesktopSettings(props: SettingsProps) {
   keymap.bind('escape', props.onClose, { when: 'always' });
   const ink = () => props.dark ? '#f4eddd' : '#172b50';
@@ -234,7 +314,7 @@ export function DesktopSettings(props: SettingsProps) {
   const card = (): ViewStyle => ({ padding: 5, gap: 3, borderRadius: 12, borderWidth: 1,
     backgroundColor: props.dark ? '#101f3eba' : '#f7faffc7', borderColor: props.dark ? '#7c93c04a' : '#8a9dc75c' });
 
-  const section = signal<'models' | 'appearance'>('models');
+  const section = signal<'models' | 'usage' | 'appearance'>('models');
   const width = () => Math.max(0, Math.min(props.onModels ? 884 : 520, windowSize().width - 32));
   const height = () => Math.max(0, Math.min(props.onModels ? 660 : 492, windowSize().height - 52));
   const appearanceSettings = () =>
@@ -285,7 +365,8 @@ export function DesktopSettings(props: SettingsProps) {
       {props.onModels ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
         <View testID="settings-navigation" style={{ width: Math.min(154, Math.max(108, windowSize().width * .16)),
           padding: 10, gap: 6, borderRightWidth: 1, borderColor: '#8a9dc75c' }}>
-          {([['models', '模型'], ['appearance', '外观与显示']] as const).map(([id, label]) =>
+          {([['models', '模型'], ['usage', 'Token 用量'], ['appearance', '外观与显示']] as const)
+            .filter(([id]) => id !== 'usage' || props.onUsage).map(([id, label]) =>
             <Button testID={`settings-section-${id}`} selected={section() === id} onPress={() => section.set(id)}
               style={{ ...controlSurface, padding: 9, borderRadius: 8, backgroundColor: section() === id ?
                 props.dark ? '#354c78' : '#d5e0f5' : 'transparent' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}>
@@ -294,6 +375,7 @@ export function DesktopSettings(props: SettingsProps) {
         </View>
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
+            section() === 'usage' && props.onUsage ? <TokenUsage dark={props.dark} onUsage={props.onUsage} /> :
             <Scroll testID="settings-scroll" style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 13 }}>
               {appearanceSettings()}
               {appearanceNote()}

@@ -51,17 +51,22 @@ import { DesktopView } from './DesktopView';
 import { managementFixture } from './desktop-management-fixture';
 const { handlers } = managementFixture(${switching});
 const calls = signal<{ name: string; data: unknown }[]>([]);
+const recorded: { name: string; data: unknown }[] = [];
+const record = (name: string, data: unknown) => {
+  recorded.push({ name, data });
+  calls.set([...recorded]);
+};
 const geometry = signal<Record<string, Bounds>>({});
 mount(() => <View style={{ flex: 1 }}>
   <DesktopView persistentHistory onGeometry={(name, bounds) => {
     if (!['prompt','composer-attachments','composer-actions'].includes(name)) return;
     if (JSON.stringify(geometry()[name]) !== JSON.stringify(bounds)) geometry.set({ ...geometry(), [name]: bounds });
-  }} onDockBadge={data => calls.set([...calls(), { name: 'dockBadge', data }])} call={async (name, data) => {
+  }} onDockBadge={data => record('dockBadge', data)} call={async (name, data) => {
     const handle = (handlers as Record<string, (data: unknown) => { result: any } | Promise<{ result: any }>>)[name];
     if (['sessions.history', 'sessions.manage', 'models.manage', 'images.stage', 'tasks.submit'].includes(name)) {
       const { service, ...rest } = data as { service?: { api: string } };
       const observed = name === 'images.stage' ? { ...rest, data: undefined } : { ...rest, ...(service && { service: { api: service.api } }) };
-      calls.set([...calls(), { name, data: observed }]);
+      record(name, observed);
     }
     return (await handle(data)).result;
   }} />
@@ -75,12 +80,12 @@ await cp(resolve('probes/nsh-validation/tsconfig.json'), join(source, 'tsconfig.
 if (management) await writeFile(join(source, 'ManagementSettings.tsx'), `import { mount, signal, Text, View } from 'nsh';
 import { DesktopSettings } from './DesktopSettings';
 import { managementFixture } from './desktop-management-fixture';
-import type { Calls } from './desktop-contract';
+import type { ModelSettingsRequest, ModelSettingsResult } from './desktop-contract';
 const { handlers } = managementFixture();
 const calls = signal<object[]>([]);
-async function manage(data: Calls['models.manage']['params']) {
+async function manage(data: ModelSettingsRequest) {
   if (data.action === 'save') calls.set([...calls(), { name: 'models.manage', data: { model: data.model, service: { api: data.service.api, name: data.service.name, baseUrl: data.service.baseUrl } } }]);
-  return handlers['models.manage'](data).result as Calls['models.manage']['result'];
+  return handlers['models.manage'](data).result as ModelSettingsResult;
 }
 mount(() => <View style={{ flex: 1, backgroundColor: '#dce6f5' }}>
   <DesktopSettings onClose={() => {}} dark={false} art appearance="system" onAppearance={() => {}} characters
