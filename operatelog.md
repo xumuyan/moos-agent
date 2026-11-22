@@ -3636,3 +3636,12 @@
 - 验证结果：macOS 27.0.1 arm64，原生 `verify-desktop-theme.mjs --management` 15/15，覆盖新发图、历史和迁移图直接显示及放大复制。原生 `--rich` 6/6，覆盖原有长内容跟随、返回最新与窗口变化。全量 Node 419 通过、1 跳过；Electron 142 通过、1 跳过；Rust 11/11。AppKit 候选包严格签名，校对包内记录与最终源码一致。截图与构建见 `desktop-inline-attachment-evidence.json`。
 - 遗留问题：候选包待本机更新。文档检查 263/265，旧 AppKit `open.err` 摘要不符以及 E124 报告缺失继续阻塞 GitHub 推送。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): show image attachments inline in chat`，查询 `git log --oneline --grep="show image attachments inline in chat"`。
+
+## 2026-11-22 22:35:42 +08:00｜N01-D3 本机更新 NSH 对话图片
+
+- 修改或新增内容：按用户授权将 010e879 对应验签包更新到原 NSH 路径，同步本地 zip。新版包含对话内显示图片、点击放大及复制。旧 Electron 0.1.52 继续安装在原位置。
+- 遇到的难题：首次独立更新进程在正常退出之后以旧 SQLite 只读方式打开已无 WAL 的库失败，当时尚未备份或移动应用。从已退出检查点继续，对已停机且无 WAL 的数据库使用 immutable 只读查询。首次清理核对发现新版已正常退出，二次核对脚本在退出连接作用域时出错，修正连接关闭顺序后通过。
+- 处理方式：独立一次性 launchd 进程停机备份完整 NSH profile 和 storage，逐文件核对字节及权限，再同卷换包。该进程只调用一次 open。macOS 记录首次已验证的新版实例及随后出现的另一个实例均正常退出，后一次启动来源未确认。退出后的再次只读对比通过，再移除本次停机备份与前一份 NSH 程序包，卸载一次性更新进程。
+- 验证结果：macOS 27.0.1 arm64。新旧包严格验签，首次启动核对正式路径、仅一个 AppKit 进程及其 Host、UI bundle 与 zip 摘要和剪贴板声明。SQLite 逐行核对 6 个项目、10 个会话、1,705 条消息、3 条任务、1,777 条事件。当前包的历史读取模块可读取 10 个普通会话、26 个旧档会话及 177 张旧档图片；2 个服务中的 8 个模型及档位可读取，凭据和旧档字节一致。隔离版原生图片验证 15/15、滚动 6/6，真实档案只做读取核对。证据为 `desktop-inline-attachment-evidence.json` 的 `localUpdate`。
+- 遗留问题：实际配置的模型服务本次无请求，当前用户会话图片未做目视验收。N01-D3 整项仍待验收。源码对应的 Node 419 通过、1 跳过，Electron 142 通过、1 跳过，Rust 11/11。本轮 `python3 -m unittest discover -s tests -v` 264/266，新增安装记录检查通过，既有 AppKit `open.err` 摘要不符与 E124 报告缺失仍阻塞 GitHub 推送，需恢复可核验的原始产物。
+- 对应 Git 提交：唯一说明 `docs(N01-D3): record inline chat image local update`，查询 `git log --oneline --grep="record inline chat image local update"`。

@@ -5,12 +5,12 @@
 ### N01-D3 对话内显示图片（2026-11-22）
 
 - 新发图片、重开后保存的本机图片和从旧会话迁入的图片都随相应消息直接显示。点图片仍可放大和复制。独立导入历史页沿用同一图片组件。
-- 图片随虚拟列表挂载读取，离开时释放预览资源。原生验证新发、历史和迁移来源可直接看到缩略图，新发图和原消息在同一气泡。证据见 `probes/nsh-validation/desktop-inline-attachment-evidence.json`。候选应用待本机更新，N01-D3 保持未勾。
+- 图片随虚拟列表挂载读取，离开时释放预览资源。原生验证新发、历史和迁移来源可直接看到缩略图，新发图和原消息在同一气泡。证据见 `probes/nsh-validation/desktop-inline-attachment-evidence.json`。已将同一验签包更新到原 NSH 安装路径。启动后核对 10 个会话、1,705 条消息、177 张旧档图片与 8 个模型，本次停机备份已清理。旧 Electron 0.1.52 仍保留。N01-D3 保持未勾。
 
 ### N01-D3 聊天图片预览与复制（2026-11-22）
 
 - 普通会话的新附件和迁移附件均可点击打开大图，独立只读历史的图片也接入复制按钮。候选包声明 NSH 剪贴板能力，复制使用已读取的图像字节。
-- 原生界面测试覆盖两种会话来源的大图与复制反馈。独立签名 AppKit 验收实际写入并读回两张测试图，确认尺寸及系统剪贴板 PNG，测试结束恢复原剪贴板。证据见 `probes/nsh-validation/desktop-chat-image-copy-evidence.json`。候选包待本机安装，N01-D3 保持未勾。
+- 原生界面测试覆盖两种会话来源的大图与复制反馈。独立签名 AppKit 验收实际写入并读回两张测试图，确认尺寸及系统剪贴板 PNG，测试结束恢复原剪贴板。证据见 `probes/nsh-validation/desktop-chat-image-copy-evidence.json`。该功能已随对话内显示图片的 NSH 包安装。N01-D3 保持未勾。
 
 ### N01-D3 正式工作台日常流程补齐（2026-11-22）
 
@@ -19,30 +19,30 @@
 - 输入框通过系统选择器接入文件，支持当前项目内拖入文件及图片粘贴，最多八个、每个 5 MiB。任务附件本地按内容去重。聊天中可预览图片、复制图片及定位文件。右栏显示工作区目录、文本预览及每轮已保存的工具轨迹，文件访问绑定当前工作区。
 - 命令执行支持工作区内和完全访问，保存后仅用于后续任务。候选包编译并签名复用原 Swift 主机工具，普通任务需显式启用桌面工具，并遵循 macOS 屏幕录制与辅助权限。真实桌面权限与输入实机验收待做。
 - 长会话加载不再停在 120 条，超长历史正文可分段展开，已记录的普通任务文件变更可在重开后查看。增加快捷键设置与脱敏运行日志导出，日志在当前项目的 .moos-logs/，不导出聊天正文、命令参数和模型凭据。
-- 团队目标保留不限 Token 的原模式。增加本轮成员状态、实际用量、文件和工具验收结果，重启读取已保存的成员记录。候选包和隔离验证见 `probes/nsh-validation/desktop-workbench-workflows-evidence.json`。旧 Electron 轨迹补迁、实机权限、用户安装及 N01-D3 整项仍未验完成。
+- 团队目标保留不限 Token 的原模式。增加本轮成员状态、实际用量、文件和工具验收结果，重启读取已保存的成员记录。候选包和隔离验证见 `probes/nsh-validation/desktop-workbench-workflows-evidence.json`。该功能已随对话内显示图片的 NSH 包安装。旧 Electron 轨迹补迁、实机权限及 N01-D3 整项仍待验收。
 
 ### N01-D3 内置图片生成（2026-11-22）
 
 - 对照正式 Electron 的「图片生成」。NSH 设置增加启用开关、HTTPS 服务地址、模型 ID、密钥与连接测试。通过的连接测试只请求模型目录。密钥留空时仅可沿用同一地址的已存凭据。
 - 配置启用后，普通聊天中的 PI 可调用生图服务将结果保存到当前项目的 `images/`。未启用时不向模型暴露该工具。生成请求不自动重试。
-- 真实 PI 和隔离图片服务验证请求与文件，原生设置 11/11，AppKit 候选包已验签。证据见 `probes/nsh-validation/desktop-image-generation-evidence.json`。真实图片服务调用及本机更新待确认，N01-D3 保持未勾。
+- 真实 PI 和隔离图片服务验证请求与文件，原生设置 11/11，AppKit 候选包已验签。证据见 `probes/nsh-validation/desktop-image-generation-evidence.json`。该功能已随对话内显示图片的 NSH 包安装。真实图片服务调用待确认，N01-D3 保持未勾。
 
 ### N01-D3 会话回到最新消息（2026-11-22）
 
 - 向上回看历史时在会话区右下角显示向下按钮。点击后跳到最新消息并恢复跟随，贴底时隐藏。
-- 原生滚动专项 6/6，通过 680 和 1240 点、亮暗两种主题下的实际滚动点击、按钮隐藏、轮询和窗口缩放。证据见 `probes/nsh-validation/desktop-return-latest-evidence.json`。正式安装待确认，N01-D3 保持未勾。
+- 原生滚动专项 6/6，通过 680 和 1240 点、亮暗两种主题下的实际滚动点击、按钮隐藏、轮询和窗口缩放。证据见 `probes/nsh-validation/desktop-return-latest-evidence.json`。该功能已随对话内显示图片的 NSH 包安装。N01-D3 保持未勾。
 
 ### N01-D3 中文推理档位与中转站请求（2026-11-22）
 
 - 沐码设置、模型详情与输入框选择器共用中文档位标签，模型服务仍保存原档位 ID，并按服务已配置的协议发送。
 - 补齐 PI OpenAI 兼容路线对显式 `max` 的映射。回环抓包核对 Responses 的 `reasoning.effort`、Chat Completions 的 `reasoning_effort`、关闭档及 GLM Responses 的请求。不扩大默认提供的站点档位。
-- AppKit 候选包已验签。第三方站点实际支持范围以其模型文档为准；本机安装待确认。证据见 `probes/nsh-validation/desktop-reasoning-labels-evidence.json`，N01-D3 保持未勾。
+- AppKit 候选包已验签。第三方站点实际支持范围以其模型文档为准；该功能已随对话内显示图片的 NSH 包安装。证据见 `probes/nsh-validation/desktop-reasoning-labels-evidence.json`，N01-D3 保持未勾。
 
 ### N01-D3 设置中的 Token 用量与人民币估算（2026-11-22）
 
 - 设置侧栏新增「Token 用量」。从已保存的 PI 用量事件读取累计值，显示非缓存输入、缓存读取、缓存写入、输出与按模型明细，支持手动刷新。
 - 采用 2026-11-22 查核的 OpenAI API Standard 费率，按模型、Token 类别和单次请求的上下文档位计价。美元以 2026-11-20 中间价 6.7131 折算人民币。费率或分项用量缺失的记录只计 Token，显示估算的覆盖数量。
-- 原生管理 10/10、无头 22/22。签名候选包中的用量模块已只读核对现存 NSH SQLite。候选包待安装，N01-D3 保持未勾。见 `probes/nsh-validation/desktop-usage-evidence.json`。
+- 原生管理 10/10、无头 22/22。签名候选包中的用量模块已只读核对现存 NSH SQLite。该功能已随对话内显示图片的 NSH 包安装。N01-D3 保持未勾。见 `probes/nsh-validation/desktop-usage-evidence.json`。
 
 ### N01-D3 草稿图片大图预览（2026-11-22）
 

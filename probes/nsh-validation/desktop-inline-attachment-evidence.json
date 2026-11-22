@@ -107,5 +107,55 @@
         "missing E124 report.json"
       ]
     }
+  },
+  "localUpdate": {
+    "state": "success",
+    "sourceCommit": "010e87990e352dfc86725dcb302db9fb4f7d528f",
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "signatureVerified": true,
+    "singleLaunch": true,
+    "originalRowsVerified": {
+      "projects": 6,
+      "conversations": 10,
+      "messages": 1705,
+      "tasks": 3,
+      "events": 1777,
+      "usage_records": 0
+    },
+    "modelCatalog": {
+      "services": 2,
+      "models": 8,
+      "selectable": 8
+    },
+    "historyRead": {
+      "conversations": 10,
+      "withMessages": 10,
+      "importedSessions": 26,
+      "readableImportedImages": 177
+    },
+    "credentialsByteIdentical": true,
+    "packagedInlineImagesVerified": true,
+    "packagedClipboardVerified": true,
+    "oldElectronSealUnchanged": true,
+    "bundleSha256": "d3feaaa116792f81d24b14fd8abd0f030204619a93402bcd9a731f4a746346e4",
+    "archiveSha256": "5709e405cb6bc355f327c7bd868f4c71eb23bef4286bf6054b9bb7571f9381d8",
+    "protectedProfileFilesByteIdentical": true,
+    "independentProcess": true,
+    "offlineBackupVerified": true,
+    "providerRequestsSent": false,
+    "updateBackupCleaned": true,
+    "oldProgramBackupCleaned": true,
+    "oneshotUpdaterUnloaded": true,
+    "firstAttempt": "readonly SQLite open failed after normally quitting; immutable read used only for stopped WAL-free database",
+    "appStoppedAfterSuccessfulVerification": true,
+    "offlineRecheckAfterExit": true,
+    "version": "1.0.0",
+    "installedPath": "~/Applications/沐码 NSH/沐码.app",
+    "oldElectronVersion": "0.1.52",
+    "installerLaunchCount": 1,
+    "subsequentLaunchSourceVerified": false,
+    "installedProfileChatImagesVisuallyReviewed": false,
+    "localTimestamp": "2026-11-22 22:35:42 +08:00"
   }
 }
