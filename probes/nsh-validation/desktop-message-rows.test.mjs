@@ -59,14 +59,15 @@ test('a turn keeps progress and final reply separate, counts operations and leav
   const file = { path: 'a.txt', summary: '修改' };
   const changed = new Map([[0, { files: [file], limited: false }]]);
   const view = presentTurns(rows, { live: false, stopping: false, error: '' }, changed);
-  assert.deepEqual(view.map(row => row.role), ['你', '执行过程', 'PI 公开文本']);
+  assert.deepEqual(view.map(row => row.role), ['你', '执行过程', 'PI 公开文本', '工作区变化']);
   const process = JSON.parse(view[1].body);
   assert.equal(process.count, 2);
   assert.deepEqual(process.categories, ['读取', '编辑']);
   assert.equal(process.state, '已完成');
   assert.deepEqual(process.operations.filter(step => step.kind === 'update').map(step => step.body), ['先查看文件。', '接着修改。']);
   assert.equal(view[2].body, '已修改。');
-  assert.deepEqual(view[2].changes.files, [file]);
+  assert.equal(view[2].changes, undefined);
+  assert.deepEqual(view[3].changes.files, [file]);
 });
 
 test('the same disclosure key stays with a turn through queueing, stopping, and history prepends', () => {

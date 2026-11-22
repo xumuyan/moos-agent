@@ -196,8 +196,8 @@ export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; 
     }
     const summary = changes.get(start);
     const changed = summary && (summary.files.length || summary.limited) ? summary : undefined;
-    if (answer) output.push({ ...answer, key: `turn-${start}-answer`, changes: changed });
-    else if (changed) output.push({ role: '工作区变化', key: `turn-${start}-files`, body: '', changes: changed });
+    if (answer) output.push({ ...answer, key: `turn-${start}-answer` });
+    if (changed) output.push({ role: '工作区变化', key: `turn-${start}-files`, body: '', changes: changed });
   }
   for (const [index, row] of rows.entries()) {
     if (row.role !== '你') { parts.push(row); continue; }

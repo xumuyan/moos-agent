@@ -6,6 +6,7 @@ const session = { id: 'one', projectId: 'demo', title: '设计会话',
 export function managementFixture(switching = false, maintenance = false) {
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
+  const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
   let archived: Session[] = [];
   const imported = { id: 'dsh-old', origin: 'DSH', title: '导入的会话', workspace: '旧工作区',
     updated: '2026-10-01T12:00:00Z', archived: 0, linked: null, messages: 2 };
@@ -18,11 +19,22 @@ export function managementFixture(switching = false, maintenance = false) {
   let goalSubmission = false;
   return { handlers: {
     'projects.list': () => ok({ projects: [{ id: 'demo', name: '候选验收' }, { id: 'other', name: '隔离验收' }], models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
-    'sessions.list': (p: Calls['sessions.list']['params']) => ok(p.projectId === 'demo' ? { sessions, imported: [imported] } : { sessions: [] }),
+    'sessions.list': async (p: Calls['sessions.list']['params']) => {
+      if (p.projectId === 'demo') return ok({ sessions, imported: [imported] });
+      if (switching) await new Promise(resolve => setTimeout(resolve, 350));
+      return ok({ sessions: switching ? [other] : [] });
+    },
     'sessions.history': async (p: Calls['sessions.history']['params']) => {
       if (switching && p.sessionId === 'slow') await new Promise(resolve => setTimeout(resolve, 900));
       const text = ({ one: '首个会话的内容', slow: '慢会话的内容', fast: '快会话的内容' } as Record<string, string>)[p.sessionId];
-      if (maintenance) return ok({ projectId: p.projectId, sessionId: p.sessionId, before: null, retryTaskId: 'previous',
+      if (switching && p.sessionId === other.id) {
+        await new Promise(resolve => setTimeout(resolve, 450));
+        return ok({ ...p, before: null, messages: Array.from({ length: 12 }, (_, index) => ({
+          id: 'other-' + index, role: 'assistant', truncated: false,
+          text: index === 11 ? '隔离会话最新消息' : Array(9).fill('隔离会话的长历史 ' + index).join('\n\n'),
+        })) });
+      }
+      if (maintenance) return ok({ projectId: p.projectId, sessionId: p.sessionId, before: null, retryTaskId: 'previous', lastFailure: '任务已达到 10 分钟时限。',
         messages: [{ id: 'long', role: 'assistant', text: '历史消息片段', truncated: true }] });
       return ok({ projectId: p.projectId, sessionId: p.sessionId,
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
@@ -111,7 +123,9 @@ export function managementFixture(switching = false, maintenance = false) {
         { sequence: 7, type: 'task_state', payload: result },
       ], workspaceChanges: { files: [
         { path: 'test-file.txt', summary: '修改' }, { path: 'added.txt', summary: '新增' },
-        { path: 'removed.txt', summary: '删除' }, { path: 'last.txt', summary: '修改' },
+        { path: 'removed.txt', summary: '删除' },
+        ...Array.from({ length: 7 }, (_, index) => ({ path: 'fixture-' + index + '.txt', summary: '新增' })),
+        { path: 'last.txt', summary: '修改' },
       ], limited: false } });
     },
   } };

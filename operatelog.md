@@ -3645,3 +3645,12 @@
 - 验证结果：macOS 27.0.1 arm64。新旧包严格验签，首次启动核对正式路径、仅一个 AppKit 进程及其 Host、UI bundle 与 zip 摘要和剪贴板声明。SQLite 逐行核对 6 个项目、10 个会话、1,705 条消息、3 条任务、1,777 条事件。当前包的历史读取模块可读取 10 个普通会话、26 个旧档会话及 177 张旧档图片；2 个服务中的 8 个模型及档位可读取，凭据和旧档字节一致。隔离版原生图片验证 15/15、滚动 6/6，真实档案只做读取核对。证据为 `desktop-inline-attachment-evidence.json` 的 `localUpdate`。
 - 遗留问题：实际配置的模型服务本次无请求，当前用户会话图片未做目视验收。N01-D3 整项仍待验收。源码对应的 Node 419 通过、1 跳过，Electron 142 通过、1 跳过，Rust 11/11。本轮 `python3 -m unittest discover -s tests -v` 264/266，新增安装记录检查通过，既有 AppKit `open.err` 摘要不符与 E124 报告缺失仍阻塞 GitHub 推送，需恢复可核验的原始产物。
 - 对应 Git 提交：唯一说明 `docs(N01-D3): record inline chat image local update`，查询 `git log --oneline --grep="record inline chat image local update"`。
+
+## 2026-11-22 23:35:54 +08:00｜N01-D3 修复会话切换和任务超时
+
+- 修改或新增内容：普通任务采用共享的 120 分钟默认运行时限。会话恢复时显示最近一次失败的脱敏原因，失败仍可在输入框旁继续。对照本机旧 Electron 沐码的对话样式和原有插件流程，调整消息区域宽度，恢复「执行过程 · 项数 · 状态」顺序，正文后独立显示工作区变化，超过 10 个文件时默认折叠。
+- 遇到的难题：已安装实例的最近一次普通任务恰在 600 秒后触发原 10 分钟时限。旧工作区切换先清空原选择，且同一个虚拟列表在内容换入后仍可能恢复前一会话的原生滚动锚点。首轮回归 14/16，确认空白和历史错误未显示。仅把滚动命令挪到原生测量后仍会被旧锚点覆盖。
+- 处理方式：待工作区会话列表和首屏历史准备好再更新选择，过期读请求不抢占当前界面。以会话为单位重建原生列表，使用原生贴底入口，保留手动向上查看及返回最新消息。区分调度时限与通用超时，用既有任务错误文案并保留历史的实际时限。原任务未自动续跑。
+- 验证结果：macOS 27.0.1 arm64。同一皮肤 AppKit `verify-desktop-theme.mjs --management` 16/16，覆盖工作区切换、贴底、向上回看、折叠及历史失败可读。`--rich` 6/6。`node --test --test-concurrency=1` 全部核心 419 通过、1 跳过，`npm run test:electron -- --test-concurrency=1` 142 通过、1 跳过，`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。签名交互包离线构建，解包后 `codesign --verify --deep --strict` 通过，包内 Host 与工作区字节一致。路径与截图见 `desktop-chat-recovery-evidence.json`，证据对应提交前工作区。
+- 遗留问题：候选包已准备，当前安装目录和正式数据未改动，实际旧任务续跑及已安装环境目视待后续确认。`python3 -m unittest discover -s tests -v` 264/266。既有 AppKit `open.err` 摘要不符和 E124 报告缺失继续阻塞 GitHub 推送，需恢复可核验的原始产物。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): preserve chat switching and restore turn layout`，查询 `git log --oneline --grep="preserve chat switching and restore turn layout"`。

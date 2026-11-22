@@ -163,7 +163,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const statistics = composerStatistics();
   const pendingCommands = new Map<Conversation, { cursor: string; rowCount: number; previews: { commandPreview?: string; name?: string }[] }>();
   const commandRows = new WeakMap<Conversation['rows'][number], { commandPreview?: string; name?: string }>();
+  let preparedProject: { id: string; list: Calls['sessions.list']['result'] } | undefined;
   const call: DesktopCall = async (method, params) => {
+    if (method === 'sessions.list' && preparedProject?.id === (params as { projectId: string }).projectId) {
+      return preparedProject.list as Calls[typeof method]['result'];
+    }
     const key = method === 'tasks.submit' ? scopeKey(params as { projectId: string; sessionId: string }) : '';
     const outbound = outboundChoices.get(key);
     const choice = key ? (outbound ? outbound.choice : modelChoice(key)) : undefined;
@@ -277,7 +281,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     return () => { closed = true; clearTimeout(poll); };
   });
   const refresh = () => {
-    if (disposed) return;
+    if (disposed || preparedProject) return;
     statistics.confirm(controller.conversations.values());
     for (const [conversation, page] of pendingCommands) {
       if (conversation.error) { pendingCommands.delete(conversation); continue; }
@@ -343,6 +347,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const page = historyPage();
     return page && page.projectId === selectedProject() && page.sessionId === selectedSession() ? page : null;
   };
+  const scrollScope = computed(() => !selectedImported() && selectedSession() &&
+    (!props.persistentHistory || pendingDraft() || selectedHistory()) ? scopeKey({ projectId: selectedProject(), sessionId: selectedSession() }) : '');
   const messageLoading = signal('');
   async function expandSavedMessage(id: string) {
     const page = selectedHistory(), item = page?.messages.find(message => message.id === id);
@@ -383,7 +389,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               typeof m.truncated !== 'boolean') return true;
           ids.add(m.id); return false;
         })) throw Error('invalid history page');
-    return { ...scope, before: page.before, messages: [...page.messages, ...existing], teamGoal: page.teamGoal, retryTaskId: page.retryTaskId };
+    const lastFailure = typeof page.lastFailure === 'string' && page.lastFailure.length <= 160 ? page.lastFailure : undefined;
+    return { ...scope, before: page.before, messages: [...page.messages, ...existing], teamGoal: page.teamGoal,
+      retryTaskId: page.retryTaskId, lastFailure };
   }
   async function loadHistory(older = false) {
     const scope = controller.current?.scope;
@@ -429,7 +437,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         body: details?.name ? row.body.replace(' · other', ' · ' + details.name) : row.body } : row;
     }) ?? [];
     if (!props.persistentHistory) return cachedRows(key, live);
-    const saved = selectedHistory()?.messages.flatMap(message => {
+    const history = selectedHistory();
+    const saved = history?.messages.flatMap(message => {
       const { assets, localAssets, workspaceChanges } = message;
       const attachments = assets?.length && localAssets?.length ? [...assets, ...localAssets] : assets ?? localAssets;
       return [
@@ -440,6 +449,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       ];
     }) ?? [];
     if (!managed()) return cachedRows(key, [...saved, ...live]);
+    if (!live.length && history?.lastFailure) saved.push({ role: '任务失败', body: history.lastFailure, key: 'saved-task-failure', attachments: undefined });
     const byTurn = new Map([...changes()].filter(([id]) => id.startsWith(key + ':')).map(([, value]) => [value.row, value.summary]));
     const grouped = presentTurns(live, { live: !!c?.busy, stopping: !!c?.stopping, state: c?.task?.status,
       error: c?.error || (!c?.busy && c?.task?.errorCode) ? error() : '' }, byTurn);
@@ -608,7 +618,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const layout = () => desktopLayout(windowSize().width, right());
   const title = () => selectedImported()?.title ?? snapshot().sessions.find(s => s.id === snapshot().sessionId)?.title ?? '新会话';
   const status = () => snapshot().current ? `${snapshot().current!.task?.status ?? (snapshot().current!.busy ? 'submitting' : 'idle')} · ${snapshot().current!.busy ? (snapshot().current!.stopping ? '停止请求中，等待收尾' : '读取事件中') : snapshot().current!.drained ? '已排空' : '未确认完成'} · ${snapshot().current!.sequence} 事件` : '加载项目/会话';
-  const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode ? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
+  const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode === 'timeout' ? '任务达到运行时限，已停止。' :
+    snapshot().current?.task?.errorCode ? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
   const imagePreview = signal<(HistoryImage & { source: 'draft' | 'history' }) | null>(null);
   const imageCopy = signal<'idle' | 'copying' | 'copied' | 'error'>('idle');
   function closeImagePreview() {
@@ -776,10 +787,59 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     closeImagePreview(); editorVersion++; draft.set(''); editTurn.set(null); goalSelected.set(false); removeImages(); attachmentError.set('');
     rename.set(null); sessionError.set(''); selectedImported.set(null);
   };
+  function startSessionSwitch() {
+    const request = selectionRequest;
+    const isCurrent = () => !disposed && request === selectionRequest;
+    switchingSession.set('waiting');
+    selectionTimer = setTimeout(() => {
+      if (isCurrent()) switchingSession.set('slow');
+    }, 140);
+    return isCurrent;
+  }
+
   const project = async (id: string) => {
-    closeArchive(); resetEditor();
-    if (id !== controller.projectId) visibleImported.set([]);
-    await controller.selectProject(id);
+    cancelSessionSwitch();
+    if (id === controller.projectId && managed()) return;
+    if (!managed()) {
+      closeArchive(); resetEditor();
+      await controller.selectProject(id);
+      return;
+    }
+    const isCurrent = startSessionSwitch();
+    const previous = { projectId: controller.projectId, sessionId: controller.sessionId, sessions: controller.sessions };
+    try {
+      const list = await transport('sessions.list', { projectId: id });
+      if (!isCurrent()) return;
+      const first = list.sessions[0];
+      const scope = first && { projectId: id, sessionId: first.id };
+      const page = scope && (historyCache.get(scopeKey(scope)) ?? await readHistory(scope, null));
+      if (!isCurrent()) return;
+      if (page) cacheHistory(page);
+
+      // Let the controller validate the list and register conversations before displaying the selection.
+      preparedProject = { id, list };
+      try {
+        await controller.selectProject(id);
+        if (controller.error) throw Error(controller.error);
+      } catch (error) {
+        Object.assign(controller, previous, { error: '' });
+        throw error;
+      } finally {
+        preparedProject = undefined;
+      }
+      batch(() => {
+        closeArchive(); resetEditor();
+        visibleImported.set(list.imported ?? []);
+        sessionDetails.set(list.sessions);
+        previews.remember(id, list.sessions);
+        if (page && goalAvailable()) rememberGoal(page, page.teamGoal);
+        refresh();
+      });
+    } catch {
+      if (!isCurrent()) return;
+      cancelSessionSwitch();
+      sessionError.set('无法读取目标工作区，请重试。');
+    }
   };
   async function openBackgroundTask(task: BackgroundTask) {
     backgroundOpen.set(false);
@@ -824,18 +884,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         viewCompletion(scope);
         if (fresh && goalAvailable()) rememberGoal(scope, page.teamGoal);
       });
-      queueMicrotask(() => {
-        if (!disposed && controller.projectId === scope.projectId && controller.sessionId === id) {
-          messageList?.scrollToEnd({ animated: false });
-        }
-      });
     };
     const saved = historyCache.get(scopeKey(scope));
     if (saved) { show(saved, false); return; }
-    switchingSession.set('waiting');
-    selectionTimer = setTimeout(() => {
-      if (isCurrent()) switchingSession.set('slow');
-    }, 140);
+    startSessionSwitch();
     void readHistory(scope, null).then(page => show(page, true)).catch(() => {
       if (!isCurrent()) return;
       cancelSessionSwitch();
@@ -914,11 +966,114 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const available = windowSize().width - sidebarWidth() - (layout().right ? t.rightWidth : 0);
     return Math.max(layout().compact ? 12 : 24, (available - 964) / 2);
   };
+  const transcriptInset = () => managed() && !layout().compact ? 22 : 0;
   const sidebarWidth = () => navigation() ? layout().sidebar : 0;
   // Keep the glyph clear of both the traffic lights and the gold corner art.
   const navigationLeft = () => Math.max((titleBar()?.left ?? 0) + 8, sidebarWidth() - 54);
   const navigationHeight = () => titleBarHeight() || 32;
   const newSessionInk = artAvailable ? '#152246' : t.goldSoft;
+  // A new conversation gets its own native list so variable-height row and
+  // scroll anchors from the previous conversation cannot carry across.
+  const transcript = computed(() => renderTranscript(scrollScope()));
+  function renderTranscript(scope: string) {
+    return <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={onMessageScroll} each={messageRows()} keyExtractor={(row, index) => scope + ':' + (row.key ?? index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: followDistance }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
+      {(r, index) => {
+        const groupKey = () => pickerScope() + ':' + (r().key ?? index());
+        const expanded = () => openGroups().has(groupKey());
+        const toggleGroup = () => {
+          const key = groupKey(), next = new Set(openGroups());
+          if (next.has(key)) next.delete(key); else next.add(key);
+          openGroups.set(next);
+        };
+        const activity = computed(() => r().role === '执行过程' ? JSON.parse(r().body) as TurnActivity : null);
+        const activityTitle = () => {
+          const turn = activity();
+          return turn && [turn.count ? '执行过程' : '', turn.count ? `${turn.count} 项操作` : '', turn.state].filter(Boolean).join(' · ');
+        };
+        const filesChanged = () => r().changes;
+        const foldFiles = () => (filesChanged()?.files.length ?? 0) > 10;
+        const savedFailure = () => r().role === '任务失败';
+        const disclosure = () => !!activity() || r().role === '工作区变化' || savedFailure();
+        const tool = computed(() => toolCard(r().role, r().body, dark(), r().commandPreview));
+        const user = () => r().role === '你';
+        const messageWidth = () => Math.max(0, Math.min(680,
+          (windowSize().width - sidebarWidth() - (layout().right ? t.rightWidth : 0) - 2 * (laneInset() + transcriptInset())) * .96));
+        const rowLayout = (e: { bounds: Bounds }) => {
+          measured('message')(e);
+          measured(`message-${r().role}`)(e);
+          measured(`message-${tool() ? `tool-${tool()!.phase}` : 'row'}`)(e);
+        };
+        // List can reuse this view for another row; both style and subtree
+        // must follow its accessor, not the role at first mount.
+        return <View testID="message" onLayout={rowLayout} style={{
+          width: disclosure() ? '100%' : 'fit-content', maxWidth: disclosure() ? undefined : messageWidth(),
+          alignSelf: user() ? 'flex-end' : 'flex-start',
+          marginBottom: tool() || disclosure() ? 8 : 12, paddingVertical: tool() || disclosure() ? 7 : 14, paddingHorizontal: tool() || disclosure() ? 11 : 18, gap: 6,
+          borderRadius: disclosure() ? 10 : tool() ? 8 : 18, borderBottomLeftRadius: disclosure() ? 10 : tool() ? 8 : user() ? 18 : 7,
+          borderBottomRightRadius: disclosure() ? 10 : tool() ? 8 : user() ? 7 : 18,
+          borderWidth: 1, borderColor: activity()?.error || savedFailure() ? '#ab324868' : tool()?.edge ?? (user() ? '#c5a4687a' : dark() ? '#d3b47766' : t.line),
+          backgroundColor: disclosure() ? (dark() ? t.dark.glass : t.glass) :
+            tool()?.surface ?? (user() ? (dark() ? t.dark.user : '#e8edf9f2') : (dark() ? t.dark.assistant : t.paper)),
+          backgroundImage: tool()?.gradient,
+          boxShadow: tool() || disclosure() ? undefined : (user() ? t.userShadow : dark() ? '0 4px 16px #00000038' : t.assistantShadow),
+        }}>
+          {activity() ? <>
+            <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}执行过程，${activityTitle()}`}
+              style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
+              <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
+              <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0, color: activity()?.error ? (dark() ? '#ffc1cb' : t.danger) : muted() }}>{activityTitle()}</Text>
+            </Button>
+            {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error}</Text>}
+            {expanded() && <View testID="turn-activity-details" style={{ gap: 6, paddingLeft: 18, paddingVertical: 3 }}>
+              {activity()!.operations.map(step => <Text style={{ ...menuLabel(), color: step.kind === 'tool' ?
+                toolCard('工具', step.body, dark())?.color : ink() }}>
+                {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
+              </Text>)}
+            </View>}
+          </> : savedFailure() ? <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{r().body}</Text>
+            : r().role === '工作区变化' ? null : tool() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <DesktopIcon name={tool()?.phase === 'error' ? 'toolError' : tool()?.phase === 'end' ? 'toolDone' : 'toolStart'} size={12} color={tool()?.color ?? muted()} testID="icon-tool" />
+            <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
+          </View> : <>
+            {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
+            {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
+              if (/^https?:\/\//i.test(event.url)) void openUrl(event.url).catch(() => sessionError.set('无法打开链接。'));
+            }} />}
+          </>}
+          {!!r().attachments?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {r().attachments!.map(asset =>
+              <DesktopChatAttachment asset={asset} dark={dark()} onPreview={showHistoryImage}
+                testID={'taskId' in asset ? `task-asset-${asset.taskId}-${asset.id}` : `history-asset-${asset.id}`}
+                scope={{ projectId: selectedProject(), sessionId: selectedSession() }}
+                read={(scope, offset, reveal) => transport('sessions.manage', 'taskId' in asset ?
+                  { ...scope, action: 'taskAsset', taskId: asset.taskId, assetId: asset.id, offset, reveal } :
+                  { ...scope, action: 'importedAsset', assetId: asset.id, offset, reveal })} />)}
+          </View>}
+          {filesChanged() && <View testID="workspace-changes" style={{ gap: 6 }}>
+            {foldFiles() ? <Button testID="workspace-changes-more" onPress={toggleGroup} accessibilityLabel={expanded() ? '收起改动文件' : '展开改动文件'}
+              style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
+              <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
+              <Text style={menuLabel()}>{'工作区变化 · ' + filesChanged()!.files.length + ' 个文件'}</Text>
+            </Button> : <Text style={{ ...menuLabel(), fontWeight: '600' }}>
+              {filesChanged()!.files.length ? '工作区变化 · ' + filesChanged()!.files.length + ' 个文件' : '工作区变化'}
+            </Text>}
+            {(!foldFiles() || expanded()) && <>
+              {filesChanged()!.files.map(file => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text class="line-clamp-2" style={{ ...menuLabel(), flex: 1, minWidth: 0 }}>{file.path}</Text>
+                <Text style={{ ...menuLabel(), color: muted(), minWidth: 28, fontSize: 12 }}>{file.summary}</Text>
+              </View>)}
+              {filesChanged()?.limited && <Text style={{ ...menuLabel(), color: muted() }}>部分改动超出显示范围</Text>}
+            </>}
+          </View>}
+          {managed() && !!r().continuedMessageId &&
+            <Button testID="history-message-continue" style={{ ...menuItem, alignSelf: 'flex-start' }}
+              disabled={!!messageLoading()} onPress={() => void expandSavedMessage(r().continuedMessageId!)}>
+              <Text style={menuLabel()}>{messageLoading() === r().continuedMessageId ? '正在读取…' : '展开更多正文'}</Text>
+            </Button>}
+        </View>;
+      }}
+    </List>;
+  }
   return (
     <View testID="desktop-root" style={{ flex: 1, flexDirection: 'row', backgroundColor: dark() ? t.dark.canvas : t.canvas, overflow: 'hidden' }}>
       <Wallpaper sidebar={sidebarWidth()} active={active()} details={layout().right} characters={showCharacters()} />
@@ -1114,99 +1269,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>加载更早消息</Text>
           </Button>}
           {!active() && (!props.persistentHistory || historyState() === 'ready') && !managed() && <View testID="empty-state" style={{ padding: layout().compact ? 14 : 24, gap: 10, flexShrink: 0, backgroundColor: dark() ? t.dark.glass : t.glass, backdropFilter: 'blur(8px)', borderRadius: 14 }}><Text style={{ fontFamily: t.fontFamily, fontSize: layout().compact ? 20 : 27, lineHeight: layout().compact ? 24 : 32, fontWeight: '600', color: ink() }}>从一个真实任务开始</Text><Text style={{ fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight, color: muted() }}>选择项目与会话后发送消息。这里只展示 Host 返回的公开文本、工具动作与任务状态；没有预填任务结果。</Text></View>}
-          <View style={{ flex: 1, minHeight: 0 }}>
-          <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={onMessageScroll} each={messageRows()} keyExtractor={(row, index) => row.key ?? String(index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: followDistance }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
-            {(r, index) => {
-              const groupKey = () => pickerScope() + ':' + (r().key ?? index());
-              const expanded = () => openGroups().has(groupKey());
-              const toggleGroup = () => {
-                const key = groupKey(), next = new Set(openGroups());
-                if (next.has(key)) next.delete(key); else next.add(key);
-                openGroups.set(next);
-              };
-              const activity = computed(() => r().role === '执行过程' ? JSON.parse(r().body) as TurnActivity : null);
-              const activityTitle = () => {
-                const turn = activity();
-                return turn && [turn.state, turn.categories.join('、'), turn.count ? `${turn.count} 项操作` : ''].filter(Boolean).join(' · ');
-              };
-              const filesChanged = () => r().changes;
-              const disclosure = () => !!activity() || r().role === '工作区变化';
-              const tool = computed(() => toolCard(r().role, r().body, dark(), r().commandPreview));
-              const user = () => r().role === '你';
-              const messageWidth = () => Math.max(0, Math.min(680, (windowSize().width - sidebarWidth() - (layout().right ? t.rightWidth : 0) - 2 * layout().inset) * .96));
-              const rowLayout = (e: { bounds: Bounds }) => {
-                measured('message')(e);
-                measured(`message-${r().role}`)(e);
-                measured(`message-${tool() ? `tool-${tool()!.phase}` : 'row'}`)(e);
-              };
-              // List can reuse this view for another row; both style and subtree
-              // must follow its accessor, not the role at first mount.
-              return <View testID="message" onLayout={rowLayout} style={{
-                width: disclosure() || filesChanged() ? messageWidth() : 'fit-content', maxWidth: messageWidth(), alignSelf: user() ? 'flex-end' : 'flex-start',
-                marginBottom: tool() || disclosure() ? 8 : 12, paddingVertical: tool() || disclosure() ? 7 : 14, paddingHorizontal: tool() || disclosure() ? 11 : 18, gap: 6,
-                borderRadius: disclosure() ? 10 : tool() ? 8 : 18, borderBottomLeftRadius: disclosure() ? 10 : tool() ? 8 : user() ? 18 : 7,
-                borderBottomRightRadius: disclosure() ? 10 : tool() ? 8 : user() ? 7 : 18,
-                borderWidth: 1, borderColor: activity()?.error ? '#ab324868' : tool()?.edge ?? (user() ? '#c5a4687a' : dark() ? '#d3b47766' : t.line),
-                backgroundColor: disclosure() ? (dark() ? t.dark.glass : t.glass) :
-                  tool()?.surface ?? (user() ? (dark() ? t.dark.user : '#e8edf9f2') : (dark() ? t.dark.assistant : t.paper)),
-                backgroundImage: tool()?.gradient,
-                boxShadow: tool() || disclosure() ? undefined : (user() ? t.userShadow : dark() ? '0 4px 16px #00000038' : t.assistantShadow),
-              }}>
-                {activity() ? <>
-                  <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}执行过程，${activityTitle()}`}
-                    style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
-                    <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
-                    <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0, color: activity()?.error ? (dark() ? '#ffc1cb' : t.danger) : muted() }}>{activityTitle()}</Text>
-                  </Button>
-                  {expanded() && <View testID="turn-activity-details" style={{ gap: 6, paddingLeft: 18, paddingVertical: 3 }}>
-                    {activity()!.operations.map(step => <Text style={{ ...menuLabel(), color: step.kind === 'tool' ?
-                      toolCard('工具', step.body, dark())?.color : ink() }}>
-                      {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
-                    </Text>)}
-                    {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error}</Text>}
-                  </View>}
-                </> : r().role === '工作区变化' ? null : tool() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                  <DesktopIcon name={tool()?.phase === 'error' ? 'toolError' : tool()?.phase === 'end' ? 'toolDone' : 'toolStart'} size={12} color={tool()?.color ?? muted()} testID="icon-tool" />
-                  <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
-                </View> : <>
-                  {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
-                  {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
-                    if (/^https?:\/\//i.test(event.url)) void openUrl(event.url).catch(() => sessionError.set('无法打开链接。'));
-                  }} />}
-                </>}
-                {!!r().attachments?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {r().attachments!.map(asset =>
-                    <DesktopChatAttachment asset={asset} dark={dark()} onPreview={showHistoryImage}
-                      testID={'taskId' in asset ? `task-asset-${asset.taskId}-${asset.id}` : `history-asset-${asset.id}`}
-                      scope={{ projectId: selectedProject(), sessionId: selectedSession() }}
-                      read={(scope, offset, reveal) => transport('sessions.manage', 'taskId' in asset ?
-                        { ...scope, action: 'taskAsset', taskId: asset.taskId, assetId: asset.id, offset, reveal } :
-                        { ...scope, action: 'importedAsset', assetId: asset.id, offset, reveal })} />)}
-                </View>}
-                {filesChanged() && <View testID="workspace-changes" style={{ gap: 6, ...(r().role !== '工作区变化' && {
-                    borderTopWidth: 1, borderColor: t.line, paddingTop: 9, marginTop: 6,
-                  }) }}>
-                  <Text style={{ ...menuLabel(), fontWeight: '600' }}>{filesChanged()!.files.length ? `已改动 ${filesChanged()!.files.length} 个文件` : '改动文件'}</Text>
-                  {filesChanged()!.files.slice(0, expanded() ? undefined : 3).map(file =>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={{ ...menuLabel(), color: muted(), minWidth: 28, fontSize: 12 }}>{file.summary}</Text>
-                      <Text class="line-clamp-2" style={{ ...menuLabel(), flex: 1, minWidth: 0 }}>{file.path}</Text>
-                    </View>)}
-                  {filesChanged()!.files.length > 3 && <Button testID="workspace-changes-more" onPress={toggleGroup} accessibilityLabel={expanded() ? '收起改动文件' : '显示更多改动文件'}
-                    style={{ alignSelf: 'flex-start', minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 5 }} hoverStyle={controlHover}>
-                    <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
-                    <Text style={{ ...menuLabel(), color: muted() }}>{expanded() ? '收起文件' : `再显示 ${filesChanged()!.files.length - 3} 个文件`}</Text>
-                  </Button>}
-                  {filesChanged()?.limited && <Text style={{ ...menuLabel(), color: muted() }}>部分改动超出显示范围</Text>}
-                </View>}
-                {managed() && !!r().continuedMessageId &&
-                  <Button testID="history-message-continue" style={{ ...menuItem, alignSelf: 'flex-start' }}
-                    disabled={!!messageLoading()} onPress={() => void expandSavedMessage(r().continuedMessageId!)}>
-                    <Text style={menuLabel()}>{messageLoading() === r().continuedMessageId ? '正在读取…' : '展开更多正文'}</Text>
-                  </Button>}
-              </View>;
-            }}
-          </List>
+          <View style={{ flex: 1, minHeight: 0, marginHorizontal: transcriptInset() }}>
+          {transcript()}
           {awayFromLatest() && <Button testID="jump-to-latest" accessibilityLabel="回到最新消息" onPress={goToLatest}
             hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}
             tooltip={<Tooltip placement="top"><Text style={menuLabel()}>回到最新消息</Text></Tooltip>}

@@ -23,6 +23,18 @@ import { openImportedHistory } from './desktop-imported-history.mjs';
 import { desktopAssetStore, desktopImages } from './desktop-images.mjs';
 import { withWorkspaceChanges } from '../../apps/electron/plugin/pi-workspace-changes.js';
 
+function publicTaskFailure(task) {
+  if (task.errorCode === 'timeout') {
+    const minutes = Math.round(task.timeoutMs / 60000);
+    if (task.error === '任务执行超过设定上限（' + minutes + ' 分钟），已按设置停止') {
+      return '任务已达到 ' + minutes + ' 分钟时限。';
+    }
+    return '任务执行超时，已停止。';
+  }
+  try { return new TaskFailure(task.errorCode).message; }
+  catch { return new TaskFailure('internal').message; }
+}
+
 const terminal = new Set(['succeeded', 'failed', 'cancelled', 'interrupted']);
 const token = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 class Rejected extends Error { constructor(code) { super(code); this.code = code; } }
@@ -493,7 +505,9 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           const retryTaskId = last && ['failed', 'cancelled', 'interrupted'].includes(last.status) &&
             taskRecord(last.id)?.mode === 'ordinary' ? last.id : undefined;
           const teamGoal = desktopGoalView(store, readDesktopGoal(store, p.sessionId));
-          return { ...page, ...(teamGoal && { teamGoal }), ...(retryTaskId && { retryTaskId }) };
+          const lastFailure = last?.status === 'failed' ? publicTaskFailure(last) : undefined;
+          return { ...page, ...(teamGoal && { teamGoal }), ...(retryTaskId && { retryTaskId }),
+            ...(lastFailure && { lastFailure }) };
         }
         case 'tasks.submit': {
           const opening = p && Object.hasOwn(p, 'draft');
@@ -574,7 +588,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
               if (realpathSync(trusted.path) !== trusted.path || !statSync(trusted.path).isDirectory()) reject('not_found');
             } catch { reject('not_found'); }
           }
-          const created = scheduler.submit({ conversationId: p.sessionId, message: p.text, timeoutMs: goal ? 7200000 : 600000,
+          const created = scheduler.submit({ conversationId: p.sessionId, message: p.text,
             ...(draftTitle && { prepare: () => store.createConversation(p.projectId, draftTitle, p.sessionId) }),
             onCreate: t => {
               if (goal) saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));

@@ -94,7 +94,7 @@ export type Calls = {
     result: Record<string, never> };
   // Only the trusted persistent fixture enables this historical (not live) view.
   'sessions.history': { params: Scope & { before: string | null }; result: Scope & {
-    messages: { id: string; role: 'user' | 'assistant'; text: string; truncated: boolean; assets?: ImportedAsset[]; localAssets?: LocalAsset[]; workspaceChanges?: WorkspaceChanges }[]; before: string | null; teamGoal?: TeamGoal; retryTaskId?: string;
+    messages: { id: string; role: 'user' | 'assistant'; text: string; truncated: boolean; assets?: ImportedAsset[]; localAssets?: LocalAsset[]; workspaceChanges?: WorkspaceChanges }[]; before: string | null; teamGoal?: TeamGoal; retryTaskId?: string; lastFailure?: string;
   } };
   'tasks.submit': { params: Scope & { requestId: string; text: string; draft?: true; modelId?: string; reasoningEffort?: string; teamGoal?: TeamGoalAction; imageBatch?: string; retryOf?: string }; result: { task: Task; replayed: boolean; session?: Session; teamGoal?: TeamGoal; assets?: LocalAsset[] } };
   'tasks.cancel': { params: TaskRef; result: { task: Task } };

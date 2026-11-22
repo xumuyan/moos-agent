@@ -81,19 +81,21 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   await app.waitFor('id:turn-process');
   await app.waitFor('text:正在分析请求');
   expect((records(app).find(call => call.name === 'tasks.submit')?.data as { teamGoal: string }).teamGoal).toBe('start');
-  await app.waitFor('text:已完成 · 编辑、运行命令 · 2 项操作');
+  await app.waitFor('text:执行过程 · 2 项操作 · 已完成');
   await app.waitFor('text:已完成合成验收');
   expect(app.shows('text:编辑 · 完成')).toBe(false);
   expect(app.shows('text:命令 · 开始 · git status --short')).toBe(false);
   expect(app.shows('text:先读取再修改')).toBe(false);
-  await app.waitFor('text:test-file.txt');
-  expect(app.shows('text:last.txt')).toBe(false);
+  await app.waitFor('text:工作区变化 · 11 个文件');
+  expect(app.shows('text:test-file.txt')).toBe(false);
   await app.screenshot('chat-folded.png');
   await app.press('id:turn-process');
   await app.waitFor('text:先读取再修改');
   await app.waitFor('text:编辑 · 完成');
   await app.waitFor('text:命令 · 开始 · git status --short');
   await app.press('id:workspace-changes-more');
+  await app.waitFor('text:test-file.txt');
+  await app.scroll('id:messages', 600);
   await app.waitFor('text:last.txt');
   await app.screenshot('chat-disclosures.png');
 });
@@ -119,6 +121,25 @@ test('slow session switching keeps the current conversation visible and ignores 
   expect(historyCalls()).toBe(count);
   expect(app.shows('id:session-switch-pending')).toBe(false);
   await app.screenshot('session-switch-ready.png');
+});
+
+test('workspace switching holds the previous history until the new one opens at its latest message', async () => {
+  const app = await open('./SessionSwitch.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('text:首个会话的内容');
+  await app.press('id:project-隔离验收');
+  await app.waitFor('id:session-switch-pending', { timeout: 2000 });
+  expect(app.shows('text:首个会话的内容')).toBe(true);
+  expect(app.shows('id:history-loading')).toBe(false);
+  await app.waitFor('text:隔离会话最新消息');
+  await app.waitUntil(() => !app.shows('id:jump-to-latest'));
+  await app.scroll('id:messages', -1100);
+  await app.waitFor('id:jump-to-latest');
+
+  await app.press('id:project-候选验收');
+  await app.waitFor('text:首个会话的内容');
+  await app.press('id:project-隔离验收');
+  await app.waitFor('text:隔离会话最新消息');
+  await app.waitUntil(() => !app.shows('id:jump-to-latest'));
 });
 
 test('new conversation stays a draft until its first message is accepted', async () => {
@@ -319,6 +340,7 @@ test('desktop maintenance expands long history, retries and edits command and ke
   await app.waitFor('id:history-message-continue');
   await app.press('id:history-message-continue');
   await app.waitUntil(() => app.texts().some(text => text.includes('长消息结尾')));
+  await app.waitFor('text:任务已达到 10 分钟时限。');
   await app.press('id:retry-task');
   await app.waitUntil(() => records(app).some(call => call.name === 'tasks.submit' && (call.data as { retryOf?: string }).retryOf === 'previous'));
   await app.press('id:settings-trigger');

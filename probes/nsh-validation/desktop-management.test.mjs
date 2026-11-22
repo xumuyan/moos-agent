@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
+import { DatabaseSync } from 'node:sqlite';
 import { TaskFailure } from '../../services/agent/errors.mjs';
+import { DEFAULT_TASK_TIMEOUT_MS } from '../../services/agent/task-policy.mjs';
 import { serveDesktopPipe } from './desktop-host-stdio.mjs';
 import { MOCK_PNG } from '../../packages/pi-runtime/mock-images-server.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -315,9 +317,9 @@ test('persistent desktop lists scoped queued and running tasks and accepts more 
 
 test('normal task recovery after restart preserves original request, provider effort and private attachments once', async t => {
   const observed = [];
-  const { launch } = await profile(t, { run: async input => {
-    observed.push({ message: input.task.text, retry: input.retry, thinking: input.provider.thinkingLevel, images: input.images });
-    if (!input.retry) throw new TaskFailure('network');
+  const { root, launch } = await profile(t, { run: async input => {
+    observed.push({ message: input.task.text, timeoutMs: input.task.timeoutMs, retry: input.retry, thinking: input.provider.thinkingLevel, images: input.images });
+    if (!input.retry) throw new TaskFailure('timeout');
     return { text: 'success' };
   } });
   let host = await launch();
@@ -333,10 +335,19 @@ test('normal task recovery after restart preserves original request, provider ef
   assert.equal((await drain(host, scope, failed.task.id)).task.status, 'failed');
   assert.deepEqual(failed.assets.map(asset => asset.name), ['notes.txt', 'test.png']);
   assert.equal(code(host, 'sessions.manage', { ...other, action: 'taskAsset', taskId: failed.task.id, assetId: 0, offset: 0, reveal: false }), 'not_found');
+  assert.equal(result(host, 'sessions.history', { ...scope, before: null }).lastFailure, '任务执行超时，已停止。');
   await host.close();
+  const db = new DatabaseSync(join(root, 'data/desktop.sqlite'));
+  try {
+    db.prepare('UPDATE tasks SET timeoutMs=?, error=? WHERE id=?')
+      .run(600000, '任务执行超过设定上限（10 分钟），已按设置停止', failed.task.id);
+  } finally {
+    db.close();
+  }
   host = await launch();
   const history = result(host, 'sessions.history', { ...scope, before: null });
   assert.equal(history.retryTaskId, failed.task.id);
+  assert.equal(history.lastFailure, '任务已达到 10 分钟时限。');
   assert.deepEqual(history.messages[0].localAssets, failed.assets);
   assert.deepEqual(Buffer.from(result(host, 'sessions.manage', { ...scope, action: 'taskAsset', taskId: failed.task.id,
     assetId: 0, offset: 0, reveal: false }).asset.data, 'base64'), file);
@@ -348,6 +359,7 @@ test('normal task recovery after restart preserves original request, provider ef
   assert.equal(code(host, 'tasks.submit', { ...retry, requestId: 'another' }), 'conflict');
   assert.equal(observed.length, 2);
   for (const [index, entry] of observed.entries()) {
+    assert.equal(entry.timeoutMs, DEFAULT_TASK_TIMEOUT_MS);
     assert.equal(entry.retry, index === 1);
     assert.equal(entry.thinking, 'low');
     assert.match(entry.message, /^Use the attached file and image/);

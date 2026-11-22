@@ -1,0 +1,126 @@
+{
+  "base": "1493660034fc8c5d98bcbd6143bc349885eeec30",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopView.tsx": "3bf1e8205e68b0dd719ca22f43e76f6067b026bdb8e00ef30cd8fd3c1889f42d",
+    "probes/nsh-validation/desktop-contract.ts": "db7563daae66e617f65a1ef1f9a8393b284868b1b1183bcf930639c2e5d30c28",
+    "probes/nsh-validation/desktop-host.mjs": "a804f8d76d14af908b98ea80f841c76744a5d9797dd19b6247d7dd1b209a41b0",
+    "probes/nsh-validation/desktop-management-check.tsx": "ed1203b3bc0f9d311de91f060ef02d040ffbf4f03594b29bcc4803918cc39ffa",
+    "probes/nsh-validation/desktop-management-fixture.ts": "814250bc79d0bc049702e580d3eb1e578984f3c5137a40de51731f23baa97bad",
+    "probes/nsh-validation/desktop-management.test.mjs": "38ed726f538dda8cf4aa3f4ebe9894ce8404d78fb1bed1755fb42d2801934707",
+    "probes/nsh-validation/desktop-message-rows.test.mjs": "d2244ae09e291d687cbb1fe279048454b201562cf492087d6c3b6fe5067b4734",
+    "probes/nsh-validation/desktop-theme.ts": "08f74617f31eb5f257b4fc92bb0c52a3f4d1a3ac35506c3eef0f3485508747ad",
+    "tests/nsh_composer_provenance.py": "ce1d801fb2579618316870ec199dc597aa5daf2895f124052bfa6ccf11352385",
+    "tests/test_nsh_desktop_appkit_chat.py": "f3b7f4443cbf2134ea0e607ed191b7d5b13e146fa0eae28cf1f3f2da41483361",
+    "tests/test_nsh_desktop_appkit_package.py": "96a6bcaedaa795195364d1be4e988f49a2ee5601988d6004a0a21e4ef378b85c",
+    "tests/test_nsh_style_fix.py": "af470aa50adf104593f503bf31f2e5778ed05b530a8d432af6f6deefa857a2c2"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "8b45a15aa28469260bf284f37791ced39baee02bd13f0c506bdefee7a26eb55b",
+      "bytes": 114263
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "b9d07cb689351a323d775986e8ef062a712aa16d3ac9a0b0c2eba7fd0b243a38",
+      "bytes": 12649
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "2ae821326c0ca6d9ade229dc0ba002e3b678f90c9490283db03ae2962ccc08b0",
+      "bytes": 42626
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "c722ec3ebc768fb265e01eeae60e5cc0a06697830fb60cd5865b2bad7e9087ac",
+      "bytes": 20461
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "cc8cb508f2bfba161d3c3804337c22a8d71fdebb6f1125c2bc6126ef3536b35d",
+      "bytes": 9841
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "ff202e8fcb08f0272b2f51b380a086f8ef466acd8a90fee8aca06b99cb73b67e",
+      "bytes": 27946
+    },
+    "probes/nsh-validation/desktop-message-rows.test.mjs": {
+      "sha256": "f54462482f084b7c1a2548066c454ce01a54356937ff7a9b06d115a3fa8ed15d",
+      "bytes": 5613
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "sha256": "bf8cd47215c061ce02599cb5e8ba2b154e0383662901348fbf3b40cc436e8c34",
+      "bytes": 12956
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "3a87383a4d119d45c52fb0f6303ecb0e615a1b7004d0ca81d5d193a223f591ae",
+      "bytes": 6808
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "5a5cbf43fda4c412736968cd2b5267b5641fb42e8d3b86c187799ceebba28682",
+      "bytes": 34222
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "476b99419df19e8f07dc7effd41a69c3bd2eeec3eb534ef1b71c8f348b53c874",
+      "bytes": 6372
+    },
+    "tests/test_nsh_style_fix.py": {
+      "sha256": "2e28a7bcefe60ffdaa6d3c39ca434d1c81e147ca5c675218f3223917fa219c68",
+      "bytes": 3356
+    }
+  },
+  "productionDiagnosis": {
+    "ordinaryTimeoutMs": 600000,
+    "observedElapsedMs": 600056,
+    "schedulerDeadlineMatched": true,
+    "sharedDefaultTimeoutMs": 7200000,
+    "originalTaskReplayed": false
+  },
+  "native": {
+    "baseline": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-nA6LPc/test.log",
+      "passed": 14,
+      "failed": 2
+    },
+    "themed": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-6UIC93/test.log",
+      "passed": 16,
+      "failed": 0
+    },
+    "captures": [
+      "artifacts/nsh-validation/desktop-theme/run-6UIC93/chat-folded.png",
+      "artifacts/nsh-validation/desktop-theme/run-6UIC93/chat-disclosures.png"
+    ],
+    "rich": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-OgTs3j/test.log",
+      "passed": 6,
+      "failed": 0
+    }
+  },
+  "package": {
+    "report": "artifacts/nsh-validation/appkit-chat-interactive.e34uBp/result.json",
+    "archive": "artifacts/nsh-validation/appkit-chat-interactive.e34uBp/MuMa-AppKit-Chat.zip",
+    "strictSignatureVerified": true,
+    "installed": false,
+    "archiveSha256": "852099c3c03ca2f23d4d8a1b81ede5427ffdbd373251329455128058e54b6782"
+  },
+  "regressions": {
+    "node": {
+      "passed": 419,
+      "skipped": 1,
+      "failed": 0
+    },
+    "electron": {
+      "passed": 142,
+      "skipped": 1,
+      "failed": 0
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    },
+    "docs": {
+      "passed": 264,
+      "failed": 2,
+      "knownFailures": [
+        "historical AppKit open.err hash mismatch",
+        "missing E124 report.json"
+      ]
+    }
+  }
+}
