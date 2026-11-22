@@ -3654,3 +3654,12 @@
 - 验证结果：macOS 27.0.1 arm64。同一皮肤 AppKit `verify-desktop-theme.mjs --management` 16/16，覆盖工作区切换、贴底、向上回看、折叠及历史失败可读。`--rich` 6/6。`node --test --test-concurrency=1` 全部核心 419 通过、1 跳过，`npm run test:electron -- --test-concurrency=1` 142 通过、1 跳过，`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。签名交互包离线构建，解包后 `codesign --verify --deep --strict` 通过，包内 Host 与工作区字节一致。路径与截图见 `desktop-chat-recovery-evidence.json`，证据对应提交前工作区。
 - 遗留问题：候选包已准备，当前安装目录和正式数据未改动，实际旧任务续跑及已安装环境目视待后续确认。`python3 -m unittest discover -s tests -v` 264/266。既有 AppKit `open.err` 摘要不符和 E124 报告缺失继续阻塞 GitHub 推送，需恢复可核验的原始产物。
 - 对应 Git 提交：唯一说明 `fix(N01-D3): preserve chat switching and restore turn layout`，查询 `git log --oneline --grep="preserve chat switching and restore turn layout"`。
+
+## 2026-11-23 07:24:59 +08:00｜N01-D3 安装会话切换与超时修复
+
+- 修改或新增内容：按用户授权在原路径安装 `8656566` 对应 NSH 应用与本机 ZIP，包含会话切换、贴底、旧版对话排版及普通任务时限修复。
+- 遇到的难题：独立暂存首次调用的系统 Python 缺少文件摘要便捷方法，发生在退出应用之前。改用分块读取计算摘要后预检、备份、替换和启动一次完成。
+- 处理方式：同卷暂存新包，核对签名、原安装标识、素材与三段开屏。独立一次性更新进程确认当前无任务，正常退出后备份完整 profile 与 storage，逐文件核对后只替换 NSH 程序包。旧 Electron 0.1.52 保留。
+- 验证结果：macOS 27.0.1 arm64。卸载一次性更新进程前核对执行回执、单实例、界面和 Host 摘要。6 个项目、10 个会话、1,709 条消息、6 条任务、2,605 条事件和 20 条设置逐行保留。26 个旧档会话及 177 张旧档图片可读取，2 个服务、8 个模型及档位可读，模型凭据与保护文件字节一致。本次停机备份和前一份 NSH 程序包已清理。见 `desktop-chat-recovery-evidence.json` 的 `localUpdate`。
+- 遗留问题：原任务未自动续跑，本次使用正式档案做只读核对，未向模型发送请求。新增安装回执检查通过。文档测试 265/267，既有 AppKit `open.err` 摘要不符和 E124 报告缺失仍阻塞 GitHub 推送。
+- 对应 Git 提交：唯一说明 `docs(N01-D3): record local chat recovery update`，查询 `git log --oneline --grep="record local chat recovery update"`。

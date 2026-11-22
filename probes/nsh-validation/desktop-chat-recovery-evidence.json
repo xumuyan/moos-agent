@@ -122,5 +122,54 @@
         "missing E124 report.json"
       ]
     }
+  },
+  "localUpdate": {
+    "state": "success",
+    "sourceCommit": "865656625d33aa4a78771c9aebefa727c4959944",
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "signatureVerified": true,
+    "singleLaunch": true,
+    "originalRowsVerified": {
+      "projects": 6,
+      "conversations": 10,
+      "messages": 1709,
+      "tasks": 6,
+      "events": 2605,
+      "usage_records": 0,
+      "settings": 20
+    },
+    "modelCatalog": {
+      "services": 2,
+      "models": 8,
+      "selectable": 8
+    },
+    "historyRead": {
+      "conversations": 10,
+      "withMessages": 10,
+      "importedSessions": 26,
+      "readableImportedImages": 177
+    },
+    "credentialsByteIdentical": true,
+    "packagedChatRecoveryVerified": true,
+    "packagedClipboardVerified": true,
+    "oldElectronSealUnchanged": true,
+    "startupClipsAndArtworkPreserved": true,
+    "hostSha256": "2ae821326c0ca6d9ade229dc0ba002e3b678f90c9490283db03ae2962ccc08b0",
+    "bundleSha256": "942512c5b4bf706b91e7ae8b1e37a85857a9af75132d99e1e49856e6bc53d5ff",
+    "archiveSha256": "852099c3c03ca2f23d4d8a1b81ede5427ffdbd373251329455128058e54b6782",
+    "protectedProfileFilesByteIdentical": true,
+    "independentProcess": true,
+    "offlineBackupVerified": true,
+    "providerRequestsSent": false,
+    "updateBackupCleaned": true,
+    "oldProgramBackupCleaned": true,
+    "oneshotUpdaterUnloaded": true,
+    "appRunningDuringCleanup": true,
+    "dataRecheckedDuringCleanup": true,
+    "version": "1.0.0",
+    "installedPath": "~/Applications/沐码 NSH/沐码.app",
+    "oldElectronVersion": "0.1.52",
+    "localTimestamp": "2026-11-23 07:24:59 +08:00"
   }
 }
