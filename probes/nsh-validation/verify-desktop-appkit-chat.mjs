@@ -46,7 +46,7 @@ const version = run(nsh, ['--version']).trim();
 assert.equal(version, 'nsh 0.5.0 (f4d68f7)');
 const methods = ['projects.list', 'sessions.list', 'sessions.create', 'sessions.history', 'tasks.submit', 'tasks.cancel', 'tasks.events', 'sessions.manage', 'models.manage', 'images.stage'];
 // The two controller/transport owner inputs are used read-only in local copies.
-const view = ['DesktopView.tsx', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
+const view = ['DesktopView.tsx', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
   'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
   'DesktopIcon.tsx', 'desktop-icon-paths.ts', 'desktop-control-style.ts', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts',
   'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-ui-controller.ts',
@@ -67,7 +67,7 @@ else {
   await writeFile(entry, interactiveDesktopEntry);
 }
 const config = { name: '沐码', id, version: '1.0.0', build: 1,
-  capabilities: { host: [...methods, ...(scripted ? ['n01.complete'] : [])], statusBar: true, ...(!scripted && { notifications: true }) } };
+  capabilities: { host: [...methods, ...(scripted ? ['n01.complete'] : [])], statusBar: true, ...(!scripted && { notifications: true, picker: true, openUrl: { schemes: ['http', 'https'] } }) } };
 await writeFile(join(ui, 'nsh.json'), JSON.stringify(config));
 // Pass an existing compiler explicitly: `nsh check` otherwise downloads on cache miss.
 const tsc = join(homedir(), 'Library/Caches/nsh/typescript-7.0.2-darwin-arm64/package/lib/tsc');
@@ -134,6 +134,14 @@ if (stripNode) {
   nodeStrip = { before, after, exportCount: exported.length, exportsSha256: createHash('sha256').update(exported.join('\n')).digest('hex') };
 }
 run('/usr/bin/codesign', ['--force', '--sign', '-', join(macos, dylib)]);
+if (!scripted) {
+  const helper = join(macos, 'moos-desktop-helper');
+  run('/usr/bin/swiftc', ['-O', '-target', 'arm64-apple-macos14', '-o', helper, 'apps/electron/desktop-helper.swift'],
+    { cwd: resolve(probe, '../..') });
+  const version = JSON.parse(run(helper, ['version']));
+  assert.equal(String(version.version), '2');
+  run('/usr/bin/codesign', ['--force', '--sign', '-', helper]);
+}
 run('/usr/bin/codesign', ['--force', '--sign', '-', staging]);
 await verifyInternalLinks(staging);
 const verify = path => {

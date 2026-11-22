@@ -1,14 +1,15 @@
-import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, host, Image, List, Notifications, platform, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
+import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect, host, Image, keymap, List, Notifications, openUrl, Picker, platform, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { Calls, DesktopModelCatalog, ImageSettingsRequest, ImportedAsset, ImportedSession, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedAsset, ImportedSession, LocalAsset, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
 import { DesktopImportedHistory, openHistoryAsset } from './DesktopImportedHistory';
-import { DesktopSettings, type DesktopAppearance } from './DesktopSettings';
+import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
+import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-ui-controller';
@@ -51,7 +52,8 @@ function SessionActivity(props: { id: string; onLayout?: (e: { bounds: Bounds })
 
 export type DesktopActions = { controller: DesktopController; type: (text: string) => void; send: () => void; stop: () => void; project: (id: string) => Promise<void>; session: (id: string) => void; create: () => Promise<void>; history: () => HistoryPage | null;
   attachImages: (files: File[]) => void; chooseModel: (choice: ModelChoice) => void; toggleGoal: () => void; resumeGoal: () => void; goal: () => TeamGoal | undefined };
-type Attachment = { file: File; url: string };
+type Attachment = { file: File; url: string; image: boolean };
+const isImage = (mime: string) => ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime);
 type HistoryPage = Calls['sessions.history']['result'];
 const completionStorageKey = 'sidebar.session-completions.v1';
 const teamGoalStatuses = { queued: '排队中', running: '进行中', paused: '已暂停', blocked: '待处理', completed: '已完成' };
@@ -82,6 +84,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const revision = signal(0), draft = signal(''), right = signal(false), navigation = signal(true);
   const visibleImported = signal<ImportedSession[]>([]), selectedImported = signal<ImportedSession | null>(null);
   const migrated = signal(false);
+  const backgroundAvailable = signal(false), backgroundOpen = signal(false);
+  const backgroundRows = signal<BackgroundTask[]>([]), backgroundStatus = signal<'loading' | 'ready' | 'error'>('loading');
   const managed = signal(false), sessionDetails = signal<Session[]>([]);
   const sessionError = signal(''), sessionPending = signal(false);
   const rename = signal<string | null>(null), renameTitle = signal('');
@@ -90,11 +94,18 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   let archiveRequest = 0;
   const sessionHover = signal(''), sessionMenu = signal('');
   const files = signal<Attachment[]>([]), attachmentError = signal(''), uploading = signal(false);
+  const sentAssets = new WeakMap<Conversation['rows'][number], LocalAsset[]>();
   const changes = signal(new Map<string, { row: number; summary: WorkspaceChanges }>());
   const openGroups = signal(new Set<string>());
   let editorVersion = 0, nextImageBatch = 0;
   let renameInput: InputRef | undefined;
   const settingsOpen = signal(false), appearance = signal<DesktopAppearance>('system');
+  const shortcuts = signal<DesktopShortcuts>(defaultShortcuts), shortcutStatus = signal('');
+  const shortcutStorage = 'desktop.shortcuts.v1';
+  function saveShortcuts(value: DesktopShortcuts) {
+    shortcuts.set(value); shortcutStatus.set('已保存');
+    if (!props.call && platform.os === 'macos') void Storage.setItem(shortcutStorage, JSON.stringify(value)).catch(() => {});
+  }
   const showCharacters = signal(true), showStatistics = signal(true);
   const changeAppearance = (next: DesktopAppearance) => {
     setColorScheme(next);
@@ -117,8 +128,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const queueRevision = signal(0);
   const queueChanged = () => queueRevision.set(queueRevision() + 1);
   const editTurn = signal<{ id: number; text: string } | null>(null);
-  const outboundChoices = new Map<string, { choice?: ModelChoice; teamGoal?: TeamGoalAction; imageBatch?: string; draft?: true }>();
-  const goalAvailable = signal(false), goalSelected = signal(false);
+  const outboundChoices = new Map<string, { choice?: ModelChoice; teamGoal?: TeamGoalAction; imageBatch?: string; retryOf?: string; draft?: true }>();
+  const goalAvailable = signal(false), goalSelected = signal(false), goalDetailsOpen = signal(false);
   const teamGoals = signal(new Map<string, TeamGoal>());
   function rememberGoal(scope: Scope, value: unknown, taskId?: string) {
     const goal = goalSnapshot(value, scope, taskId);
@@ -126,7 +137,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const key = scopeKey(scope), before = teamGoals().get(key);
     if (before?.taskId === goal.taskId && before.round === goal.round && before.phase === goal.phase &&
         before.status === goal.status && before.verifiedMembers === goal.verifiedMembers &&
-        before.toolPreviewLimited === goal.toolPreviewLimited && before.errorCode === goal.errorCode) return;
+        before.detailVersion === goal.detailVersion && before.toolPreviewLimited === goal.toolPreviewLimited && before.errorCode === goal.errorCode) return;
     teamGoals.set(new Map(teamGoals()).set(key, goal));
   }
   const completions = sessionCompletions();
@@ -150,15 +161,21 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const transport = props.call ?? desktopCall;
   const previews = sessionPreviews();
   const statistics = composerStatistics();
-  const pendingCommands = new Map<Conversation, { cursor: string; rowCount: number; previews: (string | undefined)[] }>();
-  const commandRows = new WeakMap<Conversation['rows'][number], string>();
+  const pendingCommands = new Map<Conversation, { cursor: string; rowCount: number; previews: { commandPreview?: string; name?: string }[] }>();
+  const commandRows = new WeakMap<Conversation['rows'][number], { commandPreview?: string; name?: string }>();
   const call: DesktopCall = async (method, params) => {
     const key = method === 'tasks.submit' ? scopeKey(params as { projectId: string; sessionId: string }) : '';
     const outbound = outboundChoices.get(key);
     const choice = key ? (outbound ? outbound.choice : modelChoice(key)) : undefined;
     const result = await transport(method, key && (choice || outbound)
       ? { ...params, ...choice, ...(outbound?.teamGoal && { teamGoal: outbound.teamGoal }),
-        ...(outbound?.imageBatch && { imageBatch: outbound.imageBatch }), ...(outbound?.draft && { draft: true }) } : params);
+        ...(outbound?.imageBatch && { imageBatch: outbound.imageBatch }),
+        ...(outbound?.retryOf && { retryOf: outbound.retryOf }), ...(outbound?.draft && { draft: true }) } : params);
+    if (!disposed && method === 'tasks.submit') {
+      const { assets } = result as Calls['tasks.submit']['result'];
+      const userRow = controller.conversations.get((params as Scope).sessionId)?.rows.findLast(row => row.role === '你');
+      if (userRow && assets?.length) sentAssets.set(userRow, assets);
+    }
     if (!disposed && method === 'tasks.submit' && outbound?.draft) {
       const scope = params as Scope;
       const { session, task } = result as Calls['tasks.submit']['result'];
@@ -173,9 +190,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (pendingDraft()?.sessionId === scope.sessionId) pendingDraft.set(null);
     }
     if (method === 'projects.list' && !disposed) {
-      const data = result as { models?: unknown; teamGoals?: unknown; desktopManagement?: unknown; workspaceMigration?: unknown } | null;
+      const data = result as { models?: unknown; teamGoals?: unknown; desktopManagement?: unknown; workspaceMigration?: unknown; backgroundTasks?: unknown } | null;
       catalog.set(data?.models === undefined ? undefined : modelCatalog(data.models));
       migrated.set(data?.workspaceMigration === true);
+      backgroundAvailable.set(data?.backgroundTasks === true);
       managed.set(props.persistentHistory === true && data?.desktopManagement === true);
       goalAvailable.set(props.persistentHistory === true && data?.teamGoals === true);
     }
@@ -199,11 +217,15 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (conversation?.task?.id === ref.taskId && page.task?.id === ref.taskId &&
           page.task.projectId === ref.projectId && page.task.sessionId === ref.sessionId &&
           Array.isArray(page.events) && page.events.length <= 100) {
-        const descriptions = page.events.filter(event => ['tool_start', 'tool_end'].includes(event?.type)).map(event => {
+        const descriptions = page.events.filter(event => event?.type === 'tool_start' || event?.type === 'tool_end').map(event => {
           const command = event.type === 'tool_start' && event.payload?.toolName === 'bash' ? event.payload.commandPreview : undefined;
-          return typeof command === 'string' && command.length <= 328 && !/[\x00-\x1f\x7f]/.test(command) ? command : undefined;
+          return {
+            commandPreview: typeof command === 'string' && command.length <= 328 && !/[\x00-\x1f\x7f]/.test(command) ? command : undefined,
+            name: event.payload.toolName === 'generate_image' ? 'generate_image' :
+              /^desktop_[a-z]+$/.test(event.payload.toolName) ? 'desktop' : undefined,
+          };
         });
-        if (descriptions.some(Boolean)) pendingCommands.set(conversation, { cursor: page.cursor, rowCount: conversation.rows.length, previews: descriptions });
+        if (descriptions.some(value => value.commandPreview || value.name)) pendingCommands.set(conversation, { cursor: page.cursor, rowCount: conversation.rows.length, previews: descriptions });
       }
       const id = scopeKey(params as Scope) + ':' + page.task?.id;
       if (page.terminal && !page.hasMore && page.workspaceChanges && !changes().has(id)) {
@@ -215,8 +237,45 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       const taskId = method === 'tasks.events' ? (params as TaskRef).taskId : (result as Calls['tasks.submit']['result']).task?.id;
       rememberGoal(params as Scope, (result as { teamGoal?: unknown }).teamGoal, taskId);
     }
+    // The original controller validates the stable core tool vocabulary.
+    if (method === 'tasks.events') {
+      const page = result as Calls['tasks.events']['result'];
+      if (!Array.isArray(page?.events)) return result;
+      return { ...page, events: page.events.map(event => {
+        if ((event?.type === 'tool_start' || event?.type === 'tool_end') && event.payload &&
+          (event.payload.toolName === 'generate_image' || /^desktop_[a-z]+$/.test(event.payload.toolName))) {
+          return { ...event, payload: { ...event.payload, toolName: 'other' } };
+        }
+        return event;
+      }) } as typeof result;
+    }
     return result;
   };
+  effect(() => {
+    if (!backgroundOpen()) return;
+    let closed = false;
+    let poll: ReturnType<typeof setTimeout> | undefined;
+    backgroundStatus.set('loading');
+    backgroundRows.set([]);
+    async function refreshBackground() {
+      try {
+        const result = await transport('sessions.manage', { action: 'backgroundTasks' });
+        if (closed) return;
+        if (!Array.isArray(result.background) || result.background.length > 32) throw Error('invalid_response');
+        const prior = backgroundRows();
+        if (prior.length !== result.background.length || result.background.some((row, index) =>
+          row.id !== prior[index]?.id || row.status !== prior[index].status || row.sessionTitle !== prior[index].sessionTitle ||
+          row.projectName !== prior[index].projectName)) backgroundRows.set(result.background);
+        backgroundStatus.set('ready');
+      } catch {
+        if (!closed) backgroundStatus.set('error');
+      } finally {
+        if (!closed) poll = setTimeout(refreshBackground, 1500);
+      }
+    }
+    void refreshBackground();
+    return () => { closed = true; clearTimeout(poll); };
+  });
   const refresh = () => {
     if (disposed) return;
     statistics.confirm(controller.conversations.values());
@@ -229,7 +288,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (rows.length !== page.previews.length) continue;
       rows.forEach((row, index) => {
         const preview = page.previews[index];
-        if (preview) commandRows.set(row, preview);
+        if (preview.commandPreview || preview.name) commandRows.set(row, preview);
       });
     }
     batch(() => {
@@ -284,10 +343,31 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const page = historyPage();
     return page && page.projectId === selectedProject() && page.sessionId === selectedSession() ? page : null;
   };
-  const historyCapped = () => !migrated() && (selectedHistory()?.messages.length ?? 0) >= 120;
+  const messageLoading = signal('');
+  async function expandSavedMessage(id: string) {
+    const page = selectedHistory(), item = page?.messages.find(message => message.id === id);
+    if (!page || !item?.truncated || messageLoading()) return;
+    const { projectId, sessionId } = page;
+    const key = scopeKey(page), offset = [...item.text].length;
+    messageLoading.set(id);
+    try {
+      const { messageText } = await transport('sessions.manage', { action: 'messageText', projectId, sessionId, messageId: id, offset });
+      if (disposed || pickerScope() !== key) return;
+      if (!messageText || typeof messageText.text !== 'string' || typeof messageText.end !== 'boolean' ||
+          messageText.next !== offset + [...messageText.text].length || (!messageText.text && !messageText.end)) throw Error('invalid_response');
+      const current = selectedHistory();
+      if (!current) return;
+      const messages = current.messages.map(message => message.id === id && message.text === item.text ?
+        { ...message, text: message.text + messageText.text, truncated: !messageText.end } : message);
+      historyPage.set({ ...current, messages });
+    } catch { if (!disposed && pickerScope() === key) sessionError.set('读取完整消息失败，可重试。'); }
+    finally { messageLoading.set(''); }
+  }
   function cacheHistory(page: HistoryPage) {
     if (!managed()) return;
-    const key = scopeKey(page), messages = page.messages.slice(-120);
+    const key = scopeKey(page);
+    const messages = page.messages.slice(-120).map(message => [...message.text].length > 4096 ?
+      { ...message, text: [...message.text].slice(0, 4096).join(''), truncated: true } : message);
     historyCache.delete(key);
     historyCache.set(key, { ...page, messages, before: messages.length < page.messages.length ? messages[0].id : page.before });
     if (historyCache.size > 6) historyCache.delete(historyCache.keys().next().value!);
@@ -303,14 +383,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               typeof m.truncated !== 'boolean') return true;
           ids.add(m.id); return false;
         })) throw Error('invalid history page');
-    return { ...scope, before: page.before, messages: [...page.messages, ...existing], teamGoal: page.teamGoal };
+    return { ...scope, before: page.before, messages: [...page.messages, ...existing], teamGoal: page.teamGoal, retryTaskId: page.retryTaskId };
   }
   async function loadHistory(older = false) {
     const scope = controller.current?.scope;
     if (!props.persistentHistory || disposed || !scope || pendingDraft()?.sessionId === scope.sessionId) return;
     const prior = selectedHistory();
     const before = older && prior ? prior.before : null;
-    if (older && (!before || historyCapped() || historyState() === 'loading')) return;
+    if (older && (!before || historyState() === 'loading')) return;
     const request = ++historyRequest;
     historyState.set('loading');
     try {
@@ -344,38 +424,90 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const c = snapshot().current;
     const key = c ? scopeKey(c.scope) : '';
     const live = c?.rows.map(row => {
-      const commandPreview = commandRows.get(row);
-      return commandPreview ? { ...row, commandPreview } : row;
+      const details = commandRows.get(row);
+      return details ? { ...row, commandPreview: details.commandPreview,
+        body: details.name ? row.body.replace(' · other', ' · ' + details.name) : row.body } : row;
     }) ?? [];
     if (!props.persistentHistory) return cachedRows(key, live);
     const saved = selectedHistory()?.messages.flatMap(m => [
       ...((m.text || !m.assets?.length) ? [{ role: m.role === 'user' ? '你' : 'PI 公开文本',
-        body: m.text + (m.truncated ? ' [历史预览已截断]' : ''), key: `saved-${m.id}` }] : []),
+        body: m.text, key: `saved-${m.id}`, ...(m.truncated && { continuedMessageId: m.id }) }] : []),
       ...(m.assets?.length ? [{ role: '会话附件', body: JSON.stringify(m.assets), key: `asset-${m.id}` }] : []),
+      ...(m.workspaceChanges?.files.length ? [{ role: '工作区变化', key: `saved-changes-${m.id}`, body: '', changes: m.workspaceChanges }] : []),
+      ...(m.localAssets?.length ? [{ role: '本机附件', body: JSON.stringify(m.localAssets), key: `local-asset-${m.id}` }] : []),
     ]) ?? [];
     if (!managed()) return cachedRows(key, [...saved, ...live]);
+    const assets = new Map<number, LocalAsset[]>();
+    c?.rows.forEach((row, index) => {
+      const items = sentAssets.get(row);
+      if (items) assets.set(index, items);
+    });
     const byTurn = new Map([...changes()].filter(([id]) => id.startsWith(key + ':')).map(([, value]) => [value.row, value.summary]));
     const grouped = presentTurns(live, { live: !!c?.busy, stopping: !!c?.stopping, state: c?.task?.status,
       error: c?.error || (!c?.busy && c?.task?.errorCode) ? error() : '' }, byTurn);
-    return cachedRows(key, [...saved, ...grouped]);
+    return cachedRows(key, [...saved, ...grouped.flatMap(row => {
+      const turn = /^turn-(\d+)-user$/.exec(row.key ?? '');
+      const local = turn && assets.get(Number(turn[1]));
+      return local ? [row, { role: '本机附件', key: row.key + '-assets', body: JSON.stringify(local) }] : [row];
+    })]);
   };
+  const hasImage = () => files().some(asset => asset.image);
   const modelCanSee = () => catalog()?.options.some(m => m.id === modelChoice(pickerScope())?.modelId && m.imageInput);
   function removeImages(index?: number) {
     files.set(files().filter((asset, i) => {
       if (index !== undefined && i !== index) return true;
       if (imagePreview()?.url === asset.url) closeImagePreview();
-      URL.revokeObjectURL(asset.url);
+      if (asset.url) URL.revokeObjectURL(asset.url);
       return false;
     }));
   }
   function attachImages(incoming: File[]) {
     if (!managed() || !controller.current || !incoming.length) return;
     if (goalSelected()) { attachmentError.set('请取消团队目标，再附加图片。'); return; }
-    const next = incoming.filter(file => ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)
-      && file.size > 0 && file.size <= 5 * 1024 * 1024);
+    const next = incoming.filter(file => file.size > 0 && file.size <= 5 * 1024 * 1024 &&
+      (backgroundAvailable() || isImage(file.type)));
     const room = Math.max(0, 8 - files().length);
-    files.set([...files(), ...next.slice(0, room).map(file => ({ file, url: URL.createObjectURL(file) }))]);
-    attachmentError.set(next.length !== incoming.length || next.length > room ? '最多附加 8 张 PNG、JPEG、GIF 或 WebP 图片，单张不超过 5 MB。' : '');
+    files.set([...files(), ...next.slice(0, room).map(file => ({ file, image: isImage(file.type), url: isImage(file.type) ? URL.createObjectURL(file) : '' }))]);
+    attachmentError.set(next.length !== incoming.length || next.length > room ? '每条消息最多附加 8 个文件，单个文件不超过 5 MiB。' : '');
+  }
+  async function dropAttachments(uris: string[]) {
+    const scope = controller.current?.scope, version = editorVersion, key = pickerScope();
+    if (!scope || !backgroundAvailable() || uploading() || goalSelected()) return;
+    const root = sessionDetails().find(item => item.id === scope.sessionId)?.preview?.workspacePath ??
+      sessionDetails().find(item => item.projectId === scope.projectId)?.preview?.workspacePath;
+    if (!root) { attachmentError.set('请用「添加文件」选择附件。'); return; }
+    const room = Math.max(0, 8 - files().length), pending: File[] = [];
+    const current = () => !disposed && editorVersion === version && pickerScope() === key;
+    for (const uri of uris.slice(0, room)) {
+      try {
+        const url = new URL(uri);
+        if (url.protocol !== 'file:' || url.hostname) throw Error('file');
+        const path = decodeURIComponent(url.pathname);
+        if (!path.startsWith(root + '/')) throw Error('scope');
+        const relative = path.slice(root.length + 1), parts: ArrayBuffer[] = [];
+        for (let offset = 0; current();) {
+          const { attachment } = await transport('sessions.manage', { ...scope, action: 'workspaceAttachment',
+            ...(pendingDraft()?.sessionId === scope.sessionId && { draft: true }), path: relative, offset });
+          if (!attachment || !Number.isInteger(attachment.bytes) || attachment.bytes > 5 * 1024 * 1024) throw Error('file');
+          const bytes = Uint8Array.from(atob(attachment.data), char => char.charCodeAt(0));
+          if (!bytes.length || offset + bytes.length > attachment.bytes) throw Error('file');
+          offset += bytes.length; parts.push(bytes.buffer);
+          if (attachment.end) {
+            if (offset !== attachment.bytes) throw Error('file');
+            pending.push(new File(parts, attachment.name, { type: attachment.mime }));
+            break;
+          }
+        }
+      } catch { if (current()) attachmentError.set('工作区外的文件请用「添加文件」选择。'); }
+    }
+    if (current() && pending.length) attachImages(pending);
+  }
+  async function chooseAttachments() {
+    const version = editorVersion, key = pickerScope();
+    try {
+      const picked = await Picker.pickFiles({ multiple: true, limit: Math.max(1, 8 - files().length) });
+      if (!disposed && editorVersion === version && pickerScope() === key) attachImages(picked.map(item => item.file));
+    } catch { if (!disposed && editorVersion === version) attachmentError.set('无法打开文件选择器。'); }
   }
   async function stageImages(scope: Scope, batchId: string, images: File[], version: number, opening: boolean) {
     const target = { ...scope, ...(opening && { draft: true as const }) };
@@ -385,7 +517,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         for (let offset = 0; offset < bytes.length; offset += 9216) {
           if (disposed || editorVersion !== version) throw Error('stale');
           const data = btoa(String.fromCharCode(...bytes.subarray(offset, offset + 9216)));
-          await transport('images.stage', { ...target, batchId, index, offset, data, mime: image.type });
+          const mime = isImage(image.type) ? image.type : 'application/octet-stream';
+          const name = image.name.replace(/[\/\\\x00-\x1f\x7f]/g, '_').slice(0, 160) || '附件';
+          await transport('images.stage', { ...target, batchId, index, offset, data, mime, ...(backgroundAvailable() && { name }) });
         }
       }
     } catch (error) {
@@ -397,6 +531,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const result = await transport('models.manage', { action: 'usage' });
     if (!('usage' in result)) throw Error('invalid_response');
     return result.usage;
+  }
+  async function executionSettings(params: ExecutionSettingsRequest) {
+    const result = await transport('models.manage', params);
+    if (!('execution' in result)) throw Error('invalid_response');
+    return result.execution;
   }
   function imageSettings(params: ImageSettingsRequest) {
     return transport('models.manage', params).then(result => {
@@ -500,6 +639,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       else if (url) URL.revokeObjectURL(url);
     } catch { if (current()) sessionError.set('无法读取该会话附件'); }
   }
+  async function showLocalAsset(asset: LocalAsset) {
+    const scope = controller.current?.scope;
+    if (!scope) return;
+    closeImagePreview();
+    const version = assetRequest, current = () => !disposed && version === assetRequest && pickerScope() === scopeKey(scope);
+    try {
+      const url = await openHistoryAsset(request => transport('sessions.manage', { ...scope, action: 'taskAsset',
+        taskId: asset.taskId, assetId: asset.id, offset: request.offset, reveal: request.reveal }), scope, asset, current);
+      if (url && current()) imagePreview.set({ url, source: 'history' });
+    } catch { if (current()) sessionError.set('无法打开附件。'); }
+  }
   const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
   const detach = host.on('desktop.dispose', dispose);
   cleanup(() => { detach(); dispose(); });
@@ -517,7 +667,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const hasQueuedRows = computed(() => queuedRows().length > 0);
   const canEnqueue = () => { queueRevision(); return !blocked() && !historyPending() && busy() && !goalInFlight() && !files().length && !queue.full(pickerScope()) && validTurnText(draft()); };
   const disabled = () => switchingSession() !== 'idle' || catalog()?.defaultId === 'configure-model' || blocked() || historyPending() || busy() || uploading() || !!queuedRows().length ||
-    !(validTurnText(draft()) || (files().length > 0 && !draft().trim())) || (files().length > 0 && !modelCanSee());
+    !(validTurnText(draft()) || (files().length > 0 && !draft().trim())) || (hasImage() && !modelCanSee());
   const canStop = () => {
     const { current, sessionId } = snapshot();
     return !blocked() && !!current?.busy && !!current.task && !isTerminal(current.task.status) &&
@@ -532,11 +682,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (editTurn()) return '编辑完成后继续';
     return '';
   });
-  function submitTurn(text: string, choice?: ModelChoice, teamGoal?: TeamGoalAction, imageBatch?: string, opening = false) {
+  function submitTurn(text: string, choice?: ModelChoice, teamGoal?: TeamGoalAction, imageBatch?: string, opening = false, retryOf?: string) {
     const sessionId = controller.sessionId, key = pickerScope();
     const conversation = controller.current;
     submitting.add(sessionId);
-    outboundChoices.set(key, { choice, teamGoal, imageBatch, ...(opening && { draft: true }) });
+    outboundChoices.set(key, { choice, teamGoal, imageBatch, retryOf, ...(opening && { draft: true }) });
     return controller.submit(text).then(accepted => {
       if (!accepted && opening && conversation) {
         if (imageBatch && !disposed) {
@@ -605,6 +755,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     draft.set(''); removeImages(); attachmentError.set('');
     goalSelected.set(false);
   }
+  const retryTask = () => {
+    if (!backgroundAvailable() || blocked() || busy() || uploading() || pendingDraft() || queuedRows().length ||
+        ['paused', 'blocked'].includes(teamGoal()?.status ?? '')) return;
+    const active = snapshot().current?.task;
+    return active ? ['failed', 'cancelled', 'interrupted'].includes(active.status) && active.id :
+      selectedHistory()?.retryTaskId;
+  };
+  function resumeTask() {
+    const previous = retryTask();
+    if (previous) void submitTurn('继续上次任务', undefined, undefined, undefined, false, previous);
+  }
   function resumeGoal() {
     const goal = teamGoal();
     if (goal && !settingsOpen() && canResumeGoal()) submitTurn(goal.objective, undefined, 'resume');
@@ -626,6 +787,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const resetEditor = () => {
     cancelSessionSwitch();
     awayFromLatest.set(false);
+    goalDetailsOpen.set(false);
     const previous = pendingDraft();
     if (previous) {
       pendingDraft.set(null);
@@ -644,6 +806,20 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (id !== controller.projectId) visibleImported.set([]);
     await controller.selectProject(id);
   };
+  async function openBackgroundTask(task: BackgroundTask) {
+    backgroundOpen.set(false);
+    if (task.projectId !== controller.projectId) await project(task.projectId);
+    if (controller.projectId === task.projectId) session(task.sessionId);
+  }
+  async function exportLog() {
+    const scope = controller.current?.scope;
+    if (!scope || pendingDraft() || !backgroundAvailable()) return;
+    try {
+      const { logFile } = await transport('sessions.manage', { ...scope, action: 'exportLog' });
+      if (!logFile) throw Error('invalid_response');
+      if (pickerScope() === scopeKey(scope)) sessionError.set('日志已保存到 ' + logFile);
+    } catch { if (pickerScope() === scopeKey(scope)) sessionError.set('导出会话日志失败。'); }
+  }
   const openImported = (item: ImportedSession) => {
     resetEditor();
     closeArchive();
@@ -707,6 +883,26 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const chooseModel = (choice: ModelChoice) => {
     if (!pickerDisabled()) choices.set(new Map(choices()).set(pickerScope(), choice));
   };
+  if (!props.call && props.persistentHistory && platform.os === 'macos') void Storage.getItem(shortcutStorage).then(value => {
+    if (!value || disposed) return;
+    const saved = JSON.parse(value);
+    if (validShortcuts(saved)) shortcuts.set(saved);
+  }).catch(() => {});
+  effect(() => {
+    if (!backgroundAvailable() || settingsOpen() || backgroundOpen() || imagePreview() || rename() || archiveProject()) return;
+    const keys = shortcuts();
+    return keymap.bind({
+      [keys.newSession]: () => void create(),
+      [keys.settings]: () => settingsOpen.set(true),
+      [keys.background]: () => backgroundOpen.set(true),
+      [keys.latest]: goToLatest,
+      [keys.rename]: () => {
+        const item = controller.sessions.find(session => session.id === controller.sessionId);
+        if (item) { renameTitle.set(item.title); rename.set(item.id); }
+      },
+      [keys.log]: () => void exportLog(),
+    }, { when: 'always' });
+  });
   props.ready?.({ controller, type: text => draft.set(text), send, stop, project, session, create, history: selectedHistory,
     attachImages, chooseModel, toggleGoal, resumeGoal, goal: teamGoal });
   if (saveCompletions) {
@@ -771,10 +967,15 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             return managed() && icon === 'more' ? <Menu placement="right" margin={8} popupStyle={{ ...popup(), minWidth: 154 }}
               trigger={<Button testID="nav-more" onLayout={measured('nav-more')} accessibilityLabel={label} style={navStyle}
                 disabled={snapshot().loading || !snapshot().projectId} hoverStyle={controlHover}>{content()}</Button>}>
+              {backgroundAvailable() && <MenuItem testID="export-session-log" style={menuItem}
+                hoverStyle={controlHover} onSelect={() => void exportLog()}><Text style={menuLabel()}>导出会话日志</Text></MenuItem>}
               <MenuItem testID="nav-archived-sessions" style={menuItem} hoverStyle={controlHover} onSelect={() => void openArchive()}>
                 <Text style={menuLabel()}>已归档会话</Text>
               </MenuItem>
-            </Menu> : <Button testID={`nav-${icon}-unavailable`} onLayout={measured(`nav-${icon}`)} accessibilityLabel={label} disabled style={navStyle}>{content()}</Button>;
+            </Menu> : icon === 'background' && backgroundAvailable() ?
+              <Button testID="nav-background" onLayout={measured('nav-background')} accessibilityLabel={label}
+                style={navStyle} hoverStyle={controlHover} onPress={() => backgroundOpen.set(true)}>{content()}</Button> :
+              <Button testID={`nav-${icon}-unavailable`} onLayout={measured(`nav-${icon}`)} accessibilityLabel={label} disabled style={navStyle}>{content()}</Button>;
           })}
         </View>
         <View testID="workspace-heading" onLayout={measured('workspace-heading')} style={{ height: tree.workspaceHeight, flexShrink: 0, flexDirection: 'row', alignItems: 'center', marginTop: -2, marginRight: -8, paddingLeft: 4 }}>
@@ -933,11 +1134,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             <Button testID="history-retry" onPress={() => void loadHistory(!!selectedHistory())} style={{ ...button, alignSelf: 'flex-start' }}>
               <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>历史读取失败 · 重试</Text>
             </Button>}
-          {!!selectedHistory()?.before && (historyCapped() ?
-            <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>本次最多显示 120 条历史消息，较早记录未删除</Text> :
-            <Button testID="history-older" disabled={historyState() === 'loading'} onPress={() => void loadHistory(true)} style={{ ...button, alignSelf: 'flex-start' }}>
-              <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>加载更早消息</Text>
-            </Button>)}
+          {!!selectedHistory()?.before && <Button testID="history-older" disabled={historyState() === 'loading'}
+            onPress={() => void loadHistory(true)} style={{ ...button, alignSelf: 'flex-start' }}>
+            <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>加载更早消息</Text>
+          </Button>}
           {!active() && (!props.persistentHistory || historyState() === 'ready') && !managed() && <View testID="empty-state" style={{ padding: layout().compact ? 14 : 24, gap: 10, flexShrink: 0, backgroundColor: dark() ? t.dark.glass : t.glass, backdropFilter: 'blur(8px)', borderRadius: 14 }}><Text style={{ fontFamily: t.fontFamily, fontSize: layout().compact ? 20 : 27, lineHeight: layout().compact ? 24 : 32, fontWeight: '600', color: ink() }}>从一个真实任务开始</Text><Text style={{ fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight, color: muted() }}>选择项目与会话后发送消息。这里只展示 Host 返回的公开文本、工具动作与任务状态；没有预填任务结果。</Text></View>}
           <View style={{ flex: 1, minHeight: 0 }}>
           <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={onMessageScroll} each={messageRows()} keyExtractor={(row, index) => row.key ?? String(index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: followDistance }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
@@ -983,6 +1183,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                       hoverStyle={controlHover} disabled={!asset.bytes} onPress={() => void showSavedAsset(asset)}>
                       <Text style={menuLabel()}>{asset.bytes ? asset.name : asset.name + '（文件缺失）'}</Text>
                     </Button>)}
+                </View> : r().role === '本机附件' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {(JSON.parse(r().body) as LocalAsset[]).map(asset =>
+                    <Button testID={`task-asset-${asset.id}`} style={menuItem} onPress={() => void showLocalAsset(asset)} hoverStyle={controlHover}>
+                      <Text style={menuLabel()}>{asset.name}</Text>
+                    </Button>)}
                 </View> : activity() ? <>
                   <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}执行过程，${activityTitle()}`}
                     style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
@@ -1001,7 +1206,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
                 </View> : <>
                   {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
-                  <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable />
+                  <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
+                    if (/^https?:\/\//i.test(event.url)) void openUrl(event.url).catch(() => sessionError.set('无法打开链接。'));
+                  }} />
                 </>}
                 {filesChanged() && <View testID="workspace-changes" style={{ gap: 6, ...(r().role !== '工作区变化' && {
                     borderTopWidth: 1, borderColor: t.line, paddingTop: 9, marginTop: 6,
@@ -1019,6 +1226,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   </Button>}
                   {filesChanged()?.limited && <Text style={{ ...menuLabel(), color: muted() }}>部分改动超出显示范围</Text>}
                 </View>}
+                {managed() && !!r().continuedMessageId &&
+                  <Button testID="history-message-continue" style={{ ...menuItem, alignSelf: 'flex-start' }}
+                    disabled={!!messageLoading()} onPress={() => void expandSavedMessage(r().continuedMessageId!)}>
+                    <Text style={menuLabel()}>{messageLoading() === r().continuedMessageId ? '正在读取…' : '展开更多正文'}</Text>
+                  </Button>}
               </View>;
             }}
           </List>
@@ -1044,12 +1256,29 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 {`团队目标 · ${teamGoalStatuses[teamGoal()!.status]}${teamGoal()!.round ? ` · 第 ${teamGoal()!.round} 轮` : ''}${teamGoal()!.status === 'running' ? ` · ${teamGoalPhases[teamGoal()!.phase]}` : ''}`}
               </Text>
               <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12, numberOfLines: 2 }}>{teamGoal()!.objective}</Text>
+              {!!teamGoal()!.members?.length && <Button testID="team-member-details" style={menuItem}
+                hoverStyle={controlHover} onPress={() => goalDetailsOpen.set(!goalDetailsOpen())}>
+                <Text style={menuLabel()}>{goalDetailsOpen() ? '收起成员详情' : `查看 ${teamGoal()!.members!.length} 位成员`}</Text>
+              </Button>}
+              {goalDetailsOpen() && !!teamGoal()!.members?.length && <Scroll style={{ maxHeight: 170 }} contentStyle={{ gap: 8 }}>
+                {teamGoal()!.members!.map(member => <View style={{ gap: 3 }}>
+                  <Text style={{ ...menuLabel(), color: ink() }}>{`${member.role === 'verifier' ? '独立验收' : '执行'} · ${member.id} · ${{
+                    queued: '排队中', running: '进行中', completed: '已结束', blocked: '验收受阻',
+                  }[member.state]}`}</Text>
+                  <Text style={{ ...menuLabel(), color: muted(), fontSize: 12 }}>{`${member.requests} 次用量记录 · 输入 ${member.inputTokens.toLocaleString('zh-CN')} · 输出 ${member.outputTokens.toLocaleString('zh-CN')}`}</Text>
+                  {member.outcome && <Text style={menuLabel()}>{`工具成功 ${member.outcome.toolsSucceeded} · 失败 ${member.outcome.toolsFailed} · 验收证据 ${member.outcome.evidenceCount}`}
+                    {member.outcome.code === 'rejected' ? ' · 独立验收未通过' : member.outcome.code === 'missing_verdict' ? ' · 缺少验收结论' :
+                      member.outcome.code === 'tool_failure' ? ' · 验收工具失败' : ''}</Text>}
+                  {!!member.files.length && <Text style={menuLabel()}>{member.files.join(' · ')}</Text>}
+                </View>)}
+              </Scroll>}
               {teamGoal()!.toolPreviewLimited && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>聊天仅显示部分工具事件，完整事件已存入任务记录。</Text>}
               {teamGoal()!.status === 'blocked' && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>
                 {teamGoal()!.errorCode === 'timeout' ? '已达到本次执行时限，可继续目标。' : '完整目标尚未通过独立验收，可根据现有成果继续。'}
               </Text>}
             </View>}
-            <View testID="composer" onLayout={measured('composer')} style={{ flexShrink: 0,
+            <View testID="composer" onLayout={measured('composer')}
+              onFileDrop={event => void dropAttachments(event.uris)} style={{ flexShrink: 0,
               height: safe().composerHeight + (files().length ? composerAttachmentHeight + 8 : 0),
               paddingHorizontal: safe().composerPaddingX, paddingBottom: safe().composerPaddingBottom,
               paddingTop: safe().composerPaddingTop, gap: 8 }}>
@@ -1067,11 +1296,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 horizontal scrollbar={{ mode: 'hover' }} style={{ zIndex: 2, height: composerAttachmentHeight, flexShrink: 0 }}
                 contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {files().map((asset, index) => <View style={{ height: 30, flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-                  <Button testID={`attachment-preview-${index}`} accessibilityLabel={`放大第 ${index + 1} 张图片`}
+                  {asset.image ? <Button testID={`attachment-preview-${index}`} accessibilityLabel={`放大第 ${index + 1} 张图片`}
                     onPress={() => showDraftImage(asset)} focusVisibleStyle={controlFocus}
                     style={{ width: 30, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}>
                     <Image src={asset.url} style={{ width: 30, height: 30, borderRadius: 6, objectFit: 'cover' }} />
-                  </Button>
+                  </Button> : <Text class="line-clamp-1" style={{ color: t.composerInk, maxWidth: 110 }}>{asset.file.name}</Text>}
                   <Button testID={`remove-image-${index}`} accessibilityLabel={`移除第 ${index + 1} 张图片`}
                     disabled={uploading()} onPress={() => removeImages(index)} hoverStyle={controlHover}
                     style={{ width: 19, height: 19, borderRadius: 9.5, alignItems: 'center', justifyContent: 'center',
@@ -1080,7 +1309,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   </Button>
                 </View>)}
                 <Text style={{ color: t.composerInk, fontFamily: t.fontFamily, fontSize: 12, numberOfLines: 1 }}>
-                  {uploading() ? '正在准备图片…' : modelCanSee() ? `${files().length} 张图片` : '请选择支持图片的模型'}
+                  {uploading() ? '正在准备附件…' : hasImage() && !modelCanSee() ? '请选择支持图片的模型' : `${files().length} 个附件`}
                 </Text>
               </Scroll>}
               <Input testID="prompt" onLayout={measured('prompt')}
@@ -1100,6 +1329,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                     activeStyle={{ backgroundColor: '#aabbdf' }} focusVisibleStyle={{ borderColor: '#f3ddb2' }}>
                     <DesktopIcon name="plus" size={16} color={goalSelected() ? '#fffaf0' : '#25395e'} />
                   </Button>}>
+                  {backgroundAvailable() && <MenuItem testID="choose-attachments" onSelect={() => void chooseAttachments()}
+                    disabled={uploading() || goalSelected() || files().length >= 8} style={menuItem} hoverStyle={controlHover}>
+                    <Text style={menuLabel()}>添加文件</Text>
+                  </MenuItem>}
                   <MenuItem testID="team-goal-toggle" onLayout={measured('team-goal-toggle')} checked={goalSelected()} disabled={!canSelectGoal()}
                     onSelect={toggleGoal} style={menuItem} hoverStyle={controlHover}>
                     <Text style={menuLabel()}>团队目标</Text>
@@ -1110,6 +1343,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 </Menu>}
                 {goalSelected() && <Text testID="team-goal-selected" style={{ fontFamily: t.fontFamily, color: t.goldSoft, fontSize: 12 }}>团队目标</Text>}
                 <View style={{ flex: 1, minWidth: 0 }} />
+                {!!retryTask() && <Button testID="retry-task" onPress={resumeTask}
+                  style={{ ...controlSurface, padding: 7 }} hoverStyle={controlHover}><Text style={{ ...menuLabel(), color: t.composerInk }}>继续上次任务</Text></Button>}
                 {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续团队目标" onPress={resumeGoal}
                   onLayout={measured('team-goal-resume')}
                   hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}
@@ -1139,6 +1374,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       </View>
       {layout().right && <View testID="details-panel" style={{ width: t.rightWidth, padding: 20, paddingTop: Math.max(20, titleBarHeight() + 8), gap: 18, backgroundColor: dark() ? t.dark.details : '#f2f6fdd1', backdropFilter: 'blur(12px)', borderLeftWidth: 1, borderColor: '#c5a46885' }}>
         <Text style={{ fontFamily: t.fontFamily, fontSize: 16, color: ink(), fontWeight: '600' }}>任务详情</Text><Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 13 }}>当前会话</Text><Text style={{ fontFamily: t.fontFamily, color: ink() }}>{title()}</Text><Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 13 }}>{status()}</Text><Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 13 }}>{`任务 ID：${snapshot().current?.task?.id ?? '尚未提交'}`}</Text><Text style={{ fontFamily: t.fontFamily, fontSize: 12, color: muted() }}>停止响应不等于工具已退出。只有终态且事件排空才能确认本次读取结束。工具过程在对话内按真实顺序展示，此面板不生成思考文本或虚构任务。</Text>
+        {managed() && backgroundAvailable() && !!snapshot().current?.scope && !pendingDraft() &&
+          <DesktopWorkspaceTools scope={{ projectId: selectedProject(), sessionId: selectedSession() }} call={transport} dark={dark()} />}
       </View>}
       {titleBarHeight() > 0 && <View testID="window-drag-region" onLayout={measured('window-drag-region')} desktop={{ windowDrag: true }} style={{ position: 'absolute', top: 0, left: navigationLeft() + 32, right: (titleBar()?.right ?? 0) + 8, height: titleBarHeight(), zIndex: 8 }} />}
       <Button testID="toggle-navigation" onLayout={measured('toggle-navigation')} accessibilityLabel={navigation() ? '收起侧栏' : '展开侧栏'} onPress={() => navigation.set(!navigation())}
@@ -1146,6 +1383,26 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         style={{ ...controlSurface, position: 'absolute', top: 0, left: navigationLeft(), width: 32, height: navigationHeight(), zIndex: 9, alignItems: 'center', justifyContent: 'center' }}>
         <DesktopIcon name="panel" color={navigation() ? t.sidebarInk : artAvailable ? t.brand : ink()} testID="icon-navigation" />
       </Button>
+      {backgroundOpen() && <Dialog testID="background-tasks" accessibilityLabel="后台任务" animation="none"
+        onOpenChange={event => { if (!event.open) backgroundOpen.set(false); }}
+        style={{ ...popup(), position: 'absolute', width: Math.min(520, windowSize().width - 16), height: Math.min(410, windowSize().height - 32),
+          left: Math.max(8, (windowSize().width - 520) / 2), top: Math.max(16, (windowSize().height - 410) / 2), padding: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ ...menuLabel(), fontSize: 17, fontWeight: '600' }}>后台任务</Text>
+          <Button testID="background-close" style={menuItem} onPress={() => backgroundOpen.set(false)}><Text style={menuLabel()}>关闭</Text></Button>
+        </View>
+        {backgroundStatus() === 'loading' && <Text style={menuLabel()}>正在读取任务…</Text>}
+        {backgroundStatus() === 'error' && <Text style={menuLabel()}>暂时无法读取任务，正在重试。</Text>}
+        {backgroundStatus() === 'ready' && !backgroundRows().length && <Text style={menuLabel()}>没有正在运行或排队的任务</Text>}
+        <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 6 }}>
+          {backgroundRows().map(task => <Button testID={`background-task-${task.id}`} accessibilityLabel={task.projectName + ' / ' + task.sessionTitle} style={{ ...menuItem, minHeight: 40,
+            flexDirection: 'row', gap: 8, alignItems: 'center' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+            onPress={() => void openBackgroundTask(task)}>
+            <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0 }}>{task.projectName + ' / ' + task.sessionTitle}</Text>
+            <Text style={{ ...menuLabel(), color: muted() }}>{task.status === 'running' ? '运行中' : '排队中'}</Text>
+          </Button>)}
+        </Scroll>
+      </Dialog>}
       {!!archiveProject() && <Dialog testID="archived-sessions" accessibilityLabel="已归档会话" animation="none"
         onOpenChange={e => { if (!e.open) closeArchive(); }}
         style={{ ...popup(), position: 'absolute', left: Math.max(8, (windowSize().width - 440) / 2),
@@ -1207,12 +1464,22 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         <Button testID="history-asset-close" style={menuItem} hoverStyle={controlHover} onPress={closeImagePreview}>
           <Text style={menuLabel()}>关闭图片</Text>
         </Button>
+        <Button testID="copy-preview-image" style={menuItem} onPress={() => {
+          const url = imagePreview()?.url;
+          if (url) void (async () => {
+            const blob = await (await fetch(url)).blob();
+            const bytes = new Uint8Array(await blob.arrayBuffer()), parts = [];
+            for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+            await Clipboard.writeImage('data:' + blob.type + ';base64,' + btoa(parts.join('')));
+          })().catch(() => sessionError.set('复制图片失败。'));
+        }}><Text style={menuLabel()}>复制图片</Text></Button>
         <Image testID="expanded-image" src={imagePreview()!.url} style={{ width: '100%', flex: 1, objectFit: 'contain' }} />
       </Dialog>}
       {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
         statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
-        onUsage={managed() ? readUsage : undefined} onImage={managed() ? imageSettings : undefined} onLayout={measured('settings-content')} />}
+        onUsage={managed() ? readUsage : undefined} onExecution={backgroundAvailable() ? executionSettings : undefined}
+        shortcuts={shortcuts()} shortcutStatus={shortcutStatus()} onShortcuts={backgroundAvailable() ? saveShortcuts : undefined} onImage={managed() ? imageSettings : undefined} onLayout={measured('settings-content')} />}
     </View>
   );
 }

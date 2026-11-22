@@ -1,6 +1,6 @@
 import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
-import type { DesktopImageSettings, DesktopUsageSummary, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
+import type { DesktopImageSettings, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
 import { reasoningEfforts as efforts } from './desktop-model-picker';
@@ -12,6 +12,48 @@ const appearances = [
   { id: 'dark', label: '深色' },
 ] as const;
 export type DesktopAppearance = typeof appearances[number]['id'];
+
+export const shortcutDefinitions = [
+  ['newSession', '新会话', 'mod+n'],
+  ['settings', '打开设置', 'mod+shift+s'],
+  ['background', '后台任务', 'mod+shift+b'],
+  ['latest', '回到最新消息', 'mod+shift+end'],
+  ['rename', '重命名会话', 'mod+alt+g'],
+  ['log', '导出会话日志', 'mod+shift+l'],
+] as const;
+export type DesktopShortcuts = Record<typeof shortcutDefinitions[number][0], string>;
+export const defaultShortcuts = Object.fromEntries(shortcutDefinitions.map(([id, , value]) => [id, value])) as DesktopShortcuts;
+export function validShortcuts(value: DesktopShortcuts) {
+  if (!value || typeof value !== 'object') return false;
+  const keys = shortcutDefinitions.map(([id]) => value[id]);
+  return new Set(keys).size === keys.length && keys.every(key => typeof key === 'string' &&
+    /^mod\+(?:shift\+alt|alt\+shift|shift|alt)\+(?:[a-z0-9]|end|home)$|^mod\+n$/.test(key));
+}
+
+function ShortcutPreferences(props: { value: DesktopShortcuts; save: (value: DesktopShortcuts) => void; dark: boolean; status?: string }) {
+  const draft = signal({ ...props.value }), error = signal('');
+  const text = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: props.dark ? '#e7edfa' : '#172b50' });
+  return <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 10 }}>
+    <Text style={{ ...text(), fontSize: 16, fontWeight: '600' }}>快捷键</Text>
+    {shortcutDefinitions.map(([id, name]) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text style={{ ...text(), flex: 1 }}>{name}</Text>
+      <Input testID={`shortcut-${id}`} accessibilityLabel={name} value={draft()[id]}
+        autoCapitalize="none" autoCorrect={false} onChange={event => draft.set({ ...draft(), [id]: event.value.toLowerCase() })}
+        style={{ ...controlSurface, ...text(), width: 150, minHeight: 32, paddingHorizontal: 8 }} />
+    </View>)}
+    <Text style={text()}>mod 为 Command。组合示例 mod+shift+b。</Text>
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Button testID="shortcuts-save" style={{ ...controlSurface, padding: 8 }} onPress={() => {
+        if (!validShortcuts(draft())) { error.set('请输入不重复的键位，例如 mod+shift+b。'); return; }
+        error.set(''); props.save(draft());
+      }}><Text style={text()}>保存</Text></Button>
+      <Button style={{ ...controlSurface, padding: 8 }} onPress={() => draft.set({ ...defaultShortcuts })}>
+        <Text style={text()}>恢复默认值</Text>
+      </Button>
+    </View>
+    {!!(error() || props.status) && <Text style={text()}>{error() || props.status}</Text>}
+  </Scroll>;
+}
 
 type SettingsProps = {
   onClose: () => void;
@@ -26,6 +68,10 @@ type SettingsProps = {
   defaultModel?: string;
   onModels?: (params: ModelSettingsRequest) => Promise<ModelSettingsResult>;
   onUsage?: () => Promise<DesktopUsageSummary>;
+  shortcuts?: DesktopShortcuts;
+  shortcutStatus?: string;
+  onShortcuts?: (value: DesktopShortcuts) => void;
+  onExecution?: (params: ExecutionSettingsRequest) => Promise<ExecutionSettings>;
   onImage?: (params: ImageSettingsRequest) => Promise<ImageSettingsResult>;
   onLayout?: (event: { bounds: Bounds }) => void;
 };
@@ -302,6 +348,55 @@ function ImageGeneration(props: { dark: boolean; onImage: NonNullable<SettingsPr
   </Scroll>;
 }
 
+function ExecutionPreferences(props: { dark: boolean; update: NonNullable<SettingsProps['onExecution']> }) {
+  const config = signal<ExecutionSettings | null>(null);
+  const busy = signal(false), status = signal('');
+  const ink = () => props.dark ? '#e7edfa' : '#172b50';
+  const text = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: ink() });
+  effect(() => {
+    let active = true;
+    void props.update({ action: 'execution-status' }).then(value => {
+      if (active) config.set(value);
+    }).catch(() => { if (active) status.set('读取执行设置失败。'); });
+    return () => { active = false; };
+  });
+  function change(value: Partial<ExecutionSettings>) {
+    const saved = config();
+    if (saved) config.set({ ...saved, ...value });
+  }
+  async function save() {
+    const saved = config();
+    if (!saved || busy()) return;
+    busy.set(true);
+    try {
+      config.set(await props.update({ action: 'execution-save', mode: saved.mode, desktopEnabled: saved.desktopEnabled }));
+      status.set('已保存，对之后提交的任务生效。');
+    } catch { status.set('保存失败。'); }
+    finally { busy.set(false); }
+  }
+  return <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 12 }}>
+    <Text style={{ ...text(), fontSize: 16, fontWeight: '600' }}>命令执行</Text>
+    {config() && <>
+      <RadioGroup style={{ gap: 7 }}>
+        {([['workspace-write', '工作区内执行'], ['danger-full-access', '完全访问']] as const).map(([mode, title]) =>
+          <Radio testID={`execution-${mode}`} checked={config()?.mode === mode} disabled={busy()}
+            onChange={() => change({ mode })} hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+            style={{ ...controlSurface, padding: 9 }} checkedStyle={{ borderColor: '#c8ab72', borderWidth: 1 }}>
+            <Text style={text()}>{title}</Text>
+          </Radio>)}
+      </RadioGroup>
+      <Text style={text()}>完全访问以当前 macOS 用户权限执行命令，可访问工作区外文件和网络。</Text>
+      <Preference id="execution-desktop" label="桌面操作" description={config()!.desktopAvailable ?
+        '启用后普通聊天可调用桌面工具，需要 macOS 屏幕录制与辅助功能权限。' : '当前构建未提供 macOS 桌面工具。'}
+        checked={config()!.desktopEnabled} disabled={busy() || !config()!.desktopAvailable}
+        onChange={desktopEnabled => change({ desktopEnabled })} color={ink()} muted={ink()} />
+      <Button testID="execution-save" style={{ ...controlSurface, padding: 9, alignSelf: 'flex-start' }}
+        disabled={busy()} onPress={() => void save()} hoverStyle={controlHover}><Text style={text()}>保存</Text></Button>
+    </>}
+    {status() && <Text style={text()}>{status()}</Text>}
+  </Scroll>;
+}
+
 const tokenFormat = new Intl.NumberFormat('zh-CN');
 const cnyFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const tokens = (value: number | null) => value === null ? '—' : tokenFormat.format(value);
@@ -389,7 +484,7 @@ export function DesktopSettings(props: SettingsProps) {
   const card = (): ViewStyle => ({ padding: 5, gap: 3, borderRadius: 12, borderWidth: 1,
     backgroundColor: props.dark ? '#101f3eba' : '#f7faffc7', borderColor: props.dark ? '#7c93c04a' : '#8a9dc75c' });
 
-  const section = signal<'models' | 'image' | 'usage' | 'appearance'>('models');
+  const section = signal<'models' | 'image' | 'execution' | 'usage' | 'shortcuts' | 'appearance'>('models');
   const width = () => Math.max(0, Math.min(props.onModels ? 884 : 520, windowSize().width - 32));
   const height = () => Math.max(0, Math.min(props.onModels ? 660 : 492, windowSize().height - 52));
   const appearanceSettings = () =>
@@ -440,8 +535,8 @@ export function DesktopSettings(props: SettingsProps) {
       {props.onModels ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
         <View testID="settings-navigation" style={{ width: Math.min(154, Math.max(108, windowSize().width * .16)),
           padding: 10, gap: 6, borderRightWidth: 1, borderColor: '#8a9dc75c' }}>
-          {([['models', '模型'], ['image', '图片生成'], ['usage', 'Token 用量'], ['appearance', '外观与显示']] as const)
-            .filter(([id]) => (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage)).map(([id, label]) =>
+          {([['models', '模型'], ['image', '图片生成'], ['execution', '命令执行'], ['usage', 'Token 用量'], ['shortcuts', '快捷键'], ['appearance', '外观与显示']] as const)
+            .filter(([id]) => (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage) && (id !== 'execution' || props.onExecution) && (id !== 'shortcuts' || props.onShortcuts)).map(([id, label]) =>
             <Button testID={`settings-section-${id}`} selected={section() === id} onPress={() => section.set(id)}
               style={{ ...controlSurface, padding: 9, borderRadius: 8, backgroundColor: section() === id ?
                 props.dark ? '#354c78' : '#d5e0f5' : 'transparent' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}>
@@ -451,6 +546,9 @@ export function DesktopSettings(props: SettingsProps) {
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
             section() === 'image' && props.onImage ? <ImageGeneration dark={props.dark} onImage={props.onImage} /> :
+            section() === 'execution' && props.onExecution ? <ExecutionPreferences dark={props.dark} update={props.onExecution} /> :
+            section() === 'shortcuts' && props.shortcuts && props.onShortcuts ?
+              <ShortcutPreferences dark={props.dark} value={props.shortcuts} save={props.onShortcuts} status={props.shortcutStatus} /> :
             section() === 'usage' && props.onUsage ? <TokenUsage dark={props.dark} onUsage={props.onUsage} /> :
             <Scroll testID="settings-scroll" style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 13 }}>
               {appearanceSettings()}

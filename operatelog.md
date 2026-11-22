@@ -3609,3 +3609,12 @@
 - 验证结果：macOS 27.0.1 arm64。定向 `node --test --test-concurrency=1` 底层/管理/生图 34/34，真实 PI 和隔离上游核对一张 PNG 字节、路径、工具开关及重启配置。原生 `verify-desktop-theme.mjs --management` 复跑 11/11，无头 22/22。全量 Node 415 通过、1 跳过，`npm run test:electron` 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包构建后严格验签，核对包内 Host 源文件。证据见 `desktop-image-generation-evidence.json`。
 - 遗留问题：真实计费服务未调用，当前安装版未替换。文档全量 263/265，历史 AppKit `open.err` 校验及 E124 `report.json` 缺失继续阻塞 GitHub 推送。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): restore built-in image generation for chat`，查询 `git log --oneline --grep="restore built-in image generation for chat"`。
+
+## 2026-11-22 20:51:58 +08:00｜N01-D3 正式工作台日常流程补齐
+
+- 修改或新增内容：后台任务与普通失败续跑、附件选择与聊天文件操作、按需右栏文件和轨迹、命令执行与桌面工具接入、长会话与快捷键及日志、团队成员详情。持久任务队列支持四个项目，移除进程终身 32 次提交上限。
+- 遇到的难题：后台任务空轮询替换了正在点击的原生行。原定时回归假时钟推进后先耗尽了立即轮询次数，尚未等到真实 5ms 心跳。并发打包期间三条旧原生用例超时。
+- 处理方式：后台视图仅显示时轮询，列表没有变化时保留原生行身份。两条调度超时回归等待实际心跳，不改调度器超时逻辑。权限和附件动作按项目及会话校验，多文件使用私有内容快照，日志只写运行元数据。串行复跑原生及核心验证。
+- 验证结果：macOS 27.0.1 arm64 上定向 Host 24/24，调度 13/13，原生 `verify-desktop-theme.mjs --management` 13/13。核心 `node --test --test-concurrency=1` 419 通过、1 跳过；`npm run test:electron` 142 通过、1 跳过；M01 Rust 11/11。离线 AppKit 应用严格验签，旧 Swift helper 包内版本 2。隔离的包内 PI 从私有管道完成回环任务，并核对任务终态、轨迹与 helper 默认关闭，正常退出。证据见 `desktop-workbench-workflows-evidence.json`。
+- 遗留问题：候选包待安装和真实桌面权限/输入验收。旧 Electron 执行数据仍待单独补迁。文件当前最多 8 个，每个 5 MiB，工作区外文件使用系统选择器。文档全量 263/265，AppKit 历史 `open.err` 摘要不符及 E124 报告缺失继续阻塞推送。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): port formal desktop workbench workflows`，查询 `git log --oneline --grep="port formal desktop workbench workflows"`。

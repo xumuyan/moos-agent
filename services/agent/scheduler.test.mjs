@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Store } from './store.mjs';
 import { Scheduler } from './scheduler.mjs';
 
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
-async function until(check) {
-  for (let i = 0; i < 100; i++) { if (check()) return; await turn(); }
+async function until(check, pause = turn) {
+  for (let i = 0; i < 100; i++) { if (check()) return; await pause(); }
   assert.fail('scheduler did not reach expected state');
 }
 async function fixture(t, run, options = {}) {
@@ -230,7 +231,8 @@ test('tasks exceeding their timeout are stopped at the next heartbeat and marked
   await until(() => store.getTask(task.id).status === 'running');
   assert.equal(runnerSignal.aborted, false);
   simulated += 600001; // 推进模拟时钟越过上限；真实心跳最多一个周期后触发。
-  await until(() => store.getTask(task.id).status === 'failed');
+  // Let at least one real timer tick occur before exhausting the polling loop.
+  await until(() => store.getTask(task.id).status === 'failed', () => delay(5));
   assert.equal(store.getTask(task.id).errorCode, 'timeout');
   assert.equal(store.getTask(task.id).error, '任务执行超过设定上限（10 分钟），已按设置停止');
   assert.equal(runnerSignal.aborted, true);
@@ -265,7 +267,7 @@ test('timeout clock starts at execution, so queue waiting never consumes the bud
   assert.equal(store.getTask(first.id).errorCode, null, 'success inside its own larger budget is unaffected');
   await until(() => store.getTask(second.id).status === 'running');
   simulated += 600001; // 从第二个任务实际开始执行起算。
-  await until(() => store.getTask(second.id).status === 'failed');
+  await until(() => store.getTask(second.id).status === 'failed', () => delay(5));
   assert.equal(store.getTask(second.id).errorCode, 'timeout');
   gates.get(second.id).resolve(); await turn();
 });

@@ -92,13 +92,20 @@ test('team goal pause drains the owned tool, preserves another project, and resu
   assert.equal((await observe(ok, b, parallel.task.id)).teamGoal.status, 'completed');
   const reopened = await box.open();
   assert.equal(reopened.ok('sessions.history', { ...a, before: null }).teamGoal.status, 'paused');
-  assert.equal(reopened.call('tasks.submit', params).error.code, 'conflict');
+  const replay = reopened.ok('tasks.submit', params);
+  assert.equal(replay.replayed, true);
+  assert.equal(replay.task.id, first.task.id);
   const next = reopened.ok('tasks.submit', { ...params, requestId: 'resume', teamGoal: 'resume' });
   assert.equal(next.teamGoal.id, first.teamGoal.id);
   assert.notEqual(next.task.id, first.task.id);
   const result = await observe(reopened.ok, a, next.task.id);
   assert.equal(result.teamGoal.status, 'completed');
   assert.equal(result.teamGoal.round, 2);
+  assert.ok(result.teamGoal.members.length >= 2);
+  assert.ok(result.teamGoal.members.some(member => member.role === 'verifier' && member.outcome?.code === 'verified'));
+  assert.ok(result.teamGoal.members.some(member => member.requests > 0));
+  const stored = reopened.ok('sessions.history', { ...a, before: null }).teamGoal;
+  assert.deepEqual(stored.members, result.teamGoal.members);
 });
 
 test('the same independent rejection blocks a goal instead of repeatedly executing', { timeout: 30000 }, async t => {

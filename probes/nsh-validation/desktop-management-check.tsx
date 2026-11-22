@@ -292,3 +292,45 @@ test('image generation settings can test, save and reopen from the workbench', a
   await app.waitFor('text:图片生成已关闭。');
   expect(JSON.stringify(records(app)).includes('synthetic-image-fixture')).toBe(false);
 });
+
+test('desktop maintenance opens running tasks, workspace files and persisted trajectory', async () => {
+  const app = await open('./Maintenance.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('id:nav-background');
+  await app.press('id:nav-background');
+  await app.waitFor('text:候选验收 / 设计会话');
+  await app.screenshot('background-tasks.png');
+  await app.press('候选验收 / 设计会话');
+  await app.waitFor('id:toggle-details');
+  await app.press('id:toggle-details');
+  await app.waitFor('id:workspace-file-README.md');
+  await app.press('id:workspace-file-README.md');
+  await app.waitFor('text:原生文件预览夹具');
+  await app.screenshot('workspace-file-preview.png');
+  await app.press('id:workspace-tab-trajectory');
+  await app.waitFor('id:trajectory-task-task');
+  await app.press('id:trajectory-task-task');
+  await app.waitFor('text:git status · 开始');
+  await app.screenshot('workspace-task-trajectory.png');
+});
+
+test('desktop maintenance expands long history, retries and edits command and keyboard settings', async () => {
+  const app = await open('./Maintenance.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('id:history-message-continue');
+  await app.press('id:history-message-continue');
+  await app.waitUntil(() => app.texts().some(text => text.includes('长消息结尾')));
+  await app.press('id:retry-task');
+  await app.waitUntil(() => records(app).some(call => call.name === 'tasks.submit' && (call.data as { retryOf?: string }).retryOf === 'previous'));
+  await app.press('id:settings-trigger');
+  await app.waitFor('id:settings-section-execution');
+  await app.press('id:settings-section-execution');
+  await app.waitFor('id:execution-danger-full-access');
+  await app.press('id:execution-danger-full-access');
+  await app.press('id:execution-desktop');
+  await app.press('id:execution-save');
+  await app.waitFor('text:已保存，对之后提交的任务生效。');
+  await app.screenshot('settings-execution.png');
+  await app.press('id:settings-section-shortcuts');
+  await app.waitFor('id:shortcuts-save');
+  await app.press('id:shortcuts-save');
+  await app.waitFor('text:已保存');
+});

@@ -87,8 +87,8 @@ export const sidebarCorners = [
 
 // Presentation of the controller's public tool projection. Only exact tool rows
 // are recognized; lookalike text in a user/assistant message stays Markdown.
-const toolLabels = { read: '读取', write: '写入', edit: '编辑', bash: '命令', grep: '搜索', find: '查找', ls: '列出目录', generate_image: '生成图片', other: '其他工具' } as const;
-const toolPattern = /^(?:(tool_start)|(tool_end)) · (read|write|edit|bash|grep|find|ls|generate_image|other)( · 错误)?$/u;
+const toolLabels = { read: '读取', write: '写入', edit: '编辑', bash: '命令', grep: '搜索', find: '查找', ls: '列出目录', generate_image: '生成图片', desktop: '桌面操作', other: '其他工具' } as const;
+const toolPattern = /^(?:(tool_start)|(tool_end)) · (read|write|edit|bash|grep|find|ls|generate_image|desktop|other)( · 错误)?$/u;
 export function toolCard(role: string, body: string, dark: boolean, commandPreview?: string) {
   const event = role === '工具' ? toolPattern.exec(body) : null;
   if (!event || event[0] !== body || (event[1] && event[4])) return null;
@@ -111,7 +111,7 @@ export function toolCard(role: string, body: string, dark: boolean, commandPrevi
 export function createMessageRows() {
   let scope = '', cached: TurnRow[] = [];
   const equal = (row: TurnRow, old?: TurnRow) => !!old && row.key === old.key && row.role === old.role && row.body === old.body &&
-    row.changes === old.changes && row.commandPreview === old.commandPreview;
+    row.changes === old.changes && row.commandPreview === old.commandPreview && row.continuedMessageId === old.continuedMessageId;
   return (nextScope: string, rows: readonly TurnRow[]): TurnRow[] => {
     if (scope !== nextScope) { scope = nextScope; cached = []; }
     if (rows.length !== cached.length || rows.some((row, index) => !equal(row, cached[index]))) {
@@ -125,7 +125,7 @@ export function createMessageRows() {
   };
 }
 
-type TurnRow = { role: string; body: string; key?: string; changes?: WorkspaceChanges; commandPreview?: string };
+type TurnRow = { role: string; body: string; key?: string; continuedMessageId?: string; changes?: WorkspaceChanges; commandPreview?: string };
 type Operation = { kind: 'tool'; body: string; commandPreview?: string } | { kind: 'update'; body: string };
 export type TurnActivity = {
   state: string;
@@ -135,7 +135,7 @@ export type TurnActivity = {
   categories: string[];
 };
 const operationCategories = {
-  read: '读取', ls: '查阅目录', grep: '搜索', find: '查找', edit: '编辑', write: '写入', bash: '运行命令', generate_image: '生成图片', other: '工具操作',
+  read: '读取', ls: '查阅目录', grep: '搜索', find: '查找', edit: '编辑', write: '写入', bash: '运行命令', generate_image: '生成图片', desktop: '桌面操作', other: '工具操作',
 } as const;
 const turnStatuses: Record<string, string> = {
   queued: '等待执行', running: '正在处理', succeeded: '已完成',

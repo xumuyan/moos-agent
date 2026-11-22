@@ -88,10 +88,10 @@ test('desktop management adds scoped actions without arbitrary renderer paths or
   const block=text.split('export type Calls = {')[1].split('\n};')[0];
   assert.deepEqual([...block.matchAll(/^  '([^']+)':/gm)].map(m=>m[1]),['projects.list','sessions.list','sessions.create','sessions.manage','models.manage','images.stage','sessions.history','tasks.submit','tasks.cancel','tasks.events']);
   assert.match(block, /'sessions.history': \{ params: Scope & \{ before: string \| null \}/);
-  assert.match(block, /'models.manage': \{ params: ModelSettingsRequest \| \{ action: 'usage' \} \| ImageSettingsRequest;\s+result: ModelSettingsResult \| \{ usage: DesktopUsageSummary \} \| ImageSettingsResult/);
+  assert.match(block, /'models.manage': \{ params: ModelSettingsRequest \| \{ action: 'usage' \} \| ImageSettingsRequest \| ExecutionSettingsRequest;\s+result: ModelSettingsResult \| \{ usage: DesktopUsageSummary \} \| ImageSettingsResult \| \{ execution: ExecutionSettings \}/);
   assert.match(text, /ModelSettingsRequest = \{ action: 'list' \} \|\s+\{ action: 'save'; service: ServiceConfig & \{ apiKey: string \}/);
   assert.match(text, /ModelSettingsResult = \{ services: SavedService\[\]; models: DesktopModelCatalog \}/);
-  assert.doesNotMatch(block,/credentials|provider|shell|directory|filePath/);
+  assert.doesNotMatch(block,/credentials|provider|shell|absolutePath|filePath/);
 });
 
 test('CLI enforces exit codes on synthetic evidence; not an actual resource measurement', async () => {

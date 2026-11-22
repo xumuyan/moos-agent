@@ -4,7 +4,7 @@ import type { Calls, ImportedAsset, ImportedPage, ImportedRequest } from './desk
 import { controlSurface, controlHover, controlFocus } from './desktop-control-style';
 import { desktopTheme as t } from './desktop-theme';
 
-export async function openHistoryAsset(load: (request: ImportedRequest) => Promise<Calls['sessions.manage']['result']>,
+export async function openHistoryAsset(load: (request: Extract<ImportedRequest, { action: 'importedAsset' }>) => Promise<Calls['sessions.manage']['result']>,
   scope: { projectId: string; sessionId: string }, asset: ImportedAsset, current: () => boolean) {
   const request = { ...scope, action: 'importedAsset' as const, assetId: asset.id };
   const isImage = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'].includes(asset.mime) && asset.bytes < 16 * 1024 * 1024;

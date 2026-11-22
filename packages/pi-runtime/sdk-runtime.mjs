@@ -195,7 +195,10 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
         cwd, agentDir, modelRuntime, model: active.model, thinkingLevel: active.thinkingLevel,
         resourceLoader: resourceLoader([instructions, sessionPolicy?.instructions].filter(Boolean).join('\n\n')), sessionManager,
         settingsManager: sdkSettings(duration),
-        tools: sessionPolicy?.allowedTools ?? toolNames,
+        tools: sessionPolicy?.allowedTools ? [
+          ...sessionPolicy.allowedTools,
+          ...(sessionPolicy.allowDesktopTools ? desktopTools.map(tool => tool.name) : []),
+        ] : toolNames,
         customTools: customTools?.length ? customTools : undefined,
       }));
       const transform = session.agent.transformContext?.bind(session.agent);

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { lstat, mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
+import { lstat, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
+import { TaskFailure } from '../../services/agent/errors.mjs';
 import { serveDesktopPipe } from './desktop-host-stdio.mjs';
 import { MOCK_PNG } from '../../packages/pi-runtime/mock-images-server.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -281,4 +282,146 @@ test('settings usage reads persisted response counters without duplicating recor
   await host.close();
   host = await launch();
   assert.deepEqual(usage(), report);
+});
+
+test('persistent desktop lists scoped queued and running tasks and accepts more than 32 completed turns', async t => {
+  const { launch } = await profile(t, { projectNames: ['A', 'B', 'C', 'D', 'E'], run: async ({ task, signal }) => {
+    if (task.message === 'hold') await delay(10000, undefined, { signal });
+    return { text: 'done' };
+  } });
+  let host = await launch();
+  const submit = (scope, requestId, text) => result(host, 'tasks.submit', { ...scope, text, requestId }).task;
+  const scopes = Array.from({ length: 5 }, (_, i) => scopeFor(host, i));
+  const active = scopes.map((scope, i) => submit(scope, 'hold-' + i, 'hold'));
+  const background = () => result(host, 'sessions.manage', { action: 'backgroundTasks' }).background;
+  await delay(30);
+  assert.deepEqual(background().map(task => [task.projectName, task.status]),
+    [['A', 'running'], ['B', 'running'], ['C', 'running'], ['D', 'running'], ['E', 'queued']]);
+  active.forEach((task, i) => result(host, 'tasks.cancel', { ...scopes[i], taskId: task.id }));
+  await Promise.all(active.map((task, i) => drain(host, scopes[i], task.id)));
+  assert.deepEqual(background(), []);
+  let last;
+  for (let i = 0; i < 100; ++i) {
+    last = submit(scopes[0], 'success-' + i, 'ok');
+    await drain(host, scopes[0], last.id);
+  }
+  assert.equal(submit(scopes[0], 'hold-0', 'hold').id, active[0].id);
+  assert.equal(code(host, 'tasks.submit', { ...scopes[0], requestId: 'hold-0', text: 'different' }), 'conflict');
+  await host.close();
+  host = await launch();
+  assert.equal(submit(scopes[0], 'success-99', 'ok').id, last.id);
+  assert.deepEqual(background(), []);
+});
+
+test('normal task recovery after restart preserves original request, provider effort and private attachments once', async t => {
+  const observed = [];
+  const { launch } = await profile(t, { run: async input => {
+    observed.push({ message: input.task.text, retry: input.retry, thinking: input.provider.thinkingLevel, images: input.images });
+    if (!input.retry) throw new TaskFailure('network');
+    return { text: 'success' };
+  } });
+  let host = await launch();
+  const scope = scopeFor(host), other = scopeFor(host, 1);
+  const text = 'Use the attached file and image';
+  const file = Buffer.from('synthetic notes');
+  const batch = { ...scope, batchId: 'test-attachments', offset: 0 };
+  result(host, 'images.stage', { ...batch, index: 0, name: 'notes.txt', mime: 'application/octet-stream', data: file.toString('base64') });
+  result(host, 'images.stage', { ...batch, index: 1, name: 'test.png', mime: 'image/png', data: MOCK_PNG.toString('base64') });
+  const typed = result(host, 'models.manage', { action: 'save', service, model }).services[0].models[0];
+  const failed = result(host, 'tasks.submit', { ...scope, text, requestId: 'failed', imageBatch: batch.batchId,
+    modelId: typed.id, reasoningEffort: 'low' });
+  assert.equal((await drain(host, scope, failed.task.id)).task.status, 'failed');
+  assert.deepEqual(failed.assets.map(asset => asset.name), ['notes.txt', 'test.png']);
+  assert.equal(code(host, 'sessions.manage', { ...other, action: 'taskAsset', taskId: failed.task.id, assetId: 0, offset: 0, reveal: false }), 'not_found');
+  await host.close();
+  host = await launch();
+  const history = result(host, 'sessions.history', { ...scope, before: null });
+  assert.equal(history.retryTaskId, failed.task.id);
+  assert.deepEqual(history.messages[0].localAssets, failed.assets);
+  assert.deepEqual(Buffer.from(result(host, 'sessions.manage', { ...scope, action: 'taskAsset', taskId: failed.task.id,
+    assetId: 0, offset: 0, reveal: false }).asset.data, 'base64'), file);
+  const retry = { ...scope, text: '继续上次任务', requestId: 'retry', retryOf: failed.task.id };
+  assert.equal(code(host, 'tasks.submit', { ...retry, text: 'arbitrary' }), 'invalid_request');
+  const resumed = result(host, 'tasks.submit', retry);
+  assert.equal(result(host, 'tasks.submit', retry).task.id, resumed.task.id);
+  assert.equal((await drain(host, scope, resumed.task.id)).task.status, 'succeeded');
+  assert.equal(code(host, 'tasks.submit', { ...retry, requestId: 'another' }), 'conflict');
+  assert.equal(observed.length, 2);
+  for (const [index, entry] of observed.entries()) {
+    assert.equal(entry.retry, index === 1);
+    assert.equal(entry.thinking, 'low');
+    assert.match(entry.message, /^Use the attached file and image/);
+    assert.deepEqual(Buffer.from(entry.images[0].data, 'base64'), MOCK_PNG);
+    const filename = /\.moos-uploads\/[-a-z0-9.]+/i.exec(entry.message)[0];
+    const workspace = result(host, 'sessions.list', { projectId: scope.projectId }).sessions[0].preview.workspacePath;
+    assert.deepEqual(await readFile(join(workspace, filename)), file);
+  }
+});
+
+test('workspace file operations, durable trajectory, exported log and long Unicode text are scoped', async t => {
+  const long = '🧭汉字\n'.repeat(9800);
+  const { launch } = await profile(t, { run: async ({ emit }) => {
+    emit('tool_start', { toolCallId: 't', toolName: 'bash', args: { command: 'git status --token=PRIVATE_PROBE_TOKEN' } });
+    emit('tool_end', { toolCallId: 't', toolName: 'bash', isError: false });
+    return { text: long };
+  } });
+  let host = await launch();
+  const scope = scopeFor(host), other = scopeFor(host, 1);
+  const workspace = result(host, 'sessions.list', { projectId: scope.projectId }).sessions[0].preview.workspacePath;
+  await writeFile(join(workspace, 'notes.txt'), 'a scoped file');
+  await symlink('/tmp', join(workspace, 'link'));
+  const manage = (action, extra = {}) => result(host, 'sessions.manage', { ...scope, action, ...extra });
+  assert.deepEqual(manage('workspaceDirectory', { path: '', offset: 0 }).directory.entries,
+    [{ name: 'notes.txt', directory: false }]);
+  assert.equal(manage('workspacePreview', { path: 'notes.txt' }).file.text, 'a scoped file');
+  assert.equal(Buffer.from(manage('workspaceAttachment', { path: 'notes.txt', offset: 0 }).attachment.data, 'base64').toString(), 'a scoped file');
+  for (const path of ['../notes.txt', '/etc/passwd', 'link']) {
+    assert.equal(call(host, 'sessions.manage', { ...scope, action: 'workspacePreview', path }).ok, false);
+  }
+  const { task } = result(host, 'tasks.submit', { ...scope, text: 'long message', requestId: 'long-message' });
+  await drain(host, scope, task.id);
+  await host.close(); host = await launch();
+  const records = manage('trajectoryTasks').trajectoryTasks;
+  assert.equal(records[0].id, task.id);
+  const trace = manage('trajectoryEvents', { taskId: task.id, after: 0 }).trajectory;
+  assert.deepEqual(trace.events.map(event => event.label), ['git status', 'bash']);
+  assert.ok(!JSON.stringify(trace).includes('PRIVATE_PROBE_TOKEN'));
+  const { logFile } = manage('exportLog');
+  const log = await readFile(join(workspace, logFile), 'utf8');
+  assert.match(log, /tool_start/);
+  assert.doesNotMatch(log, /PRIVATE_PROBE_TOKEN|long message|汉字/);
+  const item = result(host, 'sessions.history', { ...scope, before: null }).messages.at(-1);
+  assert.equal([...item.text].length, 4096);
+  assert.equal(item.truncated, true);
+  let complete = item.text;
+  for (let offset = 4096;;) {
+    const chunk = manage('messageText', { messageId: item.id, offset }).messageText;
+    complete += chunk.text; offset = chunk.next;
+    if (chunk.end) break;
+  }
+  assert.equal(complete, long);
+  assert.equal(code(host, 'sessions.manage', { ...other, action: 'messageText', messageId: item.id, offset: 0 }), 'not_found');
+});
+
+test('execution preferences are read in the selected tasks and stay disabled until explicitly saved', async t => {
+  const observed = [];
+  const { launch } = await profile(t, { desktopHelperPath: '/isolated/test-helper', run: async input => {
+    observed.push({ mode: input.permissions.getMode(), desktop: input.desktop, allowed: input.sessionPolicy.allowDesktopTools });
+    return { text: 'policy sample' };
+  } });
+  let host = await launch();
+  const scope = scopeFor(host);
+  const status = () => result(host, 'models.manage', { action: 'execution-status' }).execution;
+  assert.deepEqual(status(), { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true });
+  const first = result(host, 'tasks.submit', { ...scope, text: 'policy-a', requestId: 'policy-a' }).task;
+  assert.equal(code(host, 'models.manage', { action: 'execution-save', mode: 'wrong', desktopEnabled: true }), 'invalid_request');
+  result(host, 'models.manage', { action: 'execution-save', mode: 'danger-full-access', desktopEnabled: true });
+  const second = result(host, 'tasks.submit', { ...scope, text: 'policy-b', requestId: 'policy-b' }).task;
+  for (const task of [first, second]) assert.equal((await drain(host, scope, task.id)).task.status, 'succeeded');
+  assert.deepEqual(observed, [
+    { mode: 'workspace-write', desktop: undefined, allowed: false },
+    { mode: 'danger-full-access', desktop: { helperPath: '/isolated/test-helper' }, allowed: true },
+  ]);
+  await host.close(); host = await launch();
+  assert.deepEqual(status(), { mode: 'danger-full-access', desktopEnabled: true, desktopAvailable: true });
 });

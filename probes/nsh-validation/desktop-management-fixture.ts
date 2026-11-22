@@ -3,7 +3,7 @@ import type { Calls, SavedService, Session } from './desktop-contract';
 const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
   preview: { workspaceLabel: 'test-workspace', workspacePath: '/private/tmp/test-workspace', createdAt: '2026-11-21T02:00:00.000Z' } };
-export function managementFixture(switching = false) {
+export function managementFixture(switching = false, maintenance = false) {
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   let archived: Session[] = [];
@@ -13,18 +13,32 @@ export function managementFixture(switching = false) {
   let services: SavedService[] = [];
   let imageSettings = { enabled: false, baseUrl: '', model: 'gpt-image-2.5-flare', keyConfigured: false };
   const ok = (result: unknown) => ({ version: 1, id: 'test', ok: true, result });
+  let execution = { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true };
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
   let goalSubmission = false;
   return { handlers: {
-    'projects.list': () => ok({ projects: [{ id: 'demo', name: '候选验收' }, { id: 'other', name: '隔离验收' }], models, desktopManagement: true, teamGoals: true }),
+    'projects.list': () => ok({ projects: [{ id: 'demo', name: '候选验收' }, { id: 'other', name: '隔离验收' }], models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
     'sessions.list': (p: Calls['sessions.list']['params']) => ok(p.projectId === 'demo' ? { sessions, imported: [imported] } : { sessions: [] }),
     'sessions.history': async (p: Calls['sessions.history']['params']) => {
       if (switching && p.sessionId === 'slow') await new Promise(resolve => setTimeout(resolve, 900));
       const text = ({ one: '首个会话的内容', slow: '慢会话的内容', fast: '快会话的内容' } as Record<string, string>)[p.sessionId];
+      if (maintenance) return ok({ projectId: p.projectId, sessionId: p.sessionId, before: null, retryTaskId: 'previous',
+        messages: [{ id: 'long', role: 'assistant', text: '历史消息片段', truncated: true }] });
       return ok({ projectId: p.projectId, sessionId: p.sessionId,
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
     'sessions.manage': (p: Calls['sessions.manage']['params']) => {
+      if (p.action === 'backgroundTasks') return ok({ sessions: [], background: [{
+        ...task, status: 'running', projectName: '候选验收', sessionTitle: session.title, createdAt: '2026-11-22T00:00:00Z',
+      }] });
+      if (p.action === 'workspaceDirectory') return ok({ sessions: [], directory: { path: '', entries: [{ name: 'README.md', directory: false }], next: null } });
+      if (p.action === 'workspacePreview') return ok({ sessions: [], file: { path: p.path, text: '原生文件预览夹具', bytes: 21, truncated: false } });
+      if (p.action === 'trajectoryTasks') return ok({ sessions: [], trajectoryTasks: [{ ...task, createdAt: '2026-11-22T00:00:00Z' }] });
+      if (p.action === 'trajectoryEvents') return ok({ sessions: [], trajectory: {
+        events: [{ id: '1', label: 'git status', phase: 'start', error: false }], next: 1, more: false, limited: false,
+      } });
+      if (p.action === 'messageText') return ok({ sessions: [], messageText: { text: '，这是长消息结尾。', next: p.offset + [...'，这是长消息结尾。'].length, end: true } });
+      if (p.action === 'exportLog') return ok({ sessions: [], logFile: '.moos-logs/session-one.log' });
       if (p.action === 'importedPage' && p.projectId === 'demo') return ok({ sessions: [], importedPage: {
         session: imported, before: p.before ? null : 2,
         items: p.before ? [{ id: 1, role: 'user', date: imported.updated, body: '原始提问', continuation: 0, assets: [] }]
@@ -47,6 +61,11 @@ export function managementFixture(switching = false) {
       return ok({ sessions });
     },
     'models.manage': (p: Calls['models.manage']['params']) => {
+      if (p.action === 'execution-status') return ok({ execution });
+      if (p.action === 'execution-save') {
+        execution = { mode: p.mode, desktopEnabled: p.desktopEnabled, desktopAvailable: true };
+        return ok({ execution });
+      }
       if (p.action === 'image-status') return ok({ imageSettings });
       if (p.action === 'image-test') return ok({ imageProbe: { ok: true, status: 200 } });
       if (p.action === 'image-save') {

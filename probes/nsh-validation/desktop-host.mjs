@@ -1,6 +1,6 @@
 /** N01 trusted desktop launch layer. No listener, UI paths or renderer credentials. */
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
-import { statSync, realpathSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, statSync, realpathSync, lstatSync, writeSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -13,13 +13,14 @@ import { desktopFixtureModels, startDesktopModelFixture } from './desktop-model-
 
 import { readDesktopUsage } from './desktop-usage.mjs';
 import { desktopTaskStatistics } from './desktop-statistics.mjs';
+import { workspaceAttachment, workspaceDirectory, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
 import { openDesktopHistory } from './desktop-history.mjs';
 import { leaseDesktopProfile, verifyProfileEntry } from './desktop-profile.mjs';
 import { readDesktopGoal, saveDesktopGoal, desktopGoalView, runDesktopTeamGoal } from './desktop-team-goal.mjs';
 
 import { desktopModelServices } from './desktop-model-services.mjs';
 import { openImportedHistory } from './desktop-imported-history.mjs';
-import { desktopImages } from './desktop-images.mjs';
+import { desktopAssetStore, desktopImages } from './desktop-images.mjs';
 import { withWorkspaceChanges } from '../../apps/electron/plugin/pi-workspace-changes.js';
 
 const terminal = new Set(['succeeded', 'failed', 'cancelled', 'interrupted']);
@@ -51,7 +52,7 @@ function publicPayload(type, payload, apiKey) {
   const commandPreview = type === 'tool_start' ? desktopCommandPreview(payload, apiKey) : undefined;
   return {
     toolCallId: String(payload.toolCallId ?? '').slice(0, 200),
-    toolName: ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls', 'generate_image'].includes(payload.toolName) ? payload.toolName : 'other',
+    toolName: ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls', 'generate_image'].includes(payload.toolName) || /^desktop_[a-z]+$/.test(payload.toolName) ? payload.toolName : 'other',
     ...(type === 'tool_end' ? { isError: payload.isError === true } : {}),
     ...(commandPreview && { commandPreview }),
   };
@@ -62,7 +63,7 @@ function publicPayload(type, payload, apiKey) {
  * persistence probe sets profileDir; the regular fixture and live entries stay disposable.
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
-export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir } = {}) {
+export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath } = {}) {
   if (!Array.isArray(projectNames) || projectNames.length < 1 || projectNames.length > 8) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
@@ -75,6 +76,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
   try {
     const dataDir = join(root, 'data');
     const dbPath = join(dataDir, 'desktop.sqlite');
+    const assetStore = desktopAssetStore(dataDir);
     if (fresh) {
       await mkdir(dataDir, { mode: 0o700 });
       if (lease) await writeFile(dbPath, '', { flag: 'wx', mode: 0o600 });
@@ -122,6 +124,11 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     if (!liveModels && !migrated) fixture = await startDesktopModelFixture({ restartCheck: !!lease });
     const catalog = liveModels?.catalog ?? { options: desktopFixtureModels, defaultId: desktopFixtureModels[0].id };
     const modelServices = history && desktopModelServices(root, migrated ? [] : desktopFixtureModels);
+    function executionSettings() {
+      const saved = JSON.parse(store.getSetting('desktop.execution') ?? '{}');
+      return { mode: saved.mode === 'danger-full-access' ? saved.mode : 'workspace-write',
+        desktopEnabled: saved.desktopEnabled === true && Boolean(desktopHelperPath), desktopAvailable: Boolean(desktopHelperPath) };
+    }
     const directory = () => modelServices ? modelServices.catalog() : catalog;
     const metadata = id => JSON.parse(store.getSetting(`desktop.session.${id}`) ?? '{}');
     const saveMetadata = (id, value) => store.setSetting(`desktop.session.${id}`, JSON.stringify(value));
@@ -130,22 +137,44 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         .sort((a, b) => Number(!!metadata(b.id).pinned) - Number(!!metadata(a.id).pinned))
         .map(s => sessionView(s, trusted));
     }
-    scheduler = new Scheduler({ store, concurrency: 2, run: async options => {
+    const taskRecord = id => JSON.parse(store.getSetting('desktop.task.' + id) ?? 'null');
+    function taskAssets(id) {
+      return (taskRecord(id)?.assets ?? []).map(({ name, mime, bytes }, index) => ({ id: index, taskId: id, name, mime, bytes }));
+    }
+    async function addFiles(projectPath, taskId, items) {
+      if (!items.length) return [];
+      const folder = join(projectPath, '.moos-uploads');
+      await mkdir(folder, { recursive: true, mode: 0o700 });
+      if (!lstatSync(folder).isDirectory() || realpathSync(folder) !== folder) throw new TaskFailure('invalid_request');
+      return Promise.all(items.map(async (item, index) => {
+        const name = `${taskId}-${index + 1}-${item.name}`;
+        await writeFile(join(folder, name), Buffer.from(item.data, 'base64'), { flag: 'wx', mode: 0o600 });
+        return `.moos-uploads/${name}`;
+      }));
+    }
+    scheduler = new Scheduler({ store, concurrency: history ? 4 : 2, run: async options => {
       const journal = journals.get(options.task.id);
-      const { modelId, reasoningEffort, goal, images, configured } = journal;
+      const { modelId, reasoningEffort, goal, configured, policy } = journal;
+      const input = journal.assets?.map(assetStore.payload) ?? [];
+      const images = input.filter(item => item.type === 'image').map(({ name, ...item }) => item);
+      const paths = await addFiles(options.project.path, options.task.id, input.filter(item => item.type === 'file'));
+      const text = paths.length ? (journal.originalText ?? options.task.message) +
+        '\n\n本轮附件已保存到工作区，请按任务需要读取以下路径：\n' + JSON.stringify(paths) :
+        journal.originalText ?? options.task.message;
       const entry = configured ?? (liveModels ? liveModels.routes.get(modelId) : { apiKey: fixture.apiKey,
         provider: { id: 'n01-desktop-fixture', name: 'Desktop local fixture', baseUrl: fixture.baseUrl,
           model: modelId, api: 'openai-completions', contextWindow: 64000, maxTokens: 2048, imageInput: modelId === 'fixture-alternate' } });
       const imageGen = goal ? null : modelServices?.imageConfig() ?? null;
       const allowedTools = liveModels ? ['read', 'write', 'edit', 'ls', 'bash'] : ['read', 'write', 'bash'];
       if (imageGen) allowedTools.push('generate_image');
-      const execution = { ...options, task: { ...options.task, text: options.task.message },
+      const execution = { ...options, task: { ...options.task, text }, retry: !!journal.originalText,
         provider: { ...entry.provider, thinkingLevel: reasoningEffort ?? 'off' }, apiKey: entry.apiKey, dataDir, imageGen, images,
         fork: metadata(options.conversation.id).fork ? { history: store.listMessages(options.conversation.id)
           .filter(m => m.taskId === null && ['user', 'assistant'].includes(m.role))
           .map(m => ({ role: m.role, text: m.content, timestamp: Date.parse(m.createdAt) })) } : undefined,
-        permissions: { getMode: () => 'workspace-write' },
-        sessionPolicy: { allowedTools } };
+        permissions: { getMode: () => policy.mode },
+        ...(!goal && policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
+        sessionPolicy: { allowedTools, allowDesktopTools: !goal && policy.desktopEnabled } };
       try {
         const execute = () => !goal ? run(execution) : runDesktopTeamGoal(execution, goal, patch => {
           Object.assign(goal, patch);
@@ -155,17 +184,18 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         return await withWorkspaceChanges(options.project.path, options.signal, execute, changes => {
           journal.changes = { files: changes.files.slice(0, 100).filter(f => f.path.length <= 400),
             limited: changes.limited || changes.files.length > 100 || changes.files.some(f => f.path.length > 400) };
+          store.setSetting('desktop.changes.' + options.task.id, JSON.stringify(journal.changes));
         });
       } catch (error) {
         if (options.signal.aborted) throw new TaskFailure('cancelled');
         // Preserve only known, sanitized PI failure codes; never forward an upstream error body.
-        if ((liveModels || configured || goal || images) && error instanceof TaskFailure) throw new TaskFailure(error.code);
+        if ((liveModels || configured || goal || input.length) && error instanceof TaskFailure) throw new TaskFailure(error.code);
         throw new TaskFailure('internal');
-      } finally { journal.images = undefined; journal.configured = undefined; }
+      } finally { journal.configured = undefined; }
     }, onEvent: event => {
       const journal = journals.get(event.taskId);
       if (event.type === 'task_state' && terminal.has(event.payload.status)) {
-        journal.images = undefined;
+        journal.ended = true;
         journal.configured = undefined;
       }
       journal.statistics.observe(event);
@@ -205,7 +235,16 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     function task(params) {
       session(params.projectId, params.sessionId);
       let found; try { found = store.getTask(params.taskId); } catch { reject('not_found'); }
-      if (found.projectId !== params.projectId || found.conversationId !== params.sessionId || !journals.has(found.id)) reject('not_found'); return found;
+      if (found.projectId !== params.projectId || found.conversationId !== params.sessionId) reject('not_found'); return found;
+    }
+    function backgroundTasks() {
+      return [...journals.keys()].flatMap(id => {
+        const row = store.getTask(id);
+        if (terminal.has(row.status)) return [];
+        const entry = project(row.projectId);
+        return [{ ...taskView(row), projectName: entry.name,
+          sessionTitle: store.getConversation(row.conversationId).title, createdAt: row.createdAt }];
+      });
     }
     function sessionView(s, trusted) {
       return { id: s.id, projectId: s.projectId, title: s.title,
@@ -217,7 +256,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         case 'projects.list': exact(p, []); return {
           projects: (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
             .map(({ id, name }) => ({ id, name })),
-          models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true } : {}),
+          models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
         };
         case 'sessions.list': {
           exact(p, ['projectId']); const trusted = project(p.projectId);
@@ -245,6 +284,87 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             if (!token(p.sessionId) || !Number.isSafeInteger(p.assetId) || p.assetId < 1 ||
                 !Number.isSafeInteger(p.offset) || p.offset < 0 || typeof p.reveal !== 'boolean') reject('invalid_request');
             return { sessions: [], asset: imported.asset(archiveId, p.assetId, p.offset, p.reveal) ?? reject('not_found') };
+          }
+          if (p?.action === 'taskAsset') {
+            exact(p, ['action', 'projectId', 'sessionId', 'taskId', 'assetId', 'offset', 'reveal']);
+            const found = task(p);
+            if (!Number.isSafeInteger(p.assetId) || p.assetId < 0 || typeof p.reveal !== 'boolean') reject('invalid_request');
+            const item = taskRecord(found.id)?.assets?.[p.assetId];
+            if (!item) reject('not_found');
+            try {
+              if (!p.reveal) return { sessions: [], asset: assetStore.chunk(item, p.offset) };
+              const child = spawn('/usr/bin/open', ['-R', assetStore.reveal(item)], { stdio: 'ignore' });
+              child.on('error', () => {});
+              child.unref();
+              return { sessions: [] };
+            } catch { reject('not_found'); }
+          }
+          if (p?.action === 'messageText') {
+            exact(p, ['action', 'projectId', 'sessionId', 'messageId', 'offset']);
+            session(p.projectId, p.sessionId);
+            if (!token(p.messageId) || !Number.isSafeInteger(p.offset) || p.offset < 0) reject('invalid_request');
+            return { sessions: [], messageText: history.message(p.sessionId, p.messageId, p.offset) ?? reject('not_found') };
+          }
+          if (['workspaceDirectory', 'workspacePreview', 'workspaceReveal', 'workspaceAttachment'].includes(p?.action)) {
+            const listing = p.action === 'workspaceDirectory', attach = p.action === 'workspaceAttachment';
+            exact(p, ['action', 'projectId', 'sessionId', 'path', ...(listing || attach ? ['offset'] : []),
+              ...(attach && Object.hasOwn(p, 'draft') ? ['draft'] : [])]);
+            if (attach && Object.hasOwn(p, 'draft')) draftScope(p);
+            else session(p.projectId, p.sessionId);
+            const root = project(p.projectId).path;
+            try {
+              if (attach) return { sessions: [], attachment: workspaceAttachment(root, p.path, p.offset) };
+              if (listing) return { sessions: [], directory: workspaceDirectory(root, p.path, p.offset) };
+              if (p.action === 'workspacePreview') return { sessions: [], file: workspacePreview(root, p.path) };
+              const child = spawn('/usr/bin/open', ['-R', workspaceReveal(root, p.path)], { stdio: 'ignore' });
+              child.on('error', () => {});
+              child.unref();
+              return { sessions: [] };
+            } catch (error) { reject(error.message === 'invalid_request' ? 'invalid_request' : 'not_found'); }
+          }
+          if (p?.action === 'exportLog') {
+            exact(p, ['action', 'projectId', 'sessionId']);
+            session(p.projectId, p.sessionId);
+            const root = project(p.projectId).path;
+            const folder = join(root, '.moos-logs');
+            try {
+              workspaceReveal(root, '');
+              mkdirSync(folder, { recursive: true, mode: 0o700 });
+              if (!lstatSync(folder).isDirectory() || realpathSync(folder) !== folder) reject('not_found');
+              const name = 'session-' + p.sessionId + '-' + randomUUID().slice(0, 8) + '.log';
+              const fd = openSync(join(folder, name), 'wx', 0o600);
+              try {
+                writeSync(fd, '沐码会话执行日志\n');
+                for (const row of history.log(p.sessionId)) {
+                  writeSync(fd, JSON.stringify(row) + '\n');
+                }
+              } finally { closeSync(fd); }
+              return { sessions: [], logFile: '.moos-logs/' + name };
+            } catch { reject('internal'); }
+          }
+          if (p?.action === 'trajectoryTasks') {
+            exact(p, ['action', 'projectId', 'sessionId']);
+            session(p.projectId, p.sessionId);
+            return { sessions: [], trajectoryTasks: history.tasks(p.sessionId) };
+          }
+          if (p?.action === 'trajectoryEvents') {
+            exact(p, ['action', 'projectId', 'sessionId', 'taskId', 'after']);
+            session(p.projectId, p.sessionId);
+            if (!token(p.taskId) || !Number.isSafeInteger(p.after) || p.after < 0) reject('invalid_request');
+            try {
+              const page = store.taskTimeline({ conversationId: p.sessionId, taskTimeline: { taskId: p.taskId, after: p.after } });
+              return { sessions: [], trajectory: {
+                events: page.events.flatMap(event => {
+                  if (!['tool_start', 'tool_end'].includes(event.type)) return [];
+                  const { toolName, name, commandLabel, isError } = event.payload;
+                  return [{ id: event.id, phase: event.type === 'tool_start' ? 'start' : 'end',
+                    label: commandLabel ?? toolName ?? name ?? '工具', error: isError === true, time: event.createdAt }];
+                }), next: page.nextAfter, more: page.hasMore, limited: page.limited } };
+            } catch { reject('not_found'); }
+          }
+          if (p?.action === 'backgroundTasks') {
+            exact(p, ['action']);
+            return { sessions: [], background: backgroundTasks() };
           }
           if (p?.action === 'listArchived') {
             exact(p, ['projectId', 'action']);
@@ -292,6 +412,17 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'models.manage': {
           if (!modelServices) reject('unsupported_method');
+          if (p?.action === 'execution-status') {
+            exact(p, ['action']);
+            return { execution: executionSettings() };
+          }
+          if (p?.action === 'execution-save') {
+            exact(p, ['action', 'mode', 'desktopEnabled']);
+            if (!['workspace-write', 'danger-full-access'].includes(p.mode) || typeof p.desktopEnabled !== 'boolean' ||
+                (p.desktopEnabled && !desktopHelperPath)) reject('invalid_request');
+            store.setSetting('desktop.execution', JSON.stringify({ mode: p.mode, desktopEnabled: p.desktopEnabled }));
+            return { execution: executionSettings() };
+          }
           if (p?.action === 'image-status') {
             exact(p, ['action']);
             return { imageSettings: modelServices.imageStatus() };
@@ -324,7 +455,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         case 'images.stage': {
           if (!history) reject('unsupported_method');
           const opening = p && Object.hasOwn(p, 'draft');
-          exact(p, ['projectId', 'sessionId', 'batchId', 'index', 'offset', 'data', 'mime', ...(opening ? ['draft'] : [])]);
+          exact(p, ['projectId', 'sessionId', 'batchId', 'index', 'offset', 'data', 'mime', ...(opening ? ['draft'] : []), ...(Object.hasOwn(p ?? {}, 'name') ? ['name'] : [])]);
           if (opening) { draftScope(p); requireUnsaved(p.sessionId); }
           else session(p.projectId, p.sessionId);
           if (!token(p.batchId) || metadata(p.sessionId).archived) reject('invalid_request');
@@ -346,8 +477,23 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
               if (assets.length) message.assets = assets;
             }
           }
+          for (const message of page.messages) {
+            if (!message.taskId) continue;
+            const local = message.role === 'user' ? taskAssets(message.taskId) : [];
+            if (local.length) message.localAssets = local;
+            if (message.role === 'assistant') {
+              const changes = JSON.parse(store.getSetting('desktop.changes.' + message.taskId) ?? 'null');
+              if (changes?.files.length) message.workspaceChanges = {
+                files: changes.files.slice(0, 12), limited: changes.limited || changes.files.length > 12,
+              };
+            }
+            delete message.taskId;
+          }
+          const last = store.latestTask(p.sessionId);
+          const retryTaskId = last && ['failed', 'cancelled', 'interrupted'].includes(last.status) &&
+            taskRecord(last.id)?.mode === 'ordinary' ? last.id : undefined;
           const teamGoal = desktopGoalView(store, readDesktopGoal(store, p.sessionId));
-          return teamGoal ? { ...page, teamGoal } : page;
+          return { ...page, ...(teamGoal && { teamGoal }), ...(retryTaskId && { retryTaskId }) };
         }
         case 'tasks.submit': {
           const opening = p && Object.hasOwn(p, 'draft');
@@ -355,32 +501,45 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           const explicitEffort = p && Object.hasOwn(p, 'reasoningEffort');
           const goalRequest = p && Object.hasOwn(p, 'teamGoal');
           const withImages = p && Object.hasOwn(p, 'imageBatch');
+          const retrying = p && Object.hasOwn(p, 'retryOf');
           exact(p, ['projectId', 'sessionId', 'requestId', 'text', ...(opening ? ['draft'] : []), ...(explicit ? ['modelId'] : []),
-            ...(explicitEffort ? ['reasoningEffort'] : []), ...(goalRequest ? ['teamGoal'] : []), ...(withImages ? ['imageBatch'] : [])]);
+            ...(explicitEffort ? ['reasoningEffort'] : []), ...(goalRequest ? ['teamGoal'] : []), ...(withImages ? ['imageBatch'] : []), ...(retrying ? ['retryOf'] : [])]);
           const trusted = opening ? draftScope(p) : project(p.projectId);
           if (!opening) session(p.projectId, p.sessionId);
           if (!token(p.requestId) || typeof p.text !== 'string' || !p.text.trim() || Buffer.byteLength(p.text) > 4096 || p.text.includes('\x00')) reject('invalid_request');
           if (goalRequest && (!history || !['start', 'resume'].includes(p.teamGoal))) reject('invalid_request');
           if (metadata(p.sessionId).archived) reject('not_found');
           if (withImages && (!history || goalRequest || !token(p.imageBatch))) reject('invalid_request');
+          if (retrying && (!history || opening || explicit || explicitEffort || goalRequest || withImages ||
+              !token(p.retryOf) || p.text !== '继续上次任务')) reject('invalid_request');
+          const retryTarget = retrying ? task({ ...p, taskId: p.retryOf }) : undefined;
+          const recovery = retryTarget && taskRecord(retryTarget.id);
+          if (retrying && (recovery?.mode !== 'ordinary' ||
+              !['failed', 'cancelled', 'interrupted'].includes(retryTarget.status))) reject('conflict');
           const existing = opening ? undefined : readDesktopGoal(store, p.sessionId);
           const resume = p.teamGoal === 'resume';
           if (opening && resume) reject('invalid_request');
-          const modelId = resume ? existing?.modelId : explicit ? p.modelId : directory().defaultId;
+          const modelId = recovery ? recovery.modelId : resume ? existing?.modelId : explicit ? p.modelId : directory().defaultId;
           const model = directory().options.find(m => m.id === modelId);
           if (!model) reject('invalid_request');
           if (explicitEffort && !model.reasoning?.levels.some(e => e.id === p.reasoningEffort)) reject('invalid_request');
-          const reasoningEffort = resume ? existing.reasoningEffort : explicitEffort ? p.reasoningEffort : model.reasoning?.defaultId;
+          const reasoningEffort = recovery ? recovery.reasoningEffort : resume ? existing.reasoningEffort : explicitEffort ? p.reasoningEffort : model.reasoning?.defaultId;
           if (resume && (explicit || explicitEffort)) reject('invalid_request');
-          const key = `${p.sessionId}:${p.requestId}`, prior = requests.get(key);
+          if (recovery && reasoningEffort && !model.reasoning?.levels.some(level => level.id === reasoningEffort)) reject('invalid_request');
+          const key = `${p.sessionId}:${p.requestId}`;
+          const receiptKey = 'desktop.taskRequest.' + key;
+          const prior = history ? JSON.parse(store.getSetting(receiptKey) ?? 'null') : requests.get(key);
           if (prior) {
-            const admitted = journals.get(prior.id);
-            if (prior.projectId !== p.projectId || prior.opening !== opening || prior.teamGoal !== p.teamGoal || prior.text !== p.text || prior.imageBatch !== p.imageBatch ||
+            const admitted = history ? prior : journals.get(prior.id);
+            if (prior.retryOf !== p.retryOf || prior.projectId !== p.projectId || prior.opening !== opening || prior.teamGoal !== p.teamGoal || store.getTask(prior.id).message !== p.text || prior.imageBatch !== p.imageBatch ||
                 admitted.modelId !== modelId || admitted.reasoningEffort !== reasoningEffort) reject('conflict');
-            const teamGoal = desktopGoalView(store, admitted.goal);
-            return { task: taskView(store.getTask(prior.id)), replayed: true,
+            const recordedGoal = history ? readDesktopGoal(store, p.sessionId) : admitted.goal;
+            const teamGoal = recordedGoal?.taskId === prior.id ? desktopGoalView(store, recordedGoal) : undefined;
+            const assets = history ? taskAssets(prior.id) : [];
+            return { task: taskView(store.getTask(prior.id)), replayed: true, ...(assets.length && { assets }),
               ...(opening && { session: sessionView(session(p.projectId, p.sessionId), trusted) }), ...(teamGoal && { teamGoal }) };
           }
+          if (retryTarget && store.latestTask(p.sessionId)?.id !== retryTarget.id) reject('conflict');
           let draftTitle;
           if (opening) {
             requireUnsaved(p.sessionId);
@@ -396,12 +555,18 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             ...(resume ? existing : { id: randomUUID(), objective: p.text, round: 0 }),
             modelId, reasoningEffort, requestId: p.requestId, phase: 'planning', verifiedMembers: 0, toolPreviewLimited: false,
           } : undefined;
-          if (requests.size >= 32) reject('limit');
-          if (withImages && !model.imageInput) reject('invalid_request');
-          const images = withImages ? attachments.peek(p.projectId, p.sessionId, p.imageBatch) : undefined;
-          if (images && [...journals.values()].reduce((sum, j) =>
-              sum + (j.images?.reduce((total, i) => total + i.data.length, 0) ?? 0), 0) +
-              images.reduce((sum, i) => sum + i.data.length, 0) > 64 * 1024 * 1024) reject('limit');
+          if ((history ? store.countActiveTasks() : requests.size) >= 32) reject('limit');
+          if (history && journals.size >= 96) {
+            for (const [id, journal] of journals) {
+              if (journal.ended) journals.delete(id);
+              if (journals.size < 64) break;
+            }
+          }
+          const incoming = withImages ? attachments.peek(p.projectId, p.sessionId, p.imageBatch) : [];
+          if (!model.imageInput && (incoming.some(item => item.type === 'image') || recovery?.assets?.some(item => item.type === 'image'))) reject('invalid_request');
+          const assets = recovery?.assets ?? (incoming.length ? assetStore.save(incoming) : []);
+          const originalId = recovery ? recovery.originalId ?? retryTarget.id : undefined;
+          const originalText = originalId ? store.getTask(originalId).message : undefined;
           const configured = modelServices && modelServices.route(modelId);
           if (migrated) {
             if (!configured) reject('invalid_request');
@@ -413,11 +578,18 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             ...(draftTitle && { prepare: () => store.createConversation(p.projectId, draftTitle, p.sessionId) }),
             onCreate: t => {
               if (goal) saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));
-              journals.set(t.id, { modelId, reasoningEffort, goal, images, configured, events: [], last: 0, floor: 0, bytes: 0, statistics: desktopTaskStatistics() });
+              if (history) store.setSetting(receiptKey, JSON.stringify({
+                id: t.id, projectId: p.projectId, opening, teamGoal: p.teamGoal, imageBatch: p.imageBatch, modelId, reasoningEffort, retryOf: p.retryOf,
+              }));
+              if (history) store.setSetting('desktop.task.' + t.id, JSON.stringify({
+                mode: goal ? 'goal' : 'ordinary', modelId, reasoningEffort, assets, originalId,
+              }));
+              journals.set(t.id, { modelId, reasoningEffort, goal, assets, originalText, configured, policy: executionSettings(), events: [], last: 0, floor: 0, bytes: 0, statistics: desktopTaskStatistics() });
             } });
           if (withImages) attachments.consume(p.projectId, p.sessionId, p.imageBatch);
-          requests.set(key, { id: created.id, projectId: p.projectId, opening, text: p.text, teamGoal: p.teamGoal, imageBatch: p.imageBatch });
+          if (!history) requests.set(key, { id: created.id, projectId: p.projectId, opening, teamGoal: p.teamGoal, imageBatch: p.imageBatch });
           return { task: taskView(created), replayed: false,
+            ...(assets.length && { assets: taskAssets(created.id) }),
             ...(opening && { session: sessionView(session(p.projectId, p.sessionId), trusted) }),
             ...(goal && { teamGoal: desktopGoalView(store, goal) }) };
         }
@@ -433,6 +605,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             if (!/^(0|[1-9][0-9]{0,9})$/.test(value)) reject('invalid_cursor'); after = Number(value);
           }
           const journal = journals.get(found.id);
+          if (!journal) reject(history ? 'cursor_expired' : 'not_found');
           if (after < journal.floor) reject('cursor_expired');
           if (after > journal.last) reject('invalid_cursor');
           const events = []; let bytes = 0;

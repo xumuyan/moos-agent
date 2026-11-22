@@ -2,6 +2,7 @@
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { verifyProfileEntry } from './desktop-profile.mjs';
 import { startDesktopHost } from './desktop-host.mjs';
 import { serveDesktopPipe } from './desktop-host-stdio.mjs';
@@ -25,7 +26,10 @@ if (process.stdin.isTTY || process.argv.length !== 2) {
   const stop = () => process.stdin.destroy();
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
   try {
-    const result = await serveDesktopPipe({ start: async () => startDesktopHost({ profileDir: await profile() }) });
+    const helperPath = join(dirname(process.execPath), 'moos-desktop-helper');
+    const result = await serveDesktopPipe({ start: async () => startDesktopHost({
+      profileDir: await profile(), ...(existsSync(helperPath) && { desktopHelperPath: helperPath }),
+    }) });
     if (result.failed) process.exitCode = 1;
   } catch {
     process.stderr.write('Offline candidate Host failed\n');
