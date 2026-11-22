@@ -3591,3 +3591,12 @@
 - 验证结果：定向 Node 11/11，真实 PI 与回环上游核对两种 OpenAI 兼容协议的 `max`、Chat Completions 的 `high`、GLM Responses 的 `max` 及 OpenAI Responses 关闭档。原生输入框 3/3、设置等管理 10/10，无头复跑 22/22。全量 Node 412 通过、1 跳过，Electron 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包离线构建与严格验签通过，核对包内中文文案及 PI 模块。证据与协议文档见 `desktop-reasoning-labels-evidence.json`。
 - 遗留问题：未向真实中转站发起请求，各档位的实际支持范围需按站点和模型确认。候选包待本机更新。文档检查 263/265，两项旧 AppKit 日志与 E124 回执问题继续阻塞推送。
 - 对应 Git 提交：唯一说明 `fix(N01-D3): localize reasoning levels and preserve max on relay requests`，查询 `git log --oneline --grep="localize reasoning levels and preserve max on relay requests"`。
+
+## 2026-11-22 19:39:10 +08:00｜N01-D3 会话回到最新消息
+
+- 修改或新增内容：会话滚动离开底部超过 48 点后显示向下按钮，点击跳到最新消息。回到贴底范围和会话切换时收起。
+- 遇到的难题：长 Markdown 列表包含可变高度行。验证需读取原生滚动位置，避免只检查按钮存在。
+- 处理方式：沿用消息列表现有的贴底阈值、滚动接口与自动跟随能力。从滚动事件计算按钮可见性。
+- 验证结果：macOS 27.0.1 arm64 运行 `verify-desktop-theme.mjs --rich` 6/6。亮暗及宽窄窗口核对上翻、点击抵达末尾、轮询与缩放。冻结原生证据与截图见 `desktop-return-latest-evidence.json`。随后在包含生图改动的工作区运行全量应用回归，结果见下一条日志。
+- 遗留问题：签名候选包待安装。两项旧文档证据仍阻塞推送，AppKit 历史 `open.err` 摘要不符及 E124 `report.json` 缺失。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): jump back to the latest chat message`，查询 `git log --oneline --grep="jump back to the latest chat message"`。

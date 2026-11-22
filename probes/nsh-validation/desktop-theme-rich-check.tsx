@@ -15,16 +15,13 @@ for (const scheme of ['light', 'dark'] as const) for (const width of [1240, 680]
     await app.waitUntil(() => metrics(app).scroll?.offset.y < 1);
     expect(app.shows('text:合成 Markdown 长文')).toBe(true);
     await app.screenshot(`${scheme}-${width}-rich-top.png`);
-    // Scroll by real gestures, not a test-only jump/ref; require native content offset.
-    for (let page = 0; page < 12; page++) {
-      const s = metrics(app).scroll;
-      if (s && s.offset.y + s.size.height >= s.contentSize.height - 1) break;
-      await app.scroll('id:messages', 400); await app.wait(80);
-    }
+    await app.waitFor('id:jump-to-latest');
+    await app.press('id:jump-to-latest');
     await app.waitUntil(() => {
       const s = metrics(app).scroll;
       return s && s.contentSize.height > s.size.height && s.offset.y + s.size.height >= s.contentSize.height - 1;
     });
+    expect(app.shows('id:jump-to-latest')).toBe(false);
     await app.waitFor('text:读取 · 失败');
     const end = metrics(app).scroll.offset.y;
     await app.wait(900); // multiple status-only polls must not reset row measurement/position

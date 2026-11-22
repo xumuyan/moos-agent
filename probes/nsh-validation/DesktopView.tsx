@@ -263,6 +263,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   let historyScope = '', historyRequest = 0, selectionRequest = 0;
   let selectionTimer: ReturnType<typeof setTimeout> | undefined;
   let messageList: ListRef | undefined;
+  const followDistance = 48;
+  const awayFromLatest = signal(false);
+  function onMessageScroll(event: ScrollEvent) {
+    const away = event.contentSize.height - event.size.height - Math.max(0, event.offset.y) > followDistance;
+    if (away !== awayFromLatest()) awayFromLatest.set(away);
+    props.onMessageScroll?.(event);
+  }
+  function goToLatest() {
+    messageList?.scrollToEnd({ animated: false });
+    awayFromLatest.set(false);
+  }
   function cancelSessionSwitch() {
     selectionRequest++;
     if (selectionTimer !== undefined) clearTimeout(selectionTimer);
@@ -608,6 +619,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   };
   const resetEditor = () => {
     cancelSessionSwitch();
+    awayFromLatest.set(false);
     const previous = pendingDraft();
     if (previous) {
       pendingDraft.set(null);
@@ -921,7 +933,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>加载更早消息</Text>
             </Button>)}
           {!active() && (!props.persistentHistory || historyState() === 'ready') && !managed() && <View testID="empty-state" style={{ padding: layout().compact ? 14 : 24, gap: 10, flexShrink: 0, backgroundColor: dark() ? t.dark.glass : t.glass, backdropFilter: 'blur(8px)', borderRadius: 14 }}><Text style={{ fontFamily: t.fontFamily, fontSize: layout().compact ? 20 : 27, lineHeight: layout().compact ? 24 : 32, fontWeight: '600', color: ink() }}>从一个真实任务开始</Text><Text style={{ fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight, color: muted() }}>选择项目与会话后发送消息。这里只展示 Host 返回的公开文本、工具动作与任务状态；没有预填任务结果。</Text></View>}
-          <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={props.onMessageScroll} each={messageRows()} keyExtractor={(row, index) => row.key ?? String(index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: 48 }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
+          <View style={{ flex: 1, minHeight: 0 }}>
+          <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={onMessageScroll} each={messageRows()} keyExtractor={(row, index) => row.key ?? String(index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: followDistance }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
             {(r, index) => {
               const groupKey = () => pickerScope() + ':' + (r().key ?? index());
               const expanded = () => openGroups().has(groupKey());
@@ -1003,6 +1016,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </View>;
             }}
           </List>
+          {awayFromLatest() && <Button testID="jump-to-latest" accessibilityLabel="回到最新消息" onPress={goToLatest}
+            hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}
+            tooltip={<Tooltip placement="top"><Text style={menuLabel()}>回到最新消息</Text></Tooltip>}
+            style={{ ...popup(), position: 'absolute', right: 10, bottom: 6, zIndex: 2,
+              width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+            <DesktopIcon name="chevronDown" size={16} color={ink()} />
+          </Button>}
+          </View>
           {hasQueuedRows() && <DesktopTurnQueue scope={pickerScope()} rows={queuedRows()} edit={editTurn()} status={queueStatus()} canResume={canResume()}
             dark={dark()} ink={ink()} muted={muted()} font={t.fontFamily} onLayout={measured('turn-queue')}
             onEdit={setEdit} onSave={() => {

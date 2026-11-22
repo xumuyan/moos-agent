@@ -1,0 +1,57 @@
+{
+  "base": "58d9a5271874912d7ef275fc2d1e098f528d8cdc",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopView.tsx": "067344db226e5e90882c863845749f4b9fcae99bfd3de5539617128960a7a05a",
+    "probes/nsh-validation/desktop-theme-rich-check.tsx": "7f816e78fd111ae909a8090c1266dbb69535b298e6f069f5015dce2db811acbf",
+    "tests/nsh_composer_provenance.py": "dc432a50d76f4ff4ccaee2eb636089632368e05a9b028a629a0b801c248dc9a5",
+    "tests/test_nsh_desktop_appkit_chat.py": "704b335aab42434c4b6c9e78d73b3cc0044c0be03bfd79b9bce6f36347dc3ec8",
+    "tests/test_nsh_desktop_appkit_package.py": "0b6f8eb26c0332de6ae51c9819a0effb5f7b877bc95bc69092b58e358525272f"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "e5806437215ca22b9ff00c843635eac00690e76de8484c897b6aeb07fa4510de",
+      "bytes": 93905
+    },
+    "probes/nsh-validation/desktop-theme-rich-check.tsx": {
+      "sha256": "9e15383347b51789d2785a02d1e11301efb3daad849625fc2c6e9be6eb629e39",
+      "bytes": 3493
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "dd64351e16cdcd5c33a2cc8c0049b9c545880c5df27143b025b5939ad266bef9",
+      "bytes": 5988
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "27341796ac8d427dedf8992334edb5ca7f4d29bc31a30f1644cb25ba366de874",
+      "bytes": 32117
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "96bcfee7d890817f7c541ba07d64939341a928f67fc1539326ab06eb1e32d283",
+      "bytes": 5717
+    }
+  },
+  "reference": "旧正式版 Electron 会话的滚动跟随与回到底部行为",
+  "native": {
+    "passed": 6,
+    "failed": 0,
+    "windowWidths": [
+      680,
+      1240
+    ],
+    "schemes": [
+      "light",
+      "dark"
+    ],
+    "checks": [
+      "upward scroll reveals button",
+      "press reaches physical tail and hides button",
+      "polling retains tail",
+      "resize and cancellation"
+    ],
+    "capture": "artifacts/nsh-validation/desktop-theme/run-M5IL11/capture-inputs.json",
+    "screenshot": "artifacts/nsh-validation/desktop-theme/run-M5IL11/light-1240-rich-top.png",
+    "screenshotFile": {
+      "sha256": "e1f2061f1dc8ee6a10e385fc9c15ffed173008af0ce0d3fd0d7daba45e5918ad",
+      "bytes": 1559858
+    }
+  }
+}
