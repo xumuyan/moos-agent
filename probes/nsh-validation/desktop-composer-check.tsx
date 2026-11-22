@@ -114,15 +114,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await checkPopup(app, 680, 720);
     await app.screenshot(`composer-${colorScheme}-narrow-effort.png`);
     await app.press('id:effort-low');
-    await app.waitFor('text:· Low');
+    await app.waitFor('text:· 低');
     expect(app.shows('id:model-pane-effort')).toBe(false);
     await app.press(picker);
     await app.waitFor('id:model-pane-root');
     await app.press('id:session-第二会话');
-    await app.waitFor('text:· High');
+    await app.waitFor('text:· 高');
     expect(app.shows('id:model-pane-root')).toBe(false);
     await app.press('id:session-独立会话');
-    await app.waitFor('text:· Low');
+    await app.waitFor('text:· 低');
     const draft = `合成窄窗输入 ${colorScheme}`;
     await app.type('id:prompt', draft);
     expect(app.enabled(action)).toBe(true);

@@ -2,6 +2,12 @@
 
 ## 范围与状态
 
+### N01-D3 中文推理档位与中转站请求（2026-11-22）
+
+- 沐码设置、模型详情与输入框选择器共用中文档位标签，模型服务仍保存原档位 ID，并按服务已配置的协议发送。
+- 补齐 PI OpenAI 兼容路线对显式 `max` 的映射。回环抓包核对 Responses 的 `reasoning.effort`、Chat Completions 的 `reasoning_effort`、关闭档及 GLM Responses 的请求。不扩大默认提供的站点档位。
+- AppKit 候选包已验签。第三方站点实际支持范围以其模型文档为准；本机安装待确认。证据见 `probes/nsh-validation/desktop-reasoning-labels-evidence.json`，N01-D3 保持未勾。
+
 ### N01-D3 设置中的 Token 用量与人民币估算（2026-11-22）
 
 - 设置侧栏新增「Token 用量」。从已保存的 PI 用量事件读取累计值，显示非缓存输入、缓存读取、缓存写入、输出与按模型明细，支持手动刷新。

@@ -92,7 +92,7 @@ test('short catalog opens model list without search and submits the selected def
   await app.waitFor('id:model-fixture-check');
   expect(app.shows('id:model-search')).toBe(false);
   await app.press('id:model-fixture-alternate');
-  await app.waitFor('text:· High');
+  await app.waitFor('text:· 高');
   await app.type('id:prompt', '检查默认推理等级');
   await app.press('id:primary-action');
   await app.waitFor('text:读取 · 失败');
@@ -105,7 +105,7 @@ test('model directory copies only public fields and rejects inconsistent groups 
     reasoning: { defaultId: 'high', levels: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High', extra: true }] } };
   const checked = modelCatalog({ options: [option], defaultId: 'a' });
   expect(checked.options[0]).toEqual({ id: 'a', label: 'Alpha', group: { id: 'one', label: 'Group 1' },
-    reasoning: { defaultId: 'high', levels: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }] } });
+    reasoning: { defaultId: 'high', levels: [{ id: 'low', label: '低' }, { id: 'high', label: '高' }] } });
   expect(defaultChoice(checked.options[0])).toEqual({ modelId: 'a', reasoningEffort: 'high' });
   expect(defaultChoice({ id: 'b', label: 'Beta' })).toEqual({ modelId: 'b' });
   for (const options of [[option, option], [{ ...option, id: '../a' }], [{ ...option, label: 'Private\nkey' }],

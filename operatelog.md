@@ -3582,3 +3582,12 @@
 - 验证结果：定向 Node 16/16，原生 `verify-desktop-theme.mjs --management` 10/10，验证从实际设置入口打开、人民币显示、部分可计价及刷新。无头 22/22。全量 Node 复跑 411 通过、1 跳过，Electron 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包离线构建并严格验签，包内用量模块已对现有 NSH SQLite 做只读核对。费率来源、日期、截图与打包见 `desktop-usage-evidence.json`。
 - 遗留问题：候选包待本机更新，估算使用带日期的费率和汇率快照。文档检查 `python3 -m unittest discover -s tests -v` 263/265，旧 AppKit `open.err` 哈希不一致及 E124 `report.json` 缺失继续阻塞推送。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): show token usage and CNY estimates in settings`，查询 `git log --oneline --grep="show token usage and CNY estimates in settings"`。
+
+## 2026-11-22 16:28:23 +08:00｜N01-D3 中文推理档位与中转站请求
+
+- 修改或新增内容：设置与输入框统一显示关闭、最低、低、中、高、极高、最高。保存、校验和提交继续使用模型服务配置中的英文 ID。补齐 OpenAI 兼容路线最高档在 PI 的映射。
+- 遇到的难题：本地回环触发 `max` 在两种 OpenAI 兼容协议均被 PI 降为 `high`。首轮原生管理的归档用例超时，复跑通过。旧无头断言仍期待英文标签，已随呈现调整。
+- 处理方式：在渲染层按 ID 转换显示文字。按 OpenAI 文档和所选中转协议使用 `reasoning.effort` 或 `reasoning_effort`，为已显式选择的 `max` 提供映射。关闭档与 GLM 分支沿用既有语义。
+- 验证结果：定向 Node 11/11，真实 PI 与回环上游核对两种 OpenAI 兼容协议的 `max`、Chat Completions 的 `high`、GLM Responses 的 `max` 及 OpenAI Responses 关闭档。原生输入框 3/3、设置等管理 10/10，无头复跑 22/22。全量 Node 412 通过、1 跳过，Electron 142 通过、1 跳过，M01 Rust 11/11。AppKit 候选包离线构建与严格验签通过，核对包内中文文案及 PI 模块。证据与协议文档见 `desktop-reasoning-labels-evidence.json`。
+- 遗留问题：未向真实中转站发起请求，各档位的实际支持范围需按站点和模型确认。候选包待本机更新。文档检查 263/265，两项旧 AppKit 日志与 E124 回执问题继续阻塞推送。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): localize reasoning levels and preserve max on relay requests`，查询 `git log --oneline --grep="localize reasoning levels and preserve max on relay requests"`。

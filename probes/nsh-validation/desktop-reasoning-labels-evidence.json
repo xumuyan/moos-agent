@@ -1,0 +1,118 @@
+{
+  "base": "badc97ada5f746865694797405a5dc5f012c0498",
+  "previousInputs": {
+    "packages/pi-runtime/sdk-runtime.mjs": "c104d23ac84fcf52cdc5e306f4946b0e1e10266a31f16f254b99c63a9dedc249",
+    "probes/nsh-validation/DesktopSettings.tsx": "25c336b7d9613e25cf32dfe74bcaaa125c85cf40e00bfd2f1172ff8791c7fdf9",
+    "probes/nsh-validation/desktop-composer-check.tsx": "08f583f6a10be4bb1c54b042447bab81fe4ff3e0eb58936ba011128394029718",
+    "probes/nsh-validation/desktop-live-models.test.mjs": "f731cbab29a9d2115aef30f1162376df25576fc5b8e325a13196ef0ca2519b4d",
+    "probes/nsh-validation/desktop-management-check.tsx": "ecfcec3c38dd29672c85a5637441946ce1bb9fcf7283c3aae05bceb83df721fe",
+    "probes/nsh-validation/desktop-model-picker.ts": "451470fd9ceb912701e0105a323be81e0ac068d0dbbafdd8932003d7afbddf1b",
+    "probes/nsh-validation/desktop-theme.test.tsx": "33f9667ef2ccce5c564bb1e6771e3958d9ace38b6356720f490a3bb5acd5c196",
+    "tests/nsh_composer_provenance.py": "9b5904309d68b002833fcdd41cc98f561c2909b95152ce5583f46bdbd2b8642f",
+    "tests/test_nsh_desktop_appkit_chat.py": "a71c24dff330f433287678c650efc64a913c4d70333a5448358efd8ac89bf3c7",
+    "tests/test_nsh_desktop_appkit_package.py": "a9b7260698b562c06794650ec8f1ccb3240c1335ba8a08a5542dfb0347957238"
+  },
+  "inputs": {
+    "packages/pi-runtime/sdk-runtime.mjs": {
+      "sha256": "88114d612cec38be0cb9f94d244a04b57b27a53b0f67b3e47ce52e60bb6163c8",
+      "bytes": 22141
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "sha256": "6370ebedf157d278c250b617e3a514479bd1458f61635708a83d9ee5325171e0",
+      "bytes": 27051
+    },
+    "probes/nsh-validation/desktop-composer-check.tsx": {
+      "sha256": "20c44577efe002bccabf328f1fddc5b8ea804b3ba72b54d5ed30b5bb6d27a0cb",
+      "bytes": 10319
+    },
+    "probes/nsh-validation/desktop-live-models.test.mjs": {
+      "sha256": "8a5b5cb2dd2aa33bc269e47a5ee416a698ffe91b48af3d6a100352978c93c421",
+      "bytes": 15814
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "34205ca8242a03cc8a0bd29d327c3ea92119c8d25ae0e31a212f5d87ea128d7b",
+      "bytes": 14240
+    },
+    "probes/nsh-validation/desktop-model-picker.ts": {
+      "sha256": "b6c5a045dae40f187198f66e48e295f26064e0f76d424fc556d4e78b27a10d48",
+      "bytes": 3860
+    },
+    "probes/nsh-validation/desktop-theme.test.tsx": {
+      "sha256": "3f334c5467f652895c48104d455d4500e4061d3ca73378381909d1eb3ee6b717",
+      "bytes": 14572
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "dc432a50d76f4ff4ccaee2eb636089632368e05a9b028a629a0b801c248dc9a5",
+      "bytes": 5833
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "sha256": "704b335aab42434c4b6c9e78d73b3cc0044c0be03bfd79b9bce6f36347dc3ec8",
+      "bytes": 31711
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "0b6f8eb26c0332de6ae51c9819a0effb5f7b877bc95bc69092b58e358525272f",
+      "bytes": 5592
+    }
+  },
+  "references": {
+    "responses": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+    "chatCompletions": "https://developers.openai.com/api/reference/cli/resources/chat/subresources/completions/methods/create",
+    "compatibleRelay": "https://docs.newapi.ai/en/docs/api/ai-model/chat/openai/createchatcompletion"
+  },
+  "focused": {
+    "passed": 11,
+    "failed": 0,
+    "relayResponsesMax": true,
+    "relayCompletionsHighAndMax": true,
+    "relayOffKeepsServerDefault": true,
+    "glmResponsesMax": true,
+    "initialRegression": "max became high on OpenAI-compatible transports"
+  },
+  "composer": {
+    "passed": 3,
+    "failed": 0,
+    "screenshot": "artifacts/nsh-validation/desktop-theme/run-5fApXw/composer-light-narrow-effort.png",
+    "screenshotFile": {
+      "sha256": "93939d6125e89807b9a1f52acb686524232702fd7f3cae25788e258520d1a161",
+      "bytes": 834384
+    }
+  },
+  "package": {
+    "report": "artifacts/nsh-validation/appkit-chat-interactive.Trzmab/result.json",
+    "strictSignatureVerified": true,
+    "installed": false
+  },
+  "regressions": {
+    "node": {
+      "passed": 412,
+      "failed": 0,
+      "skipped": 1
+    },
+    "documents": {
+      "passed": 263,
+      "failed": 2,
+      "preexisting": [
+        "AppKit historical open.err digest mismatch",
+        "missing E124 report.json"
+      ]
+    },
+    "electron": {
+      "passed": 142,
+      "failed": 0,
+      "skipped": 1
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "management": {
+    "passed": 10,
+    "failed": 0,
+    "initialArchiveTimeout": true
+  },
+  "headless": {
+    "passed": 22,
+    "failed": 0
+  }
+}

@@ -1,6 +1,15 @@
 import type { DesktopModel, DesktopModelCatalog } from './desktop-contract';
 
 export type ModelChoice = { modelId: string; reasoningEffort?: string };
+export const reasoningEfforts = [
+  ['off', '关闭'], ['minimal', '最低'], ['low', '低'], ['medium', '中'],
+  ['high', '高'], ['xhigh', '极高'], ['max', '最高'],
+] as const;
+const effortLabels = new Map<string, string>(reasoningEfforts);
+function effortLabel(id: string, fallback: string) {
+  return effortLabels.get(id === 'none' ? 'off' : id) ?? fallback;
+}
+
 const token = (s: unknown) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(s);
 const label = (s: unknown) => typeof s === 'string' && s.length <= 80 && !!s.trim() && !/[\x00-\x1f\x7f]/.test(s);
 
@@ -21,7 +30,7 @@ export function modelCatalog(value: unknown): DesktopModelCatalog {
       if (!r || !Array.isArray(r.levels) || !r.levels.length || r.levels.length > 12) return invalid();
       const levels = Array.from(r.levels, e => {
         if (!e || !token(e.id) || !label(e.label)) return invalid();
-        return { id: e.id, label: e.label };
+        return { id: e.id, label: effortLabel(e.id, e.label) };
       });
       const ids = new Set(levels.map(e => e.id));
       if (ids.size !== levels.length || !ids.has(r.defaultId)) return invalid();

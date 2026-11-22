@@ -200,6 +200,8 @@ test('settings adds a model with site-specific protocol and selectable reasoning
   await app.type('id:model-api-key', 'n01-synthetic-test');
   await app.type('id:model-id', 'synthetic-sol');
   await app.scroll('id:settings-model-details-scroll', 1100);
+  expect(app.shows('text:高')).toBe(true);
+  expect(app.shows('text:最高')).toBe(true);
   await app.press('id:model-effort-high');
   await app.press('id:settings-save-model');
   await app.waitFor('id:settings-add-model-new-relay');

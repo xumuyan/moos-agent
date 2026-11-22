@@ -214,3 +214,47 @@ test('private pipe + real PI SDK: both protocols, same-session switch, write, au
   assert.equal(detached.length, 0); assert.ok(calls.every(e => e.credentialMatched));
   input.end(); assert.deepEqual(await pipe, { failed: false });
 });
+
+test('PI sends selected reasoning IDs on the configured Responses and Chat Completions routes', { timeout: 45000 }, async t => {
+  const { runPiSdk } = await import('../../packages/pi-runtime/sdk-runtime.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'n01-reasoning-wire-'));
+  const project = join(root, 'workspace');
+  await mkdir(project);
+  const received = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const data = JSON.parse(body);
+    received.push({ route: req.url, reasoning: data.reasoning?.effort, chatReasoning: data.reasoning_effort });
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    if (req.url.endsWith('/responses')) streamResponse(res, 'Reasoning contract fixture');
+    else streamChat(res, { content: 'Reasoning contract fixture' });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const cases = [
+    { id: 'responses-max', api: 'openai-responses', model: 'gpt-6.2-sol', thinkingLevel: 'max' },
+    { id: 'completions-high', api: 'openai-completions', model: 'gpt-6.2-sol', thinkingLevel: 'high' },
+    { id: 'completions-max', api: 'openai-completions', model: 'gpt-6.2-sol', thinkingLevel: 'max' },
+    { id: 'responses-off', api: 'openai-responses', model: 'gpt-6.2-sol', thinkingLevel: 'off' },
+    { id: 'glm-max', api: 'openai-responses', service: 'glm', model: 'glm-5.3', thinkingLevel: 'max' },
+  ];
+  for (const entry of cases) {
+    await runPiSdk({ task: 'Reasoning contract fixture', project: { path: project }, conversation: { id: entry.id },
+      provider: { ...profile, ...entry, baseUrl: base + '/' + entry.id, name: entry.id },
+      apiKey: 'local-reasoning-fixture-only', dataDir: join(root, 'sessions'),
+      permissions: { getMode: () => 'workspace-write' }, emit: () => {} });
+  }
+  assert.deepEqual(received, [
+    { route: '/responses-max/responses', reasoning: 'max', chatReasoning: undefined },
+    { route: '/completions-high/chat/completions', reasoning: undefined, chatReasoning: 'high' },
+    { route: '/completions-max/chat/completions', reasoning: undefined, chatReasoning: 'max' },
+    { route: '/responses-off/responses', reasoning: undefined, chatReasoning: undefined },
+    { route: '/glm-max/responses', reasoning: 'max', chatReasoning: undefined },
+  ]);
+});

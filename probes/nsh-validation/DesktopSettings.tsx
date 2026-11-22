@@ -3,6 +3,7 @@ import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from
 import type { DesktopUsageSummary, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
+import { reasoningEfforts as efforts } from './desktop-model-picker';
 import { controlFocus, controlHover, controlPressed, controlSurface } from './desktop-control-style';
 
 const appearances = [
@@ -46,10 +47,6 @@ function Preference(props: { id: string; label: string; description: string; che
   </Toggle>;
 }
 
-const efforts = [
-  ['off', '关闭'], ['minimal', 'Minimal'], ['low', 'Low'], ['medium', 'Medium'],
-  ['high', 'High'], ['xhigh', 'Extra High'], ['max', '最高'],
-] as const;
 const types = [['openai', 'OpenAI 兼容'], ['glm', 'GLM Coding Plan']] as const;
 const apis = [['openai-responses', 'Responses'], ['openai-completions', 'Chat Completions']] as const;
 const newService = (): ServiceConfig => ({ id: null, name: '', baseUrl: '', service: 'openai', api: 'openai-responses' });
