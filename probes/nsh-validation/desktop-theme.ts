@@ -1,4 +1,4 @@
-import type { WorkspaceChanges } from './desktop-contract';
+import type { ImportedAsset, LocalAsset, WorkspaceChanges } from './desktop-contract';
 
 // N01-D3: maid-atelier 0.3.2 source facts, not the old Tauri/E139 palette.
 // Sources: skin-source.json / SKIN-SOURCE.md. Art remains local and excluded from Git.
@@ -111,7 +111,9 @@ export function toolCard(role: string, body: string, dark: boolean, commandPrevi
 export function createMessageRows() {
   let scope = '', cached: TurnRow[] = [];
   const equal = (row: TurnRow, old?: TurnRow) => !!old && row.key === old.key && row.role === old.role && row.body === old.body &&
-    row.changes === old.changes && row.commandPreview === old.commandPreview && row.continuedMessageId === old.continuedMessageId;
+    row.changes === old.changes && row.commandPreview === old.commandPreview && row.continuedMessageId === old.continuedMessageId &&
+    (row.attachments === old.attachments || (row.attachments?.length === old.attachments?.length &&
+      row.attachments?.every((asset, index) => asset === old.attachments?.[index])));
   return (nextScope: string, rows: readonly TurnRow[]): TurnRow[] => {
     if (scope !== nextScope) { scope = nextScope; cached = []; }
     if (rows.length !== cached.length || rows.some((row, index) => !equal(row, cached[index]))) {
@@ -125,7 +127,7 @@ export function createMessageRows() {
   };
 }
 
-type TurnRow = { role: string; body: string; key?: string; continuedMessageId?: string; changes?: WorkspaceChanges; commandPreview?: string };
+type TurnRow = { role: string; body: string; key?: string; attachments?: (ImportedAsset | LocalAsset)[]; continuedMessageId?: string; changes?: WorkspaceChanges; commandPreview?: string };
 type Operation = { kind: 'tool'; body: string; commandPreview?: string } | { kind: 'update'; body: string };
 export type TurnActivity = {
   state: string;

@@ -49,6 +49,7 @@ test('shows imported history and attachments without submitting a task', async (
   await app.press('id:imported-session-dsh-old');
   await app.waitFor('text:原始回复');
   expect(app.shows('id:composer')).toBe(false);
+  await app.waitFor('id:imported-asset-1-inline');
   await app.press('id:imported-asset-1');
   await app.waitFor('id:imported-close-image');
   await app.press('id:imported-close-image');
@@ -335,13 +336,15 @@ test('desktop maintenance expands long history, retries and edits command and ke
   await app.waitFor('text:已保存');
 });
 
-test('chat image previews open and acknowledge copying local and migrated attachments', async () => {
+test('chat shows local and migrated images inline before opening their copyable previews', async () => {
   const app = await open('./desktop-image-copy-fixture.tsx', { width: 1240, height: 820, reducedMotion: true });
   for (const [asset, label] of [
-    ['task-asset-0', 'local'],
+    ['task-asset-sample-task-0', 'local'],
     ['history-asset-1', 'migrated'],
   ]) {
-    await app.waitFor('id:' + asset);
+    await app.waitFor('id:' + asset + '-inline');
+    expect(app.shows('id:history-asset-preview')).toBe(false);
+    await app.screenshot('chat-inline-' + label + '.png');
     await app.press('id:' + asset);
     await app.waitFor('id:expanded-image');
     await app.screenshot('chat-image-' + label + '.png');
@@ -350,4 +353,17 @@ test('chat image previews open and acknowledge copying local and migrated attach
     await app.press('id:history-asset-close');
     await app.waitUntil(() => !app.shows('id:history-asset-preview'));
   }
+});
+
+
+test('a newly sent image is displayed in the transcript without an attachment click', async () => {
+  const app = await open('./desktop-image-copy-fixture.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('id:create-session');
+  await app.press('id:create-session');
+  await app.paste('id:prompt', { files: ['source/fixture-paste.png'] });
+  await app.waitFor('id:attachment-preview-0');
+  await app.press('id:primary-action');
+  await app.waitFor('id:task-asset-task-0-inline');
+  expect(app.shows('id:history-asset-preview')).toBe(false);
+  await app.screenshot('chat-inline-newly-sent.png');
 });

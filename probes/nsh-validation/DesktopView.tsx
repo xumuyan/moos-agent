@@ -2,12 +2,12 @@ import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect,
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedAsset, ImportedSession, LocalAsset, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedSession, LocalAsset, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
-import { copyImageBytes, DesktopImportedHistory, openHistoryAsset, type HistoryImage } from './DesktopImportedHistory';
+import { copyImageBytes, DesktopChatAttachment, DesktopImportedHistory, type HistoryImage } from './DesktopImportedHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
@@ -424,32 +424,26 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const c = snapshot().current;
     const key = c ? scopeKey(c.scope) : '';
     const live = c?.rows.map(row => {
-      const details = commandRows.get(row);
-      return details ? { ...row, commandPreview: details.commandPreview,
-        body: details.name ? row.body.replace(' · other', ' · ' + details.name) : row.body } : row;
+      const details = commandRows.get(row), attachments = sentAssets.get(row);
+      return details || attachments ? { ...row, attachments, commandPreview: details?.commandPreview,
+        body: details?.name ? row.body.replace(' · other', ' · ' + details.name) : row.body } : row;
     }) ?? [];
     if (!props.persistentHistory) return cachedRows(key, live);
-    const saved = selectedHistory()?.messages.flatMap(m => [
-      ...((m.text || !m.assets?.length) ? [{ role: m.role === 'user' ? '你' : 'PI 公开文本',
-        body: m.text, key: `saved-${m.id}`, ...(m.truncated && { continuedMessageId: m.id }) }] : []),
-      ...(m.assets?.length ? [{ role: '会话附件', body: JSON.stringify(m.assets), key: `asset-${m.id}` }] : []),
-      ...(m.workspaceChanges?.files.length ? [{ role: '工作区变化', key: `saved-changes-${m.id}`, body: '', changes: m.workspaceChanges }] : []),
-      ...(m.localAssets?.length ? [{ role: '本机附件', body: JSON.stringify(m.localAssets), key: `local-asset-${m.id}` }] : []),
-    ]) ?? [];
+    const saved = selectedHistory()?.messages.flatMap(message => {
+      const { assets, localAssets, workspaceChanges } = message;
+      const attachments = assets?.length && localAssets?.length ? [...assets, ...localAssets] : assets ?? localAssets;
+      return [
+        { role: message.role === 'user' ? '你' : 'PI 公开文本', body: message.text, key: `saved-${message.id}`,
+          ...(message.truncated && { continuedMessageId: message.id }), attachments },
+        ...(workspaceChanges?.files.length ? [{ role: '工作区变化', key: `saved-changes-${message.id}`,
+          body: '', changes: workspaceChanges }] : []),
+      ];
+    }) ?? [];
     if (!managed()) return cachedRows(key, [...saved, ...live]);
-    const assets = new Map<number, LocalAsset[]>();
-    c?.rows.forEach((row, index) => {
-      const items = sentAssets.get(row);
-      if (items) assets.set(index, items);
-    });
     const byTurn = new Map([...changes()].filter(([id]) => id.startsWith(key + ':')).map(([, value]) => [value.row, value.summary]));
     const grouped = presentTurns(live, { live: !!c?.busy, stopping: !!c?.stopping, state: c?.task?.status,
       error: c?.error || (!c?.busy && c?.task?.errorCode) ? error() : '' }, byTurn);
-    return cachedRows(key, [...saved, ...grouped.flatMap(row => {
-      const turn = /^turn-(\d+)-user$/.exec(row.key ?? '');
-      const local = turn && assets.get(Number(turn[1]));
-      return local ? [row, { role: '本机附件', key: row.key + '-assets', body: JSON.stringify(local) }] : [row];
-    })]);
+    return cachedRows(key, [...saved, ...grouped]);
   };
   const hasImage = () => files().some(asset => asset.image);
   const modelCanSee = () => catalog()?.options.some(m => m.id === modelChoice(pickerScope())?.modelId && m.imageInput);
@@ -617,9 +611,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode ? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
   const imagePreview = signal<(HistoryImage & { source: 'draft' | 'history' }) | null>(null);
   const imageCopy = signal<'idle' | 'copying' | 'copied' | 'error'>('idle');
-  let assetRequest = 0;
   function closeImagePreview() {
-    assetRequest++;
     const preview = imagePreview();
     if (preview?.source === 'history') URL.revokeObjectURL(preview.url);
     imagePreview.set(null); imageCopy.set('idle');
@@ -629,29 +621,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     imagePreview.set({ url: asset.url, source: 'draft', copy: async () =>
       copyImageBytes(asset.file.type, [await asset.file.arrayBuffer()]) });
   }
-  async function showSavedAsset(asset: ImportedAsset) {
-    const scope = controller.current?.scope;
-    if (!scope) return;
+  function showHistoryImage(preview: HistoryImage) {
     closeImagePreview();
-    const request = assetRequest;
-    const current = () => !disposed && request === assetRequest;
-    try {
-      const preview = await openHistoryAsset(value => transport('sessions.manage', value), scope, asset, current);
-      if (preview && current()) imagePreview.set({ ...preview, source: 'history' });
-      else if (preview) URL.revokeObjectURL(preview.url);
-    } catch { if (current()) sessionError.set('无法读取该会话附件'); }
-  }
-  async function showLocalAsset(asset: LocalAsset) {
-    const scope = controller.current?.scope;
-    if (!scope) return;
-    closeImagePreview();
-    const version = assetRequest, current = () => !disposed && version === assetRequest && pickerScope() === scopeKey(scope);
-    try {
-      const preview = await openHistoryAsset(request => transport('sessions.manage', { ...scope, action: 'taskAsset',
-        taskId: asset.taskId, assetId: asset.id, offset: request.offset, reveal: request.reveal }), scope, asset, current);
-      if (preview && current()) imagePreview.set({ ...preview, source: 'history' });
-      else if (preview) URL.revokeObjectURL(preview.url);
-    } catch { if (current()) sessionError.set('无法打开附件。'); }
+    imagePreview.set({ ...preview, source: 'history' });
   }
   const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
   const detach = host.on('desktop.dispose', dispose);
@@ -1180,18 +1152,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 backgroundImage: tool()?.gradient,
                 boxShadow: tool() || disclosure() ? undefined : (user() ? t.userShadow : dark() ? '0 4px 16px #00000038' : t.assistantShadow),
               }}>
-                {r().role === '会话附件' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {(JSON.parse(r().body) as ImportedAsset[]).map(asset =>
-                    <Button testID={`history-asset-${asset.id}`} accessibilityLabel={asset.name} style={menuItem}
-                      hoverStyle={controlHover} disabled={!asset.bytes} onPress={() => void showSavedAsset(asset)}>
-                      <Text style={menuLabel()}>{asset.bytes ? asset.name : asset.name + '（文件缺失）'}</Text>
-                    </Button>)}
-                </View> : r().role === '本机附件' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {(JSON.parse(r().body) as LocalAsset[]).map(asset =>
-                    <Button testID={`task-asset-${asset.id}`} style={menuItem} onPress={() => void showLocalAsset(asset)} hoverStyle={controlHover}>
-                      <Text style={menuLabel()}>{asset.name}</Text>
-                    </Button>)}
-                </View> : activity() ? <>
+                {activity() ? <>
                   <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}执行过程，${activityTitle()}`}
                     style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
                     <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
@@ -1209,10 +1170,19 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
                 </View> : <>
                   {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
-                  <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
+                  {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
                     if (/^https?:\/\//i.test(event.url)) void openUrl(event.url).catch(() => sessionError.set('无法打开链接。'));
-                  }} />
+                  }} />}
                 </>}
+                {!!r().attachments?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {r().attachments!.map(asset =>
+                    <DesktopChatAttachment asset={asset} dark={dark()} onPreview={showHistoryImage}
+                      testID={'taskId' in asset ? `task-asset-${asset.taskId}-${asset.id}` : `history-asset-${asset.id}`}
+                      scope={{ projectId: selectedProject(), sessionId: selectedSession() }}
+                      read={(scope, offset, reveal) => transport('sessions.manage', 'taskId' in asset ?
+                        { ...scope, action: 'taskAsset', taskId: asset.taskId, assetId: asset.id, offset, reveal } :
+                        { ...scope, action: 'importedAsset', assetId: asset.id, offset, reveal })} />)}
+                </View>}
                 {filesChanged() && <View testID="workspace-changes" style={{ gap: 6, ...(r().role !== '工作区变化' && {
                     borderTopWidth: 1, borderColor: t.line, paddingTop: 9, marginTop: 6,
                   }) }}>

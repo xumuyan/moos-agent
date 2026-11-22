@@ -7,6 +7,7 @@ const localImage = 'iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAIAAADAGxJNAAAAGklEQVR4nGNQ
 const oldImage = 'iVBORw0KGgoAAAANSUhEUgAAABMAAAALCAIAAAAStyFtAAAAGklEQVR4nGNQSt+CFb2sscKPGEZ1juqkUCcAQvQxLwtUDjsAAAAASUVORK5CYII=';
 
 const { handlers } = managementFixture(false, true);
+let sentImage = '';
 const call = (async (method: Method, params: Record<string, unknown>) => {
   if (method === 'sessions.history') return {
     projectId: params.projectId, sessionId: params.sessionId, before: null,
@@ -17,8 +18,14 @@ const call = (async (method: Method, params: Record<string, unknown>) => {
         localAssets: [{ id: 0, taskId: 'sample-task', name: '本机图片.png', mime: 'image/png', bytes: atob(localImage).length }] },
     ],
   };
+  if (method === 'images.stage' && typeof params.data === 'string') sentImage = params.data;
+  if (method === 'tasks.submit' && params.imageBatch && sentImage) {
+    const submitted = handlers['tasks.submit'](params as Parameters<typeof handlers['tasks.submit']>[0]).result;
+    return { ...(submitted as object), assets: [{ id: 0, taskId: 'task', name: '刚发送图片.png',
+      mime: 'image/png', bytes: atob(sentImage).length }] };
+  }
   if (method === 'sessions.manage' && params.action === 'taskAsset') {
-    return { sessions: [], asset: { data: localImage, end: true } };
+    return { sessions: [], asset: { data: params.taskId === 'task' ? sentImage : localImage, end: true } };
   }
   if (method === 'sessions.manage' && params.action === 'importedAsset') {
     return { sessions: [], asset: { data: oldImage, end: true } };

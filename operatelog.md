@@ -3627,3 +3627,12 @@
 - 验证结果：macOS 27.0.1 arm64 原生管理 14/14，通过新本机附件与迁移附件的大图及复制反馈。独立 AppKit 依次写入并读回 17×13 和 19×11 测试图，系统实际取得 PNG。AppKit 候选包严格验签，包内剪贴板能力检查通过，私有管道用回环视觉模型验证附件存取字节一致。全量 Node 419 通过、1 跳过；Electron 142 通过、1 跳过；Rust 11/11。见 `desktop-chat-image-copy-evidence.json`。
 - 遗留问题：现用 NSH 安装版未替换。两项历史证据仍阻塞推送，旧 AppKit `open.err` 摘要不符与 E124 报告缺失，文档测试 263/265。
 - 对应 Git 提交：唯一说明 `fix(N01-D3): copy chat images to the macOS clipboard`，查询 `git log --oneline --grep="copy chat images to the macOS clipboard"`。
+
+## 2026-11-22 21:36:16 +08:00｜N01-D3 对话内显示图片
+
+- 修改或新增内容：在普通会话对应消息气泡内呈现新发、本机历史和迁移图片。独立只读导入页也直接显示图片。点击图片保留大图与复制。
+- 遇到的难题：首次原生预览中用户图片落在和文字分开的左侧区域。虚拟列表行复用也需要避免异步读图绑定到下一条消息。
+- 处理方式：将附件挂在原消息模型上，随原作者和气泡显示。复用受限附件读取，图片随列表挂载读取，切换或离开时收回旧预览对象。放大预览使用独立图片 URL。
+- 验证结果：macOS 27.0.1 arm64，原生 `verify-desktop-theme.mjs --management` 15/15，覆盖新发图、历史和迁移图直接显示及放大复制。原生 `--rich` 6/6，覆盖原有长内容跟随、返回最新与窗口变化。全量 Node 419 通过、1 跳过；Electron 142 通过、1 跳过；Rust 11/11。AppKit 候选包严格签名，校对包内记录与最终源码一致。截图与构建见 `desktop-inline-attachment-evidence.json`。
+- 遗留问题：候选包待本机更新。文档检查 263/265，旧 AppKit `open.err` 摘要不符以及 E124 报告缺失继续阻塞 GitHub 推送。
+- 对应 Git 提交：唯一说明 `feat(N01-D3): show image attachments inline in chat`，查询 `git log --oneline --grep="show image attachments inline in chat"`。

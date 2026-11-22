@@ -1,6 +1,6 @@
-import { cleanup, Clipboard, effect, Image, Scroll, signal, Text, View } from 'nsh';
+import { cleanup, Clipboard, effect, Image, List, signal, Text, View } from 'nsh';
 import { Button } from 'nsh/base';
-import type { Calls, ImportedAsset, ImportedPage, ImportedRequest } from './desktop-contract';
+import type { Calls, ImportedAsset, ImportedPage, ImportedRequest, Scope } from './desktop-contract';
 import { controlSurface, controlHover, controlFocus } from './desktop-control-style';
 import { desktopTheme as t } from './desktop-theme';
 
@@ -15,14 +15,15 @@ export async function copyImageBytes(mime: string, parts: readonly ArrayBuffer[]
   await Clipboard.writeImage(`data:${mime};base64,${btoa(chunks.join(''))}`);
 }
 
-export async function openHistoryAsset(load: (request: Extract<ImportedRequest, { action: 'importedAsset' }>) => Promise<Calls['sessions.manage']['result']>,
-  scope: { projectId: string; sessionId: string }, asset: ImportedAsset, current: () => boolean) {
-  const request = { ...scope, action: 'importedAsset' as const, assetId: asset.id };
-  const isImage = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'].includes(asset.mime) && asset.bytes < 16 * 1024 * 1024;
-  if (!isImage) { await load({ ...request, offset: 0, reveal: true }); return null; }
+type AttachmentRead = (offset: number, reveal: boolean) => Promise<Calls['sessions.manage']['result']>;
+
+const isPreviewImage = (mime: string, bytes: number) => bytes > 0 && bytes < 16 * 1024 * 1024 &&
+  ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'].includes(mime);
+
+async function readImage(read: AttachmentRead, asset: { mime: string; bytes: number }, current: () => boolean) {
   const parts: ArrayBuffer[] = [];
   for (let offset = 0; offset < asset.bytes;) {
-    const { asset: chunk } = await load({ ...request, offset, reveal: false });
+    const { asset: chunk } = await read(offset, false);
     if (!current()) return null;
     const bytes = Uint8Array.from(atob(chunk?.data ?? ''), char => char.charCodeAt(0));
     if (!bytes.length || offset + bytes.length > asset.bytes) throw Error('invalid');
@@ -30,7 +31,64 @@ export async function openHistoryAsset(load: (request: Extract<ImportedRequest, 
     offset += bytes.length;
     if (Boolean(chunk?.end) !== (offset === asset.bytes)) throw Error('invalid');
   }
-  return { url: URL.createObjectURL(new Blob(parts, { type: asset.mime })), copy: () => copyImageBytes(asset.mime, parts) };
+  const blob = new Blob(parts, { type: asset.mime });
+  const duplicate = (): HistoryImage => ({ url: URL.createObjectURL(blob), copy: () => copyImageBytes(asset.mime, parts) });
+  return { url: URL.createObjectURL(blob), duplicate };
+}
+
+export function DesktopChatAttachment(props: {
+  scope: Scope; asset: ImportedAsset; testID: string; dark: boolean;
+  read: (scope: Scope, offset: number, reveal: boolean) => ReturnType<AttachmentRead>;
+  onPreview: (image: HistoryImage) => void;
+}) {
+  const image = signal<Awaited<ReturnType<typeof readImage>>>(null);
+  const failed = signal(false), attempt = signal(0);
+  const scope = () => ({ projectId: props.scope.projectId, sessionId: props.scope.sessionId });
+  const previewable = () => isPreviewImage(props.asset.mime, props.asset.bytes);
+  effect(() => {
+    const owner = scope(), { mime, bytes } = props.asset;
+    props.testID;
+    attempt();
+    image.set(null);
+    failed.set(false);
+    if (!isPreviewImage(mime, bytes)) return;
+    let active = true;
+    let url: string | undefined;
+    // Defer the host request so workbench updates cannot become effect dependencies.
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      const read = props.read;
+      const loaded = await readImage((offset, reveal) => read(owner, offset, reveal), { mime, bytes }, () => active);
+      if (!loaded) return;
+      if (!active) { URL.revokeObjectURL(loaded.url); return; }
+      url = loaded.url;
+      image.set(loaded);
+    }).catch(() => { if (active) failed.set(true); });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  });
+  function open() {
+    const inline = image();
+    if (inline) { props.onPreview(inline.duplicate()); return; }
+    if (previewable()) { attempt.set(attempt() + 1); return; }
+    void props.read(scope(), 0, true).catch(() => failed.set(true));
+  }
+  return <Button testID={props.testID} onPress={open}
+    accessibilityLabel={previewable() ? '查看图片 ' + props.asset.name : props.asset.name}
+    disabled={!props.asset.bytes || (previewable() && !image() && !failed())}
+    hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+    style={{ ...controlSurface, alignSelf: 'flex-start', minWidth: 0, maxWidth: '100%', overflow: 'hidden',
+      ...(previewable() ? { width: 224, height: 144, padding: 3, alignItems: 'center', justifyContent: 'center' } :
+        { paddingHorizontal: 9, paddingVertical: 7 }) }}>
+    {image() ? <Image testID={props.testID + '-inline'} src={image()!.url}
+      style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> :
+      <Text class="line-clamp-2" style={{ fontFamily: t.fontFamily, fontSize: 13, color: props.dark ? t.dark.ink : t.ink }}>
+        {previewable() ? failed() ? '图片读取失败，点击重试' : '正在加载图片…' :
+          props.asset.name + (!props.asset.bytes ? '（文件缺失）' : failed() ? '（打开失败）' : '')}
+      </Text>}
+  </Button>;
 }
 
 export function DesktopImportedHistory(props: { dark: boolean; projectId: string; sessionId: string;
@@ -38,12 +96,10 @@ export function DesktopImportedHistory(props: { dark: boolean; projectId: string
   const page = signal<ImportedPage | null>(null);
   const busy = signal(true), error = signal(''), cursors = signal<(number | null)[]>([null]);
   const image = signal<HistoryImage | null>(null), copied = signal(false);
-  let edition = 0, selection = 0, imageEdition = 0, disposed = false;
-  let imageURL: string | null = null;
+  let edition = 0, selection = 0, disposed = false;
   const closeImage = () => {
-    imageEdition++;
-    if (imageURL) URL.revokeObjectURL(imageURL);
-    imageURL = null;
+    const preview = image();
+    if (preview) URL.revokeObjectURL(preview.url);
     image.set(null); copied.set(false);
   };
   cleanup(() => { disposed = true; closeImage(); });
@@ -63,15 +119,10 @@ export function DesktopImportedHistory(props: { dark: boolean; projectId: string
     } catch { if (!disposed && version === edition) error.set('无法读取该页聊天记录'); }
     finally { if (!disposed && version === edition) busy.set(false); }
   }
-  async function viewAsset(sessionId: string, asset: ImportedAsset) {
-    closeImage(); error.set('');
-    const version = imageEdition;
-    const current = () => !disposed && version === imageEdition;
-    try {
-      const preview = await openHistoryAsset(props.load, { projectId: props.projectId, sessionId }, asset, current);
-      if (preview && current()) { imageURL = preview.url; image.set(preview); }
-      else if (preview) URL.revokeObjectURL(preview.url);
-    } catch { if (current()) error.set('无法读取该附件'); }
+  function viewImage(preview: HistoryImage) {
+    closeImage();
+    error.set('');
+    image.set(preview);
   }
   effect(() => {
     const { sessionId } = props;
@@ -102,19 +153,21 @@ export function DesktopImportedHistory(props: { dark: boolean; projectId: string
         {button('更早', () => void fetchPage(page()!.session.id, [...cursors(), page()!.before]), 'imported-older', busy() || !page()!.before)}
         {button('更晚', () => void fetchPage(page()!.session.id, cursors().slice(0, -1)), 'imported-newer', busy() || cursors().length < 2)}
       </View>
-      <Scroll testID="imported-messages" style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8 }}>
-        {!page()!.items.length && <Text style={ink()}>这个会话没有消息</Text>}
-        {page()!.items.map(item => <View style={{ gap: 5, padding: 10, borderRadius: 9, backgroundColor: props.dark ? '#263858' : '#f8faff' }}>
+      {!page()!.items.length && <Text style={ink()}>这个会话没有消息</Text>}
+      <List testID="imported-messages" each={page()!.items} keyExtractor={item => String(item.id)} estimatedItemSize={84}
+        style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8 }}>
+        {item => <View style={{ gap: 5, padding: 10, borderRadius: 9, backgroundColor: props.dark ? '#263858' : '#f8faff' }}>
           <Text style={{ ...ink(), opacity: .75, fontSize: 11 }}>
-            {item.role === 'user' ? '你' : item.role === 'assistant' ? '助手' : item.role}{item.continuation ? ' · 续' : ''} · {messageDate(item.date)}
+            {item().role === 'user' ? '你' : item().role === 'assistant' ? '助手' : item().role}{item().continuation ? ' · 续' : ''} · {messageDate(item().date)}
           </Text>
-          {!!item.body && <View selectable><Text style={{ ...ink(), lineHeight: 20 }}>{item.body}</Text></View>}
+          {!!item().body && <View selectable><Text style={{ ...ink(), lineHeight: 20 }}>{item().body}</Text></View>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
-            {item.assets.map(asset => button(asset.bytes ? asset.name : asset.name + '（文件缺失）',
-              () => void viewAsset(page()!.session.id, asset), `imported-asset-${asset.id}`, !asset.bytes))}
+            {item().assets.map(asset => <DesktopChatAttachment asset={asset} testID={`imported-asset-${asset.id}`} dark={props.dark}
+              scope={{ projectId: props.projectId, sessionId: page()!.session.id }} onPreview={viewImage}
+              read={(scope, offset, reveal) => props.load({ ...scope, action: 'importedAsset', assetId: asset.id, offset, reveal })} />)}
           </View>
-        </View>)}
-      </Scroll>
+        </View>}
+      </List>
     </> : null}
   </View>;
 }
