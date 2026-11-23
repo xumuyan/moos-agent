@@ -1,0 +1,165 @@
+{
+  "base": "7164d0e8b1318fb87551d42b1cb0cf32a331f737",
+  "sourceState": "Pre-commit workspace; source inputs bound by SHA-256.",
+  "platform": {
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "nsh": "nsh 0.5.0 (f4d68f7)",
+    "hostNode": "v24.15.0",
+    "coreNode": "v22.22.0"
+  },
+  "previousInputs": {
+    "probes/nsh-validation/DesktopView.tsx": "1818abb0b66f19be1b9a4f891fd3b91b48053b58aeb0cdd8e12b4e5d3994aa5c",
+    "probes/nsh-validation/desktop-contract.ts": "94baa4abec864e6063b86b1534a9c592c94e5549f03a8b0462a03c9566537a64",
+    "probes/nsh-validation/desktop-host.mjs": "6626ecdf60f778bfdcf1b40d350ca4f24c02ee1515c78ce12225fb331a97596a",
+    "probes/nsh-validation/desktop-management-check.tsx": "7b44f2b010244045976a0d60e97e0adb2c1dd63c0692eee1b9a3321a3bfa24fd",
+    "probes/nsh-validation/desktop-management-fixture.ts": "e8a45aed630e392bb4d15e5ecc3a9e0e01aa596e626cf9622f7cb89bfecc245d",
+    "probes/nsh-validation/desktop-management.test.mjs": "36e6b7c39876d7ec1431219493ac5dd693098f084cc08cedd1245771ce608a5c",
+    "probes/nsh-validation/desktop-workspace-files.mjs": "cba62a1bace85f1e93da71c81496f425ce1e1a08d02a4376ba5bc86da07582b5",
+    "tests/nsh_composer_provenance.py": "3a42ac7a5fc3a04ea6c10602010a54f04323056f9a261b624ba957cd9c143739",
+    "tests/test_nsh_desktop_appkit_chat.py": "4f4d973a199e2b2d8043c59bc4da3c925607e263d4d474e7845ccad05b98a15e",
+    "tests/test_nsh_desktop_appkit_package.py": "32d787b944334bb78ce37477b166e1103b8c2819e24ebac79c643ef3e91526de"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "2bbf6d29d7cf6ea8f835d0ec025b436d99ad1e1a0c9a4cd839b7a97d25ab54b8",
+      "bytes": 115601
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "d0ffa4103a030e6eefb259cc82356bb1a5f5a8e16648e864aa61070ef672c672",
+      "bytes": 12946
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "59feba984b9a28ce4958e4387523e0e49dcfa4d69d9e808ee4ed113d34d36909",
+      "bytes": 44031
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "301d715cc8972c1541cf48759da95da3266ff53cba78ed77a994ed66b366fd89",
+      "bytes": 23268
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "429ba6e4f9ef4ce699be19ecdf16ccbc9abe924e054cce7f25033282b2509fd8",
+      "bytes": 10460
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "be60700c1acd47665891adc10960db691ada0bee69795afb7e83f11c1ec43f3d",
+      "bytes": 32820
+    },
+    "probes/nsh-validation/desktop-workspace-files.mjs": {
+      "sha256": "26748c396148b75d3a85a2da6ec63e56b51a52f6d7d54e0d38a20c7c28261b0f",
+      "bytes": 5171
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 7145,
+      "sha256": "04dbb24aa35bede451c2dd7e71a95b68ab01e5a53e8e5d4bba23e91feb2c6f47"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 36404,
+      "sha256": "1ef0e16d2eeda55e8f0a6a864618b7c9f507b2f7f3633b15a272828fd91c0fe5"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 6640,
+      "sha256": "748ba56a812409bf7c09982f1d5fe65028a582cdb43eb1becb41827cfccbb1bd"
+    }
+  },
+  "native": {
+    "passed": 18,
+    "failed": 0,
+    "bridgeStubbed": true,
+    "scopedLinkClick": true,
+    "missingFeedback": true,
+    "taskSubmitted": false
+  },
+  "finder": {
+    "results": {
+      "missing": "not_found",
+      "otherProject": "not_found",
+      "file": "ok",
+      "directory": "ok"
+    },
+    "hostExit": 0,
+    "signal": null,
+    "stderrBytes": 0,
+    "leaseReleased": true,
+    "privatePackagedPipe": true,
+    "macOSOpenRevealSucceeded": true,
+    "visualSelectionVerified": false,
+    "installedChatClickVerified": false
+  },
+  "package": {
+    "installed": false,
+    "appLaunched": false,
+    "signature": "ad-hoc deep strict",
+    "extractedFromZip": true,
+    "artwork": false
+  },
+  "regression": {
+    "hostFocused": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "core": {
+      "pass": 421,
+      "fail": 0,
+      "skip": 1
+    },
+    "electronInitial": {
+      "pass": 132,
+      "fail": 1,
+      "skip": 10
+    },
+    "electronUmask022": {
+      "pass": 133,
+      "fail": 0,
+      "skip": 10
+    },
+    "rust": {
+      "pass": 11,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "receipts": {
+    "capture-inputs.json": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-Is062h/capture-inputs.json",
+      "sha256": "658b479e357811870afc36a7564def84347babf6297ecc4ccd3e6be5797a41bd"
+    },
+    "result.json": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZC0Xdy/result.json",
+      "sha256": "f27d9cb9e3e88c9701284ab7c176e815bfded30efde6fbdf573c81f2542c751c"
+    },
+    "workspace-link-pipe.mjs": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZC0Xdy/workspace-link-pipe.mjs",
+      "sha256": "c870e12b6632daf3148e97ed07678b87096838ffd990e08ed4e985c116d6003b"
+    },
+    "workspace-link-pipe.log": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZC0Xdy/workspace-link-pipe.log",
+      "sha256": "a22759d1ec691d4a515372a62ec1082138516dbc72e3a657d301d3c9478f3abd"
+    },
+    "native.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/native.log",
+      "sha256": "7ff7bf519e87c8dc986b9ced1ad23e2124e4f82f9583dc8746d87b9284f1825e"
+    },
+    "focused.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/focused.log",
+      "sha256": "8aa22d673f2e2edc0b5228f0d126ec4b5aa87b654fbf6f1b713427bc64b90cdd"
+    },
+    "core.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/core.log",
+      "sha256": "ba7b1c0fbaa3bab5d4d1f08010a3fd7bb033cc618d2675118fd838aff2ad00d4"
+    },
+    "electron.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/electron.log",
+      "sha256": "ec09fd80eb4b24189789b412694307d5222d2f64d0669b690d27834e6a310fd9"
+    },
+    "electron-recheck.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/electron-recheck.log",
+      "sha256": "00d9cb81de75b9a28b05e953067221dcb722bd09d75f8e1036e0f47e292c5acd"
+    },
+    "rust.log": {
+      "path": "/private/tmp/n01-chat-links.BZVK1I/rust.log",
+      "sha256": "ef8c4afc779503d8ccf355ece3330d04e1272a0c2fb90f83041d563105f7374a"
+    }
+  }
+}

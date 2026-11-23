@@ -979,6 +979,28 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const newSessionInk = artAvailable ? '#152246' : t.goldSoft;
   // A new conversation gets its own native list so variable-height row and
   // scroll anchors from the previous conversation cannot carry across.
+  async function openChatLink(href: string, key: string) {
+    if (disposed || key !== scrollScope()) return;
+    if (/^https?:\/\//i.test(href)) {
+      try { await openUrl(href); }
+      catch { if (!disposed && key === scrollScope()) sessionError.set('无法打开网页链接。'); }
+      return;
+    }
+    if (href.startsWith('#')) return; // Markdown anchor, not a local file.
+    const scope = controller.current?.scope;
+    if (!managed() || pendingDraft() || !scope || scopeKey(scope) !== key) {
+      sessionError.set('本地文件链接需要在已保存的工作区会话中打开。');
+      return;
+    }
+    sessionError.set('');
+    try { await transport('sessions.manage', { ...scope, action: 'workspaceLink', href }); }
+    catch (error) {
+      if (disposed || key !== scrollScope()) return;
+      const code = error instanceof Error ? error.message : '';
+      sessionError.set(code === 'not_found' ? '文件或目录不存在，或不在当前工作区。' :
+        code === 'invalid_request' ? '不支持此文件链接。' : '无法在 Finder 中定位此文件，请重试。');
+    }
+  }
   const transcript = computed(() => renderTranscript(scrollScope()));
   function renderTranscript(scope: string) {
     return <List testID="messages" ref={value => { messageList = value; }} onLayout={measured('messages')} onScroll={onMessageScroll} each={messageRows()} keyExtractor={(row, index) => scope + ':' + (row.key ?? index)} scrollbar={managed() ? { mode: 'hover', motion: { idle: 0, enter: 90, exit: 120 }, vertical: { thumbStyle: { backgroundColor: '#768eb67f' } } } : undefined} initialScrollAtEnd maintainVisibleContentPosition={{ autoscrollToBottomThreshold: followDistance }} estimatedItemSize={88} contentStyle={{ paddingBottom: 12 }} style={{ flex: 1, minHeight: 0 }}>
@@ -1041,9 +1063,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
           </View> : <>
             {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
-            {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => {
-              if (/^https?:\/\//i.test(event.url)) void openUrl(event.url).catch(() => sessionError.set('无法打开链接。'));
-            }} />}
+            {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => void openChatLink(event.url, scope)} />}
           </>}
           {!!r().attachments?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {r().attachments!.map(asset =>

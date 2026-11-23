@@ -3681,3 +3681,12 @@
 - 验证结果：macOS 27.0.1 arm64。严格验签，单次启动，核对新版 UI、Host 和权限 helper 字节。6 个项目、10 个会话、1,709 条消息、6 条任务、2,605 条事件、20 条设置逐行保留。26 个旧档会话及 177 张旧档图片可读取，8 个模型在 2 个服务中可读，凭据及保护文件字节一致。皮肤和三段开屏一致。见 `desktop-image-actions-permissions-evidence.json` 的 `localUpdate`。
 - 遗留问题：本轮未向模型发送请求，未查询正式 GUI 的实际授权值。新增安装回执检查通过，文档测试 266/268，两项历史 AppKit `open.err` 摘要不符及 E124 报告缺失仍阻塞 GitHub 推送。
 - 对应 Git 提交：唯一说明 `docs(N01-D3): record local image actions and permissions update`，查询 `git log --oneline --grep="record local image actions and permissions update"`。
+
+## 2026-11-23 09:04:58 +08:00｜N01-D3 聊天文件链接在 Finder 定位
+
+- 修改或新增内容：普通工作区会话的 Markdown 本地文件和目录链接接入 Host 定位；HTTP(S) 维持系统浏览器。添加路径与会话校验测试、原生链接点击与缺失提示测试及验收记录。
+- 遇到的难题：NSH 文本组件只报告链接事件，原回调忽略非 HTTP(S) 链接。路径可能含中文、空格、编码过的百分号和井号或行号。全量首轮 Electron 因私有 umask 导致文件权限断言 `448 !== 493`，使用独立临时目录和 `umask 022` 复跑。证据生成首轮误用空的原生 check.log，改绑定驱动实际的 native.log，再补入文档测试源码摘要，原失败日志保留。
+- 处理方式：Host 使用可信工作区根目录，仅对有效会话接受本地相对路径、绝对路径或本地 file URL。路径只解码一次，校验有效路径及现存文件或目录，拒绝符号链接、不执行目标。先试实际文件名，必要时去掉编辑器行号后缀，再使用无 shell 的 macOS Finder 定位命令。无效、找不到与系统定位失败分别提示；旧会话响应不覆盖切换后的会话。独立只读旧档未改。
+- 验证结果：macOS 27.0.1 arm64。Node24 `node --test --test-name-pattern='chat file links' probes/nsh-validation/desktop-management.test.mjs` 1/1；`node probes/nsh-validation/verify-desktop-theme.mjs --management` 18/18（原生按下 Markdown 字符，经合成桥断言精确会话请求、缺失提示、不提交任务）。`verify-desktop-appkit-chat.mjs --interactive` 隔离构建，解包后严格验签；通过包内私有 Host 管道，真实 macOS 定位命令对合成文件与目录均退出成功，缺失及其他工作区目标均拒绝，Host 正常退出且释放租约。未启动候选 GUI，未目视核对 Finder 的选中项。Node22 串行完整核心测试 421 通过、1 跳过（命令见证据所在临时目录的 `checks.sh`）；`npm run test:electron -- --test-concurrency=1` 首轮 132 通过、1 失败、10 跳过；复跑 133 通过、10 跳过（未接入隔离 DSH 包与已审查皮肤夹具）；`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 267/269，新记录专项 1/1。见 `probes/nsh-validation/desktop-chat-links-evidence.json`；构建与测试对应提交前工作区及源码摘要。未产生团队 GUI 快照或 Electron 构建缓存；AppKit 打包脚本已删除本次新暂存包，保留候选与回执。
+- 遗留问题：历史 AppKit `open.err` 摘要不符、E124 GUI 报告缺失，未改原始证据。未达到 GitHub 推送门禁，需恢复可核验历史证据并复跑；未尝试推送。未安装或重启当前沐码，未操作正式聊天、设置或模型，也未用用户实际链接复验；已安装版点击待授权更新后确认。N01-D3 整项未勾。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): locate workspace chat links in Finder`，查询 `git log --oneline --grep="locate workspace chat links in Finder"`。

@@ -1,5 +1,5 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync } from 'node:fs';
-import { resolve, relative, sep } from 'node:path';
+import { isAbsolute, resolve, relative, sep } from 'node:path';
 
 function entry(root, path) {
   if (typeof path !== 'string' || path.length > 1024 || /[\x00-\x1f\x7f\\]/.test(path) ||
@@ -45,6 +45,31 @@ export function workspaceReveal(root, path) {
   const { target, status } = entry(root, path);
   if (!status.isFile() && !status.isDirectory()) throw Error('not_found');
   return target;
+}
+
+// A chat href is not a filesystem path. Decode it once, before checking
+// workspace membership; query/fragment and editor line suffixes are not paths.
+export function workspaceLink(root, href) {
+  if (typeof href !== 'string' || !href || href.length > 4096 || /^\s|[\x00-\x1f\x7f\\]/.test(href)) throw Error('invalid_request');
+  let path = href.split(/[?#]/, 1)[0];
+  if (/^file:/i.test(path)) {
+    const local = /^file:\/\/(?:localhost)?(\/[^/].*|\/)$/i.exec(path);
+    if (!local) throw Error('invalid_request');
+    path = local[1];
+  } else if (path.startsWith('//') || (/^[a-z][a-z0-9+.-]*:/i.test(path) &&
+      !/^[^/:]+\.[a-z0-9]+:[1-9]\d*(?::[1-9]\d*)?$/i.test(path))) throw Error('invalid_request');
+  if (/%2f/i.test(path)) throw Error('invalid_request');
+  try { path = decodeURIComponent(path); } catch { throw Error('invalid_request'); }
+  path = path.replace(/^\.\//, '').replace(/\/$/, '');
+  if (!path || /[\x00-\x1f\x7f\\]/.test(path) || /(?:^|\/)\.\.?(?:\/|$)/.test(path) || path.includes('//')) throw Error('invalid_request');
+  if (isAbsolute(path)) path = relative(root, path);
+  if (isAbsolute(path) || path === '..' || path.startsWith('../')) throw Error('not_found');
+  try { return workspaceReveal(root, path); }
+  catch (error) {
+    const withoutLine = path.replace(/:[1-9]\d*(?::[1-9]\d*)?$/, '');
+    if (error.message !== 'not_found' || !withoutLine || withoutLine === path) throw error;
+    return workspaceReveal(root, withoutLine);
+  }
 }
 
 export function workspaceAttachment(root, path, offset) {

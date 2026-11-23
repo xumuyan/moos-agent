@@ -1,7 +1,7 @@
 /** N01 trusted desktop launch layer. No listener, UI paths or renderer credentials. */
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { closeSync, mkdirSync, openSync, statSync, realpathSync, lstatSync, writeSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { desktopFixtureModels, startDesktopModelFixture } from './desktop-model-
 
 import { readDesktopUsage } from './desktop-usage.mjs';
 import { desktopTaskStatistics } from './desktop-statistics.mjs';
-import { workspaceAttachment, workspaceDirectory, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
+import { workspaceAttachment, workspaceDirectory, workspaceLink, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
 import { openDesktopHistory } from './desktop-history.mjs';
 import { leaseDesktopProfile, verifyProfileEntry } from './desktop-profile.mjs';
 import { readDesktopGoal, saveDesktopGoal, desktopGoalView, runDesktopTeamGoal } from './desktop-team-goal.mjs';
@@ -70,12 +70,18 @@ function publicPayload(type, payload, apiKey) {
   };
 }
 
-/** Only trusted native code may construct this object. run is a test seam, never an RPC parameter.
+function revealChatTarget(target) {
+  return new Promise((resolve, reject) => {
+    execFile('/usr/bin/open', ['-R', target], { timeout: 4000 }, error => error ? reject(error) : resolve());
+  });
+}
+
+/** Only trusted native code may construct this object. run and revealLink are test seams, never RPC parameters.
  * Projects are created/realpathed here, not supplied by TSX. Only the fixed synthetic
  * persistence probe sets profileDir; the regular fixture and live entries stay disposable.
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
-export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath } = {}) {
+export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, revealLink = revealChatTarget } = {}) {
   if (!Array.isArray(projectNames) || projectNames.length < 1 || projectNames.length > 8) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
@@ -316,6 +322,14 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             session(p.projectId, p.sessionId);
             if (!token(p.messageId) || !Number.isSafeInteger(p.offset) || p.offset < 0) reject('invalid_request');
             return { sessions: [], messageText: history.message(p.sessionId, p.messageId, p.offset) ?? reject('not_found') };
+          }
+          if (p?.action === 'workspaceLink') {
+            exact(p, ['action', 'projectId', 'sessionId', 'href']);
+            session(p.projectId, p.sessionId);
+            let target;
+            try { target = workspaceLink(project(p.projectId).path, p.href); }
+            catch (error) { reject(error.message === 'invalid_request' ? 'invalid_request' : 'not_found'); }
+            return revealLink(target).then(() => ({ sessions: [] }), () => reject('internal'));
           }
           if (['workspaceDirectory', 'workspacePreview', 'workspaceReveal', 'workspaceAttachment'].includes(p?.action)) {
             const listing = p.action === 'workspaceDirectory', attach = p.action === 'workspaceAttachment';

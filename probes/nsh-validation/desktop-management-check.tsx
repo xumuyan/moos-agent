@@ -423,3 +423,20 @@ test('a newly sent image is displayed in the transcript without an attachment cl
   expect(app.shows('id:history-asset-preview')).toBe(false);
   await app.screenshot('chat-inline-newly-sent.png');
 });
+
+
+test('native chat Markdown links forward a scoped local href and report a missing file', async () => {
+  const app = await open('./Maintenance.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('text:中文报告');
+  await app.press('text:中文报告');
+  const links = () => records(app).filter(call => call.name === 'sessions.manage' &&
+    (call.data as { action: string }).action === 'workspaceLink').map(call => call.data);
+  await app.waitUntil(() => links().length === 1);
+  await app.press('text:缺失文件');
+  await app.waitFor('text:文件或目录不存在，或不在当前工作区。');
+  expect(links()).toEqual([
+    { projectId: 'demo', sessionId: 'one', action: 'workspaceLink', href: './资料/报告%20一.md#L3' },
+    { projectId: 'demo', sessionId: 'one', action: 'workspaceLink', href: 'missing.md' },
+  ]);
+  expect(records(app).some(call => call.name === 'tasks.submit')).toBe(false);
+});

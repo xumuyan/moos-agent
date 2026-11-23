@@ -85,7 +85,7 @@ export type Calls = {
   'sessions.manage': { params: { projectId: string; action: 'listArchived' } | { action: 'backgroundTasks' } |
     (Scope & ({ action: 'workspaceDirectory'; path: string; offset: number } |
       { action: 'workspaceAttachment'; path: string; offset: number; draft?: true } |
-      { action: 'workspacePreview' | 'workspaceReveal'; path: string } |
+      { action: 'workspacePreview' | 'workspaceReveal'; path: string } | { action: 'workspaceLink'; href: string } |
       { action: 'exportLog' } | { action: 'trajectoryTasks' } | { action: 'trajectoryEvents'; taskId: string; after: number })) |
     (TaskRef & { action: 'taskAsset'; assetId: number; offset: number; reveal: boolean }) |
     (Scope & { action: 'messageText'; messageId: string; offset: number }) |

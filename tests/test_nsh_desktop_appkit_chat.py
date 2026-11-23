@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from nsh_composer_provenance import desktop_image_actions_permissions_evidence, desktop_chat_recovery_evidence, desktop_inline_attachment_evidence, desktop_chat_image_copy_evidence, desktop_workbench_workflows_evidence, desktop_image_generation_evidence, desktop_return_latest_evidence, desktop_reasoning_labels_evidence, desktop_usage_evidence, desktop_image_preview_evidence, desktop_composer_font_evidence, desktop_composer_layout_evidence, desktop_session_completion_evidence, desktop_analysis_caption_evidence, desktop_command_preview_evidence, desktop_archive_evidence, desktop_first_draft_evidence, desktop_session_switch_evidence, desktop_startup_splash_evidence, desktop_import_evidence, desktop_turn_layout_evidence, desktop_workspace_layout_evidence, desktop_workspace_migration_evidence, desktop_management_evidence, desktop_team_goal_evidence, idle_host_evidence, successor_input
+from nsh_composer_provenance import desktop_chat_links_evidence, desktop_image_actions_permissions_evidence, desktop_chat_recovery_evidence, desktop_inline_attachment_evidence, desktop_chat_image_copy_evidence, desktop_workbench_workflows_evidence, desktop_image_generation_evidence, desktop_return_latest_evidence, desktop_reasoning_labels_evidence, desktop_usage_evidence, desktop_image_preview_evidence, desktop_composer_font_evidence, desktop_composer_layout_evidence, desktop_session_completion_evidence, desktop_analysis_caption_evidence, desktop_command_preview_evidence, desktop_archive_evidence, desktop_first_draft_evidence, desktop_session_switch_evidence, desktop_startup_splash_evidence, desktop_import_evidence, desktop_turn_layout_evidence, desktop_workspace_layout_evidence, desktop_workspace_migration_evidence, desktop_management_evidence, desktop_team_goal_evidence, idle_host_evidence, successor_input
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +99,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_inline_attachment_evidence(), name, current)
             current = successor_input(self, desktop_chat_recovery_evidence(), name, current)
             current = successor_input(self, desktop_image_actions_permissions_evidence(), name, current)
+            current = successor_input(self, desktop_chat_links_evidence(), name, current)
             self.assertEqual(current, sha(ROOT / name), name)
         entry = 'probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx'
         entry_hash = successor_input(self, team_goal, entry, self.evidence['check']['entry'])
@@ -115,6 +116,28 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             path = ROOT / name
             if path.is_file():
                 self.assertEqual(expected, sha(path), name)
+
+    def test_chat_links_receipt_separates_native_presses_from_packaged_finder(self):
+        evidence = desktop_chat_links_evidence()
+        for path, expected in evidence['inputs'].items():
+            current = successor_input(self, evidence, path, evidence['previousInputs'][path])
+            self.assertEqual(current, expected['sha256'])
+            self.assertEqual(current, sha(ROOT / path), path)
+        self.assertEqual(evidence['native']['passed'], 18)
+        self.assertTrue(evidence['native']['bridgeStubbed'])
+        self.assertEqual(evidence['finder']['results'], {
+            'missing': 'not_found', 'otherProject': 'not_found', 'file': 'ok', 'directory': 'ok',
+        })
+        self.assertTrue(evidence['finder']['privatePackagedPipe'])
+        self.assertTrue(evidence['finder']['leaseReleased'])
+        self.assertFalse(evidence['finder']['visualSelectionVerified'])
+        self.assertFalse(evidence['package']['installed'])
+        for artifact in evidence['receipts'].values():
+            path = ROOT / artifact['path']
+            if path.is_file():
+                self.assertEqual(artifact['sha256'], sha(path), artifact['path'])
+        self.assertIn('desktop-chat-links-evidence.json', (ROOT / 'PLAN.md').read_text())
+        self.assertIn('- [ ] N01-D3 ', (ROOT / 'PLAN.md').read_text())
 
     def test_team_goal_acceptance_keeps_single_mode_unlimited_and_scope_truthful(self):
         evidence = desktop_team_goal_evidence()
@@ -310,6 +333,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_inline_attachment_evidence(), name, current)
             current = successor_input(self, desktop_chat_recovery_evidence(), name, current)
             current = successor_input(self, desktop_image_actions_permissions_evidence(), name, current)
+            current = successor_input(self, desktop_chat_links_evidence(), name, current)
             self.assertEqual(current['sha256'], sha(ROOT / name), name)
         for name, expected in {**data['localReceipts'], **data['archives']}.items():
             path = ROOT / name
@@ -401,6 +425,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_inline_attachment_evidence(), name, current)
             current = successor_input(self, desktop_chat_recovery_evidence(), name, current)
             current = successor_input(self, desktop_image_actions_permissions_evidence(), name, current)
+            current = successor_input(self, desktop_chat_links_evidence(), name, current)
             self.assertEqual(current['sha256'], sha(ROOT / name), name)
         self.assertTrue(data['localReceipts'])
         for name, expected in data['localReceipts'].items():
@@ -476,6 +501,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             expected = successor_input(self, desktop_inline_attachment_evidence(), name, expected)
             expected = successor_input(self, desktop_chat_recovery_evidence(), name, expected)
             expected = successor_input(self, desktop_image_actions_permissions_evidence(), name, expected)
+            expected = successor_input(self, desktop_chat_links_evidence(), name, expected)
             self.assertEqual(expected['sha256'], sha(ROOT / name), name)
         self.assertEqual(sum(p.endswith('/pruned-runtime.json') for p in data['localReceipts']), 2)
         for name, expected in data['localReceipts'].items():

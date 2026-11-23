@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { lstat, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
@@ -368,6 +369,46 @@ test('normal task recovery after restart preserves original request, provider ef
     const workspace = result(host, 'sessions.list', { projectId: scope.projectId }).sessions[0].preview.workspacePath;
     assert.deepEqual(await readFile(join(workspace, filename)), file);
   }
+});
+
+test('chat file links resolve only in the clicked session workspace, before handing off to Finder', async t => {
+  const revealed = [];
+  const { launch } = await profile(t, { revealLink: async path => {
+    revealed.push(path);
+    if (path.endsWith('finder-failure.txt')) throw Error('synthetic Finder failure');
+  } });
+  const host = await launch(), scope = scopeFor(host), other = scopeFor(host, 1);
+  const workspace = host.trustedProjects[0].path, outside = host.trustedProjects[1].path;
+  const dir = join(workspace, '项目资料'), file = join(dir, '报告 50% #1.md');
+  await mkdir(dir);
+  for (const target of [file, join(outside, 'secret.md'), join(workspace, 'literal%20.md'),
+    join(workspace, 'README.md'), join(workspace, 'README.md:12'), join(workspace, 'finder-failure.txt')]) await writeFile(target, 'synthetic');
+  await symlink(outside, join(workspace, 'outside'));
+  await symlink(dir, join(workspace, 'alias'));
+  const open = (href, params = scope) => call(host, 'sessions.manage', { ...params, action: 'workspaceLink', href });
+  for (const [href, target] of [
+    [pathToFileURL(file).href, file], [pathToFileURL(file).href.replace('file:///', 'file://localhost/'), file],
+    [encodeURI(file).replace('#', '%23') + '#L5', file], ['./项目资料/报告%2050%25%20%231.md', file],
+    ['./项目资料/', dir], [pathToFileURL(workspace).href, workspace], ['literal%2520.md', join(workspace, 'literal%20.md')],
+    ['README.md:12', join(workspace, 'README.md:12')], ['README.md:12:4', join(workspace, 'README.md')],
+  ]) {
+    assert.deepEqual(await open(href), { version: 1, id: 'check', ok: true, result: { sessions: [] } }, href);
+    assert.equal(revealed.pop(), target);
+  }
+  for (const href of ['missing.md', join(outside, 'secret.md'), 'outside/secret.md', 'alias/', pathToFileURL(join(outside, 'secret.md')).href]) {
+    assert.equal((await open(href)).error.code, 'not_found', href);
+  }
+  for (const href of ['../secret.md', '%2e%2e/secret.md', 'a/%2E%2e/secret.md', 'a%2Fb.md', '%00', '%ZZ', 'file://remote.example/path',
+    '//remote.example/path', 'file:relative', 'file:////tmp/a', 'javascript:123', 'data:text/plain,x', 'https://example.invalid/']) {
+    assert.equal((await open(href)).error.code, 'invalid_request', href);
+  }
+  assert.equal((await open(file, other)).error.code, 'invalid_request'); // literal % needs URL encoding
+  assert.equal((await open(pathToFileURL(file).href, other)).error.code, 'not_found');
+  assert.equal((await open('README.md', { projectId: scope.projectId, sessionId: other.sessionId })).error.code, 'not_found');
+  assert.equal((await open('README.md', { ...scope, opener: 'other' })).error.code, 'invalid_request');
+  assert.deepEqual(revealed, []);
+  assert.equal((await open('finder-failure.txt')).error.code, 'internal');
+  assert.deepEqual(revealed, [join(workspace, 'finder-failure.txt')]);
 });
 
 test('workspace file operations, durable trajectory, exported log and long Unicode text are scoped', async t => {

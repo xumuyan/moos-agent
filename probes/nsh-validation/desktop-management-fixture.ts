@@ -36,7 +36,8 @@ export function managementFixture(switching = false, maintenance = false) {
         })) });
       }
       if (maintenance) return ok({ projectId: p.projectId, sessionId: p.sessionId, before: null, retryTaskId: 'previous', lastFailure: '任务已达到 10 分钟时限。',
-        messages: [{ id: 'long', role: 'assistant', text: '历史消息片段', truncated: true }] });
+        messages: [{ id: 'long', role: 'assistant', text: '历史消息片段', truncated: true },
+          { id: 'links', role: 'assistant', truncated: false, text: '[中文报告](./资料/报告%20一.md#L3) / [缺失文件](missing.md)' }] });
       return ok({ projectId: p.projectId, sessionId: p.sessionId,
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
@@ -44,6 +45,10 @@ export function managementFixture(switching = false, maintenance = false) {
       if (p.action === 'backgroundTasks') return ok({ sessions: [], background: [{
         ...task, status: 'running', projectName: '候选验收', sessionTitle: session.title, createdAt: '2026-11-22T00:00:00Z',
       }] });
+      if (p.action === 'workspaceLink') {
+        if (p.href === 'missing.md') throw Error('not_found');
+        return ok({ sessions: [] });
+      }
       if (p.action === 'workspaceDirectory') return ok({ sessions: [], directory: { path: '', entries: [{ name: 'README.md', directory: false }], next: null } });
       if (p.action === 'workspacePreview') return ok({ sessions: [], file: { path: p.path, text: '原生文件预览夹具', bytes: 21, truncated: false } });
       if (p.action === 'trajectoryTasks') return ok({ sessions: [], trajectoryTasks: [{ ...task, createdAt: '2026-11-22T00:00:00Z' }] });
