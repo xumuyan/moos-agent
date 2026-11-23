@@ -144,7 +144,8 @@ class AppKitChatEvidenceTests(unittest.TestCase):
     def test_workspace_choice_receipt_separates_native_mock_and_private_pipe(self):
         data = desktop_workspace_choice_evidence()
         for path, record in data['inputs'].items():
-            self.assertEqual(record['sha256'], sha(ROOT / path), path)
+            expected = successor_input(self, data.get('localUpdate', {}), path, record['sha256'])
+            self.assertEqual(expected, sha(ROOT / path), path)
         self.assertEqual(data['native'], {'pass': 19, 'fail': 0, 'chooserStubbed': True})
         pipe = data['privatePipe']
         for field in ('rendererOnlyChooser', 'canonicalDedup', 'privatePipeAdoption', 'realPiLoopback',

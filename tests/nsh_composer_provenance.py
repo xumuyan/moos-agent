@@ -27,12 +27,14 @@ def turn_queue_evidence():
 
 
 def successor_input(test, evidence, path, previous):
-    if path not in evidence['previousInputs']:
-        return previous
-    digest = previous if isinstance(previous, str) else previous['sha256']
-    test.assertEqual(evidence['previousInputs'][path], digest, path)
-    current = evidence['inputs'][path]
-    return current['sha256'] if isinstance(previous, str) else current
+    for receipt in (evidence, evidence.get('localUpdate', {})):
+        if path not in receipt.get('previousInputs', {}):
+            continue
+        digest = previous if isinstance(previous, str) else previous['sha256']
+        test.assertEqual(receipt['previousInputs'][path], digest, path)
+        current = receipt['inputs'][path]
+        previous = current['sha256'] if isinstance(previous, str) else current
+    return previous
 
 
 def statistics_evidence():

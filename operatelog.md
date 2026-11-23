@@ -3699,3 +3699,12 @@
 - 验证结果：macOS 27.0.1 arm64、NSH 0.5.0。Node24 `node --test --test-name-pattern='native folder admission' probes/nsh-validation/desktop-management.test.mjs` 1/1；`node probes/nsh-validation/verify-desktop-theme.mjs --management` 19/19，覆盖按钮/快捷键、取消/失败后编辑内容和附件保留、重复选择保护、已有目录与新目录、首次发送的作用域。该原生脚本替代选择桥，不操作真实系统面板。`verify-desktop-appkit-chat.mjs --interactive` 和 `--check` 使用同一新 native runner 离线构建，无精简参数；解包后均 `codesign --verify --deep --strict` 通过，反模式启动均拒绝。交互副本只调用包内私有 Host 管道，核对可重开的目录登记、去重、首次发送前无会话、真实 PI 使用本地夹具在选定目录写入和读回、三个 Host 均正常退出并释放租约；未启动交互窗口。脚本包首次与重开分别 6/6、19/19。Node22 `node --test --test-concurrency=1` 串行核心 422 通过、1 跳过；`npm run test:electron -- --test-concurrency=1` 133 通过、10 跳过（隔离 DSH CLI 等夹具未提供）；`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。Python 新回执专项 1/1；`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 268/270。证据与导引在 `probes/nsh-validation/desktop-workspace-choice-evidence.json`，对应提交前的源码摘要。未生成新的团队 GUI 快照或 Electron 构建缓存；AppKit 两次打包均清除各自的已验暂存包，保留隔离候选和证据。七份 owner 文件原字节不变。
 - 遗留问题：屏幕录制与辅助功能均未授权，未确认系统选择面板的实际取消/选中。需恢复可观察的桌面权限后使用隔离候选验证，正式安装仍需另行授权。本轮未重启或更新正在使用的沐码、未读写正式档案或调用上游模型。Python 的既有 `appkit-chat-interactive.DCIRAY/open.err` 摘要不符及 E124 `report.json` 缺失仍未恢复，未更改旧证据、未尝试 GitHub 推送。解除条件为取得可核验的原始证据或独立实测继任证据，并复跑门禁。N01-D3 整项未勾。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): choose a workspace before opening a new chat`，查询 `git log --oneline --grep="choose a workspace before opening a new chat"`。
+
+## 2026-11-23 10:45:52 +08:00｜N01-D3 移除旧 Electron 并更新 NSH 工作区版
+
+- 修改或新增内容：按用户授权把 `/Applications/沐码.app` 的 Electron 0.1.52 移到废纸篓，保留对应应用数据目录。重建并原位安装 `c018864` 的 NSH 包，包含新会话先选工作区及聊天文件链接在 Finder 定位。
+- 遇到的难题：之前的目录选择候选使用无主题构建。用当前源码重建正式本机包，并核对三个开屏和皮肤文件与安装前逐字节一致。两个旧应用的显示名称相同，以 bundle ID 和完整路径分别确认操作对象。 首轮文档回归发现计划更新触发上次验收的摘要校验，追加本次安装的继任摘要后复跑，保留原验收记录。
+- 处理方式：验签并检查在途任务，同卷暂存。独立一次性进程正常退出 NSH 并制作逐文件校对的停机备份。通过 macOS 文件管理接口将旧 Electron 包移入废纸篓，再替换 NSH 并仅启动一次。成功核对后清理本次 NSH 备份和上一份 NSH 程序包。
+- 验证结果：macOS 27.0.1 arm64、独立进程结果为成功。验证旧 Electron 原路径已移除、废纸篓签名封印一致、应用数据目录仍存在。新 NSH 解包严格验签，核对新会话选择器的 UI、Swift 管道和 Host 内容，文件链接处理器在包内。原有 6 个项目、10 个会话、1,727 条消息、15 条任务、7,733 条事件、47 条设置逐行保留。26 个旧档会话中的 177 张旧档图片可读取，2 个服务的 8 个模型及档位可读取，模型凭据及保护文件字节一致。回执见 `desktop-workspace-choice-evidence.json` 的 `localUpdate`。
+- 遗留问题：本次不发送上游请求，实际系统目录面板、Finder 选中项及正式 GUI 授权状态未操作。文档测试 269/271，新安装回执检查通过，两项历史 AppKit `open.err` 摘要不符及 E124 报告缺失仍阻塞推送。
+- 对应 Git 提交：唯一说明 `docs(N01-D3): record workspace install and legacy app removal`，查询 `git log --oneline --grep="record workspace install and legacy app removal"`。

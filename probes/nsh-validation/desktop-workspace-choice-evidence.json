@@ -302,5 +302,86 @@
     "accessibilityGranted": false,
     "systemPanelOperated": false
   },
-  "commitSubject": "feat(N01-D3): choose a workspace before opening a new chat"
+  "commitSubject": "feat(N01-D3): choose a workspace before opening a new chat",
+  "localUpdate": {
+    "state": "success",
+    "sourceCommit": "c018864e5b7578a1b6d324a173473621131a5671",
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "signatureVerified": true,
+    "singleLaunch": true,
+    "originalRowsVerified": {
+      "projects": 6,
+      "conversations": 10,
+      "messages": 1727,
+      "tasks": 15,
+      "events": 7733,
+      "usage_records": 0,
+      "settings": 47
+    },
+    "modelCatalog": {
+      "services": 2,
+      "models": 8,
+      "selectable": 8
+    },
+    "historyRead": {
+      "conversations": 10,
+      "withMessages": 10,
+      "importedSessions": 26,
+      "readableImportedImages": 177
+    },
+    "credentialsByteIdentical": true,
+    "packagedRightClickCopyVerified": true,
+    "packagedClipboardVerified": true,
+    "workspaceChooserVerifiedInPackage": true,
+    "finderLinkVerifiedInPackage": true,
+    "oldElectronMovedToTrash": true,
+    "oldElectronDataDirectoryPresent": true,
+    "oldElectronTrashSealVerified": true,
+    "packagedPermissionReadVerified": true,
+    "desktopToolsSha256": "66a4205ff69a58b50da72808e5287736c7fdcdd949b4c3182f836cb575c86a78",
+    "startupClipsAndArtworkPreserved": true,
+    "hostSha256": "5711e334954e6d15ca46bcd118d32d2f65f487d10958bf98c5ce9fc0921a9280",
+    "bundleSha256": "4d4f61b61ecee1ca7015984a2805063305b99e4126e658d2661895e9e89543cc",
+    "archiveSha256": "658fe6197c1a2dbfe6e54b2493c5ddafce95f00a268d1d0a705241bbed50ef78",
+    "protectedProfileFilesByteIdentical": true,
+    "independentProcess": true,
+    "offlineBackupVerified": true,
+    "providerRequestsSent": false,
+    "updateBackupCleaned": true,
+    "oldProgramBackupCleaned": true,
+    "oneshotUpdaterUnloaded": true,
+    "appRunningDuringCleanup": true,
+    "dataRecheckedDuringCleanup": true,
+    "version": "1.0.0",
+    "installedPath": "~/Applications/沐码 NSH/沐码.app",
+    "oldElectronVersion": "0.1.52",
+    "localTimestamp": "2026-11-23 10:45:52 +08:00",
+    "package": {
+      "archive": "artifacts/nsh-validation/appkit-chat-interactive.rgA6AM/MuMa-AppKit-Chat.zip",
+      "report": "artifacts/nsh-validation/appkit-chat-interactive.rgA6AM/result.json",
+      "sha256": "658fe6197c1a2dbfe6e54b2493c5ddafce95f00a268d1d0a705241bbed50ef78"
+    },
+    "physicalFolderPanelOperated": false,
+    "installedGuiPermissionsQueried": false,
+    "previousInputs": {
+      "PLAN.md": "9e59f7c79df74a59f7442591b30e5969bbe8ebd595ded3597d7fb5a57ad67758",
+      "tests/nsh_composer_provenance.py": "23bbab0f3cd5f02b626390a5e464dac7d015bf571a1bc28cdfc68087b4cf6169",
+      "tests/test_nsh_desktop_appkit_chat.py": "8f765f5cd514f5270358f8f56a789bf9b51aeaaeb47604d6e2e88c88f0de318b"
+    },
+    "inputs": {
+      "PLAN.md": {
+        "sha256": "7b8b3eb1295a469ef88cc4684cef6d29f8a248668c8e631ccaa2b990d4158cb7",
+        "bytes": 358761
+      },
+      "tests/nsh_composer_provenance.py": {
+        "sha256": "d8c73ff01e93fdece6502186f31e6d99f630f9c1a5eabd14c41349549436fb8c",
+        "bytes": 7419
+      },
+      "tests/test_nsh_desktop_appkit_chat.py": {
+        "sha256": "875e35a32fd2e477524d30955f8933d5160909ba04c5d6bf25658bfcdb55dcec",
+        "bytes": 38109
+      }
+    }
+  }
 }
