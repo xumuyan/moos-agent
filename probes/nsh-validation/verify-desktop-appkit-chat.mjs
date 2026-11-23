@@ -67,7 +67,7 @@ else {
   await writeFile(entry, interactiveDesktopEntry);
 }
 const config = { name: '沐码', id, version: '1.0.0', build: 1,
-  capabilities: { host: [...methods, ...(scripted ? ['n01.complete'] : [])], statusBar: true, ...(!scripted && { notifications: true, clipboard: true, picker: true, openUrl: { schemes: ['http', 'https'] } }) } };
+  capabilities: { host: [...methods, ...(scripted ? ['n01.complete'] : ['projects.choose'])], statusBar: true, ...(!scripted && { notifications: true, clipboard: true, picker: true, openUrl: { schemes: ['http', 'https'] } }) } };
 await writeFile(join(ui, 'nsh.json'), JSON.stringify(config));
 // Pass an existing compiler explicitly: `nsh check` otherwise downloads on cache miss.
 const tsc = join(homedir(), 'Library/Caches/nsh/typescript-7.0.2-darwin-arm64/package/lib/tsc');
@@ -96,7 +96,7 @@ run('/usr/bin/plutil', ['-insert', 'N01ScriptedCheck', '-bool', String(scripted)
 const inputs = Object.fromEntries(await Promise.all(hostFiles.map(async file => [file, await record(file)])));
 const runtimeRecord = async path => ({ sha256: await record(path) });
 const runtimeInputs = Object.fromEntries(Object.entries(inputs).map(([file, sha256]) => [file, { sha256 }]));
-await packageRuntime({ app: staging, node: process.execPath, dir, check: true, run, record: runtimeRecord, inputs: runtimeInputs });
+await packageRuntime({ app: staging, node: process.execPath, dir, check: true, workspaceFolders: true, run, record: runtimeRecord, inputs: runtimeInputs });
 const deps = 'Contents/Resources/host/node_modules';
 let removedMaps = 0;
 if (trimMaps) {

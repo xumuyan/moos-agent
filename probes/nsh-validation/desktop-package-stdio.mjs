@@ -8,14 +8,14 @@ import { startDesktopHost } from './desktop-host.mjs';
 import { serveDesktopPipe } from './desktop-host-stdio.mjs';
 
 async function profile() {
-  const { check } = JSON.parse(await readFile(new URL('../../package-mode.json', import.meta.url), 'utf8'));
+  const { check, workspaceFolders } = JSON.parse(await readFile(new URL('../../package-mode.json', import.meta.url), 'utf8'));
   if (typeof check !== 'boolean') throw Error('Invalid bundle mode');
   const root = check ? dirname(dirname(dirname(dirname(process.execPath)))) :
     join(homedir(), 'Library', 'Application Support', 'dev.muma.probe.nsh.package');
   const path = join(root, 'profile');
   await verifyProfileEntry(root, true);
   // startDesktopHost independently validates the canonical, private profile and lease.
-  return path;
+  return { profileDir: path, workspaceFolders: check && workspaceFolders === true };
 }
 
 if (process.stdin.isTTY || process.argv.length !== 2) {
@@ -28,7 +28,7 @@ if (process.stdin.isTTY || process.argv.length !== 2) {
   try {
     const helperPath = join(dirname(process.execPath), 'moos-desktop-helper');
     const result = await serveDesktopPipe({ start: async () => startDesktopHost({
-      profileDir: await profile(), ...(existsSync(helperPath) && { desktopHelperPath: helperPath }),
+      ...await profile(), ...(existsSync(helperPath) && { desktopHelperPath: helperPath }),
     }) });
     if (result.failed) process.exitCode = 1;
   } catch {

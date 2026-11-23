@@ -1,5 +1,9 @@
 import Foundation
 import Darwin
+#if N01_APPKIT_CHAT
+import AppKit
+@MainActor private var workspacePanel: NSOpenPanel?
+#endif
 
 public typealias Reply = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<UInt8>?, Int) -> Void
 
@@ -21,21 +25,57 @@ public func call(_ method: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, 
         guard let pipe, let parameters = try? JSONSerialization.jsonObject(with: params) else {
             reply(context, nil, 0); return
         }
-        pipe.call(method, params: parameters) { result in
+        let respond: (Result<[String: Any], Error>) -> Void = { result in
             guard case .success(let response) = result,
                   let output = try? JSONSerialization.data(withJSONObject: response) else {
                 reply(context, nil, 0); return
             }
             output.withUnsafeBytes { reply(context, $0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
         }
+#if N01_APPKIT_CHAT
+        if method == "projects.choose" {
+            guard let empty = parameters as? [String: Any], empty.isEmpty else { reply(context, nil, 0); return }
+            chooseWorkspace(using: pipe, respond: respond)
+            return
+        }
+#endif
+        pipe.call(method, params: parameters, reply: respond)
     }
 }
+
+#if N01_APPKIT_CHAT
+// The renderer can request the panel, but only its confirmed URL ever reaches the Host.
+@MainActor private func chooseWorkspace(using pipe: DesktopPipe,
+        respond: @escaping (Result<[String: Any], Error>) -> Void) {
+    guard pipe.accepting, workspacePanel == nil, NSApp.isActive, let owner = NSApp.keyWindow,
+          owner.isVisible, owner.attachedSheet == nil else { respond(.failure(DesktopPipe.Failure.rejected)); return }
+    let panel = NSOpenPanel()
+    panel.message = "选择新会话的工作目录"
+    panel.prompt = "选择文件夹"
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.allowsMultipleSelection = false
+    panel.canCreateDirectories = false
+    workspacePanel = panel
+    panel.beginSheetModal(for: owner) { status in
+        workspacePanel = nil
+        guard status == .OK, let url = panel.url, url.isFileURL else {
+            respond(.success(["version": 1, "id": "native-picker", "ok": true, "result": ["project": NSNull()]]))
+            return
+        }
+        pipe.call("projects.adopt", params: ["path": url.path], reply: respond)
+    }
+}
+#endif
 
 // NSH has returned to its owner; pump the owning run loop until DesktopPipe reaps.
 @MainActor @_cdecl("n01_pipe_finish")
 public func finish() -> Bool {
     guard let transport = pipe else { return false }
     transport.shutdown()
+#if N01_APPKIT_CHAT
+    workspacePanel?.cancel(nil)
+#endif
     let deadline = ProcessInfo.processInfo.systemUptime + 24
     while transport.exitCode == nil && ProcessInfo.processInfo.systemUptime < deadline {
         _ = RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.02))

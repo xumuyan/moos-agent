@@ -1,0 +1,306 @@
+{
+  "base": "4bc1db96f2a4f16771613a22a76092090afccd09",
+  "sourceState": "Pre-commit workspace, inputs bound by file digest",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopPipe.swift": "e761af63fc6fe7bb4a7c620c79689ac6d6d7941b7406b3308202cd3f05985198",
+    "probes/nsh-validation/DesktopView.tsx": "2bbf6d29d7cf6ea8f835d0ec025b436d99ad1e1a0c9a4cd839b7a97d25ab54b8",
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": "71e5d9ac43396a048c31cd5a65698ceab5a4c4f7c481efcc2ca29f82428c28a6",
+    "probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx": "851a0849ff9cb2dbf258a0e328d58ebf997c93221edefc733530d3a7489d86e4",
+    "probes/nsh-validation/appkit-hostcheck/build-chat-runner.sh": "8f97538b66a5b413d3a0ab2cbf3625d23d11dce93f51e2c24998234cf95ce289",
+    "probes/nsh-validation/appkit-hostcheck/chat-main.patch": "ebcf21cfb22148b200ac40c80c09b428d2de62b2bcc2edfd685a8deb5ccdb4cb",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "1c8aebd58dd62f17992248d0ea44480eb2fc8f36b8551231ef9c7aaab514a2c0",
+    "probes/nsh-validation/desktop-contract.ts": "d0ffa4103a030e6eefb259cc82356bb1a5f5a8e16648e864aa61070ef672c672",
+    "probes/nsh-validation/desktop-host.mjs": "59feba984b9a28ce4958e4387523e0e49dcfa4d69d9e808ee4ed113d34d36909",
+    "probes/nsh-validation/desktop-management-check.tsx": "301d715cc8972c1541cf48759da95da3266ff53cba78ed77a994ed66b366fd89",
+    "probes/nsh-validation/desktop-management-fixture.ts": "429ba6e4f9ef4ce699be19ecdf16ccbc9abe924e054cce7f25033282b2509fd8",
+    "probes/nsh-validation/desktop-management.test.mjs": "be60700c1acd47665891adc10960db691ada0bee69795afb7e83f11c1ec43f3d",
+    "probes/nsh-validation/desktop-package-stdio.mjs": "a4129adf67cc1ceafbb1ac58eddc59d49daed0cedec81f710e74999e0938c937",
+    "probes/nsh-validation/desktop-package.mjs": "28d239fb027a83834978d6bada01133738b344b245a71483364fcf09cb812295",
+    "probes/nsh-validation/desktop-startup-clips.mjs": "d8313e2bde314ad1ae54bbd4c17d58761ba19fceb159f3f980d5f35eb11b111a",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "2478e6d008afff621e8ae387c540f7517756dc294ff94bfd016404351cdada01",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "98f385b1020d96b6ca5210c6099b74b5e7615b64f3b331ec13d75e1777fd0737",
+    "services/agent/store.mjs": "11497406ca5b39569dec2ae15cc717bb9eb0402f2c1564794922cb42f2f56158",
+    "tests/nsh_composer_provenance.py": "04dbb24aa35bede451c2dd7e71a95b68ab01e5a53e8e5d4bba23e91feb2c6f47",
+    "tests/test_nsh_desktop_appkit_chat.py": "1ef0e16d2eeda55e8f0a6a864618b7c9f507b2f7f3633b15a272828fd91c0fe5",
+    "tests/test_nsh_desktop_appkit_package.py": "748ba56a812409bf7c09982f1d5fe65028a582cdb43eb1becb41827cfccbb1bd",
+    "tests/test_nsh_style_audit.py": "075cc6f44e1e623ce8c31cae898dc40a6a8ab3dfa3b0b569c806137b9a26a916"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopPipe.swift": {
+      "sha256": "d04ac1d3ee8660340748a938054b3f7b5fa7945860fb47c8aca9c35e63dcdee9",
+      "bytes": 14767
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "e12f302a081037da74386744302beffdab4eef8a5121ba0396a97046a5e8f4fc",
+      "bytes": 120714
+    },
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": {
+      "sha256": "e6c1b2faee7c74d150a3a210a78b99a71e8d1ce534a94f2d0ebde7f507458640",
+      "bytes": 3630
+    },
+    "probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx": {
+      "sha256": "b16490c155c3ae8402bd6342a325a17304891601692151289e915249380bfef5",
+      "bytes": 11213
+    },
+    "probes/nsh-validation/appkit-hostcheck/build-chat-runner.sh": {
+      "sha256": "7fdb29722607c55f358c33cbb6739b9ec6587c59721e22aeea8f12ff70a2fdc1",
+      "bytes": 2051
+    },
+    "probes/nsh-validation/appkit-hostcheck/chat-main.patch": {
+      "sha256": "2fc47919cae49c4fa3a59e2bda60a3f086a25a0d575fff90d429d84ea60a8d7b",
+      "bytes": 4678
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "sha256": "76b41c209d69f7b3b1ea706803540e82ecb4bcdd043ba66ea7b0a7de039d7dac",
+      "bytes": 8575
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "sha256": "85329bf8f62a3b64341f3872e6fb1f9a253030886973bd921a3d88204f5e79c5",
+      "bytes": 13096
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "sha256": "5711e334954e6d15ca46bcd118d32d2f65f487d10958bf98c5ce9fc0921a9280",
+      "bytes": 46718
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "sha256": "27f35abae8dd36402707ce6d64312b86921c3ed2c25a6284f17d1155a0ecf92b",
+      "bytes": 26356
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "sha256": "c26d145305c4dd22b0ccaa3999b6ca7c66fed83369014a3109b3165d33ef079d",
+      "bytes": 10860
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "sha256": "528de1509a534c0a2fbfcdbd94b71357d28712c75265124ac5a9e57cb445092c",
+      "bytes": 36717
+    },
+    "probes/nsh-validation/desktop-package-stdio.mjs": {
+      "sha256": "11ba64a8fb671d2f5a3dc70384d3983bc36ac59096f9eb69e4896ac451c8d3b8",
+      "bytes": 1835
+    },
+    "probes/nsh-validation/desktop-package.mjs": {
+      "sha256": "a2e1205158ac20bd1d9f468f10d79a326071024e9d74430309c3af61d502462c",
+      "bytes": 6007
+    },
+    "probes/nsh-validation/desktop-startup-clips.mjs": {
+      "sha256": "93d4efde6aba87e71d6e7c13a1cca460008d17093658f3401a17f705332ab6f5",
+      "bytes": 2731
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "sha256": "6c295c89222dd8d8260c6c736a5c213a3e3af46365cca9dca08001849bd4df59",
+      "bytes": 17299
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "sha256": "abdc619bd9c01a5c494971bf54cb155023973cee25cdc9ffac2f3711f69edde8",
+      "bytes": 19555
+    },
+    "services/agent/store.mjs": {
+      "sha256": "5d74fcd408bd89ff8152ecfc68226d47b4e84e7f31369663ebddeddf44e7182e",
+      "bytes": 26139
+    },
+    "tests/nsh_composer_provenance.py": {
+      "sha256": "23bbab0f3cd5f02b626390a5e464dac7d015bf571a1bc28cdfc68087b4cf6169",
+      "bytes": 7309
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 38019,
+      "sha256": "8f765f5cd514f5270358f8f56a789bf9b51aeaaeb47604d6e2e88c88f0de318b"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "sha256": "f13c1b3e77b7311cf09e172ad459a970ecdcbc16f40c1a305cf0e653afdf0de9",
+      "bytes": 6771
+    },
+    "tests/test_nsh_style_audit.py": {
+      "bytes": 6790,
+      "sha256": "0a311aac6324d5cc61c0f72808d7f81014269541bd23b665cb9ad030cdbb6259"
+    },
+    "PLAN.md": {
+      "bytes": 358688,
+      "sha256": "9e59f7c79df74a59f7442591b30e5969bbe8ebd595ded3597d7fb5a57ad67758"
+    }
+  },
+  "native": {
+    "pass": 19,
+    "fail": 0,
+    "chooserStubbed": true
+  },
+  "privatePipe": {
+    "rendererOnlyChooser": true,
+    "privatePipeAdoption": true,
+    "canonicalDedup": true,
+    "selectedCwd": true,
+    "realPiLoopback": true,
+    "profileReopen": true,
+    "draftNotPersistedEarly": true,
+    "leaseReleased": true,
+    "installed": false,
+    "panelOperated": false
+  },
+  "receipts": {
+    "nativeDriver": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/native.log",
+      "sha256": "4689937d8d1aefd9ea269f865a7e54b8cb1dd141c43d46e481b577a4f9f62eb1",
+      "bytes": 2624
+    },
+    "nativeResult": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-c6nkC5/result.json",
+      "sha256": "8ef3418092f2c1c94eebab283648fd6ba23d0f1bb835ddca9bbfe563f5dd9b3e",
+      "bytes": 1289
+    },
+    "directoryScreenshot": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-c6nkC5/new-session-directory.png",
+      "sha256": "55b62cfbea30873ca6a74d117cd596a170ff8b17989075d0d3806d711bd4e776",
+      "bytes": 519612
+    },
+    "build": {
+      "path": "artifacts/nsh-validation/appkit-chat.JIAdtD/build.log",
+      "sha256": "7b53d67e85641f0a189497b60b93559941636ef9e1154a400e47a0cd74734e4f",
+      "bytes": 486
+    },
+    "interactiveBundle": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZrkSah/result.json",
+      "sha256": "21711cb927f1454030a42e379213e0eae8860359cc5d161435243a897f7e7f91",
+      "bytes": 8371
+    },
+    "pipeScript": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZrkSah/workspace-folders-pipe.mjs",
+      "sha256": "17fd3a3b5a2611f562b607e1ad90fa7211519c95037190375762d4bca529fe64",
+      "bytes": 5129
+    },
+    "pipeResult": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZrkSah/workspace-folders-pipe.log",
+      "sha256": "9ed7f660d4da6812283223f6d41776d7472ea1d3a7616c3c026a48c73ff4f6f0",
+      "bytes": 231
+    },
+    "hostFocused": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/focused.log",
+      "sha256": "081350754e09e9afcd86211a3b8398f99b1b7954f639c3a15dd76d9b4cf0b1a1",
+      "bytes": 225
+    },
+    "core": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/core.log",
+      "sha256": "ab4bf50925fdfe766903c9295b2c5b5b439b4d25d422cc7f1de394620a1ac907",
+      "bytes": 103388
+    },
+    "electron": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/electron.log",
+      "sha256": "597e848aa7d8378957010185328487dc715ddf316f9d14afd428ea8e9c7be4c7",
+      "bytes": 41352
+    },
+    "rust": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/rust.log",
+      "sha256": "6cd37dca8929e9023b9a10bf8498930a56cdeb49d8c25f87ef1d948e8cc71a12",
+      "bytes": 1189
+    },
+    "nativeTest": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-c6nkC5/test.log",
+      "bytes": 2514,
+      "sha256": "1150d2695e3915d2df119f93a58295c3677a8edf897d8a642d44b69c008a210d"
+    },
+    "scriptedBundle": {
+      "path": "artifacts/nsh-validation/appkit-chat-check.Wm3vcg/result.json",
+      "bytes": 9540,
+      "sha256": "a256972128f3c1fe770d75c08107404cdb696c581c92795c1033fe21b000832e"
+    },
+    "scriptedFirst": {
+      "path": "artifacts/nsh-validation/appkit-chat-check.Wm3vcg/first.log",
+      "bytes": 351,
+      "sha256": "6838ac429577566b63de7010481f6a81eb208a12e9e670b7b8e2b9be1d5c5ba1"
+    },
+    "scriptedReopen": {
+      "path": "artifacts/nsh-validation/appkit-chat-check.Wm3vcg/reopened.log",
+      "bytes": 827,
+      "sha256": "d0b19b8c779c11818a6915dd9c203f19c0b6ababc98c3b62a4132d70022f4d0e"
+    },
+    "scriptedWrongMode": {
+      "path": "artifacts/nsh-validation/appkit-chat-check.Wm3vcg/launch-refused.log",
+      "bytes": 37,
+      "sha256": "0d7f619f6f042256416b35f3631e416a776578062b7d701553605bd09f8b4e38"
+    },
+    "interactiveWrongMode": {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.ZrkSah/inverse-mode.log",
+      "bytes": 44,
+      "sha256": "f8cd767803f55c8bd507f58030b922c0e601cba5a516e9ffe302e09c6fab10f6"
+    },
+    "docsFocused": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/python-focused.log",
+      "bytes": 98,
+      "sha256": "8fc491c33af10c373d8f98a2362fd7e66cdc6c96497aa5aa59d429264ca5ac92"
+    },
+    "docs": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/python-closeout.log",
+      "bytes": 32394,
+      "sha256": "f21a346beef974c7e8acf3eec86c380fb60585c6894ca1aaa85d2eac2249ff5c"
+    },
+    "scriptedFirstFailure": {
+      "path": "/private/tmp/n01-workspace-choice.P4Wlkk/scripted-first.log",
+      "bytes": 614,
+      "sha256": "80bf3a1c491b1220503bac97695539827cc8493e361434d461a4277f83a75180"
+    },
+    "nativeBuildStatus": {
+      "path": "artifacts/nsh-validation/appkit-chat.JIAdtD/native.status",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "patchedRunnerSource": {
+      "path": "artifacts/nsh-validation/appkit-chat.JIAdtD/main.rs",
+      "bytes": 5399,
+      "sha256": "b49b841223c2e1423a25f34da6147cc2362f945b001cdc5bef818b557286d391"
+    }
+  },
+  "platform": {
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "nsh": "nsh 0.5.0 (f4d68f7)",
+    "hostNode": "v24.15.0",
+    "coreNode": "v22.22.0"
+  },
+  "package": {
+    "signature": "ad-hoc deep strict",
+    "extractedFromZip": true,
+    "interactiveGuiLaunched": false,
+    "scriptedChecks": [
+      6,
+      19
+    ],
+    "oppositeModeRefused": true,
+    "installed": false,
+    "trimMaps": false,
+    "stripNode": false,
+    "pruneRuntime": false
+  },
+  "regression": {
+    "hostFocused": {
+      "pass": 1,
+      "fail": 0
+    },
+    "core": {
+      "pass": 422,
+      "fail": 0,
+      "skip": 1
+    },
+    "electron": {
+      "pass": 133,
+      "fail": 0,
+      "skip": 10
+    },
+    "rust": {
+      "pass": 11,
+      "fail": 0
+    },
+    "documents": {
+      "pass": 268,
+      "fail": 2,
+      "blockedBy": [
+        "historical AppKit open.err digest mismatch",
+        "missing E124 GUI report"
+      ]
+    }
+  },
+  "physical": {
+    "screenRecordingGranted": false,
+    "accessibilityGranted": false,
+    "systemPanelOperated": false
+  },
+  "commitSubject": "feat(N01-D3): choose a workspace before opening a new chat"
+}

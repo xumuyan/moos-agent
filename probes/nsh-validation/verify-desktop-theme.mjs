@@ -46,10 +46,11 @@ if (management) {
 }
 if (native && !management) await cp(resolve('probes/nsh-validation', nativeCheck), join(source, 'native.test.tsx'));
 await writeFile(join(source, 'nsh.json'), JSON.stringify({ name: '沐码主题视图测试夹具', id: 'dev.muma.probe.nsh.theme', capabilities: { statusBar: true, ...(management && { notifications: true, clipboard: true }), host: ['projects.list','sessions.list','sessions.create','tasks.submit','tasks.events','tasks.cancel', ...(management ? ['sessions.history', 'sessions.manage', 'models.manage', 'images.stage'] : [])] }, window: { title: 'NSH 原生主题验证 · 合成响应 · 非实际任务', defaultSize: { width: 1240, height: 820 } } }));
-const managementEntry = (switching = false, maintenance = false) => `import { mount, signal, Text, View, type Bounds } from 'nsh';
+const managementEntry = (switching = false, maintenance = false, directories = false) => `import { mount, signal, Text, View, type Bounds } from 'nsh';
 import { DesktopView } from './DesktopView';
 import { managementFixture } from './desktop-management-fixture';
-const { handlers } = managementFixture(${switching}, ${maintenance});
+const { handlers } = managementFixture(${switching}, ${maintenance}, ${directories});
+let browses = 0;
 const calls = signal<{ name: string; data: unknown }[]>([]);
 const recorded: { name: string; data: unknown }[] = [];
 const record = (name: string, data: unknown) => {
@@ -58,12 +59,19 @@ const record = (name: string, data: unknown) => {
 };
 const geometry = signal<Record<string, Bounds>>({});
 mount(() => <View style={{ flex: 1 }}>
-  <DesktopView persistentHistory onGeometry={(name, bounds) => {
+  <DesktopView persistentHistory ${directories ? `chooseWorkspaceFolder={async () => {
+    record('projects.choose', {});
+    const n = ++browses;
+    await new Promise(resolve => setTimeout(resolve, 600));
+    if (n === 1) return null;
+    if (n === 2) throw Error('not_found');
+    return { id: 'picked', name: '新目录', path: '/private/tmp/测试 新目录' };
+  }}` : ''} onGeometry={(name, bounds) => {
     if (!['prompt','composer-attachments','composer-actions'].includes(name)) return;
     if (JSON.stringify(geometry()[name]) !== JSON.stringify(bounds)) geometry.set({ ...geometry(), [name]: bounds });
   }} onDockBadge={data => record('dockBadge', data)} call={async (name, data) => {
     const handle = (handlers as Record<string, (data: unknown) => { result: any } | Promise<{ result: any }>>)[name];
-    if (['sessions.history', 'sessions.manage', 'models.manage', 'images.stage', 'tasks.submit'].includes(name)) {
+    if (['sessions.history', 'sessions.manage', 'models.manage', 'images.stage', 'tasks.submit', ...(${directories} ? ['sessions.create', 'sessions.list'] : [])].includes(name)) {
       const { service, apiKey: _, ...rest } = data as { service?: { api: string }; apiKey?: string };
       const observed = name === 'images.stage' ? { ...rest, data: undefined } : { ...rest, ...(service && { service: { api: service.api } }) };
       record(name, observed);
@@ -78,6 +86,7 @@ await writeFile(join(source, 'App.tsx'), management ? managementEntry() : "impor
 if (management) {
   await writeFile(join(source, 'SessionSwitch.tsx'), managementEntry(true));
   await writeFile(join(source, 'Maintenance.tsx'), managementEntry(false, true));
+  await writeFile(join(source, 'DirectoryChoice.tsx'), managementEntry(false, true, true));
 }
 await cp(resolve('probes/nsh-validation/tsconfig.json'), join(source, 'tsconfig.json'));
 if (management) await writeFile(join(source, 'ManagementSettings.tsx'), `import { mount, signal, Text, View } from 'nsh';

@@ -4,7 +4,7 @@ import { closeSync, mkdirSync, openSync, statSync, realpathSync, lstatSync, writ
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, isAbsolute, join, relative } from 'node:path';
 import { Store } from '../../services/agent/store.mjs';
 import { Scheduler } from '../../services/agent/scheduler.mjs';
 import { TaskFailure } from '../../services/agent/errors.mjs';
@@ -77,14 +77,15 @@ function revealChatTarget(target) {
 }
 
 /** Only trusted native code may construct this object. run and revealLink are test seams, never RPC parameters.
- * Projects are created/realpathed here, not supplied by TSX. Only the fixed synthetic
- * persistence probe sets profileDir; the regular fixture and live entries stay disposable.
+ * Projects are realpathed here. Only the trusted AppKit pipe may admit a folder
+ * selected in its native panel; it is not an operation exposed with a TSX path.
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
-export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, revealLink = revealChatTarget } = {}) {
+export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, workspaceFolders = false, revealLink = revealChatTarget } = {}) {
   if (!Array.isArray(projectNames) || projectNames.length < 1 || projectNames.length > 8) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
+  const canAdopt = workspaceFolders === true && !!lease && !liveModels;
   const root = lease ? profileDir : await mkdtemp(join(tmpdir(), 'muma-n01-desktop-'));
   const fresh = lease?.fresh ?? true;
   const release = () => lease ? lease.close() : rm(root, { recursive: true, force: true });
@@ -108,15 +109,24 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     }
     store = new Store({ dbPath });
     const saved = store.listProjects();
+    const inside = (parent, child) => {
+      const rel = relative(parent, child);
+      return rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel);
+    };
+    const privateOverlap = path => inside(root, path) || inside(path, root);
+    const savedWorkspace = p => ({ id: p.id, name: p.name, path: p.path, workspaceLabel: p.name });
+    const registryRow = p => {
+      title(p.name);
+      if (!token(p.id) || !isAbsolute(p.path) || p.path.includes('\0')) throw new Error('Invalid desktop project registry');
+      return savedWorkspace(p);
+    };
     const migrated = !!lease && !fresh && store.getSetting('desktop.workspaceMigration') === '1';
     if (migrated) {
       if (!saved.length || saved.length > 8) throw new Error('Invalid migrated project registry');
-      for (const p of saved) {
-        title(p.name);
-        if (!token(p.id) || !p.path.startsWith('/') || p.path.includes('\0')) throw new Error('Invalid migrated project registry');
-        trustedProjects.push({ ...p, workspaceLabel: p.name });
-      }
-    } else if (!fresh && saved.length !== projectNames.length) throw new Error('Invalid isolated desktop project registry');
+      for (const p of saved) trustedProjects.push(registryRow(p));
+    } else if (!fresh && (saved.length < projectNames.length || saved.length > (canAdopt ? 8 : projectNames.length))) {
+      throw new Error('Invalid isolated desktop project registry');
+    }
     for (const [index, name] of (migrated ? [] : projectNames).entries()) {
       const workspaceLabel = `workspace-${index}`;
       const path = join(root, workspaceLabel);
@@ -128,6 +138,35 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       }
       trustedProjects.push({ id: project.id, name, path: project.path, workspaceLabel });
       if (fresh) store.createConversation(project.id, '新会话');
+    }
+    if (canAdopt && !fresh && !migrated) {
+      for (const p of saved.slice(projectNames.length)) {
+        if (privateOverlap(p.path)) throw new Error('Invalid adopted project registry');
+        trustedProjects.push(registryRow(p));
+      }
+    }
+    const projectView = ({ id, name, path }) => ({ id, name, ...(canAdopt && { path }) });
+    let adoption;
+    function requireWorkspace(path) {
+      try { if (realpathSync(path) === path && statSync(path).isDirectory()) return; }
+      catch { /* File system details stay in the Host. */ }
+      reject('not_found');
+    }
+    async function adoptFolder(path) {
+      let canonical;
+      try { canonical = await realpath(path); }
+      catch { reject('not_found'); }
+      if (closed) reject('closed');
+      requireWorkspace(canonical);
+      if (Buffer.byteLength(canonical) > 4096 || /[\x00-\x1f\x7f]/.test(canonical)) reject('invalid_request');
+      const known = trustedProjects.find(p => p.path === canonical);
+      if (known) return { project: projectView(known) };
+      if (privateOverlap(canonical)) reject('invalid_request');
+      title(basename(canonical));
+      if (trustedProjects.length >= 8) reject('limit');
+      const added = savedWorkspace(await store.addProject(canonical, { requireCanonical: true }));
+      trustedProjects.push(added);
+      return { project: projectView(added) };
     }
     if (!fresh) store.interruptUnfinished();
     if (lease && !liveModels) {
@@ -173,6 +212,10 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     scheduler = new Scheduler({ store, concurrency: history ? 4 : 2, run: async options => {
       const journal = journals.get(options.task.id);
       const { modelId, reasoningEffort, goal, configured, policy } = journal;
+      if (canAdopt) {
+        try { requireWorkspace(options.project.path); }
+        catch { throw new TaskFailure('invalid_request'); }
+      }
       const input = journal.assets?.map(assetStore.payload) ?? [];
       const images = input.filter(item => item.type === 'image').map(({ name, ...item }) => item);
       const paths = await addFiles(options.project.path, options.task.id, input.filter(item => item.type === 'file'));
@@ -273,11 +316,25 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       switch (method) {
         case 'projects.list': exact(p, []); return {
           projects: (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
-            .map(({ id, name }) => ({ id, name })),
-          models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
+            .map(projectView),
+          ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
         };
+        case 'projects.adopt': {
+          if (!canAdopt) reject('unsupported_method');
+          exact(p, ['path']);
+          if (typeof p.path !== 'string' || !isAbsolute(p.path) || /[\x00-\x1f\x7f]/.test(p.path) || Buffer.byteLength(p.path) > 4096) reject('invalid_request');
+          if (adoption) reject('conflict');
+          adoption = adoptFolder(p.path).finally(() => { adoption = undefined; });
+          return adoption;
+        }
         case 'sessions.list': {
-          exact(p, ['projectId']); const trusted = project(p.projectId);
+          const opening = canAdopt && Object.hasOwn(p ?? {}, 'forDraft');
+          exact(p, ['projectId', ...(opening ? ['forDraft'] : [])]);
+          const trusted = project(p.projectId);
+          if (opening) {
+            if (p.forDraft !== true) reject('invalid_request');
+            requireWorkspace(trusted.path);
+          }
           return { sessions: sessionList(p.projectId, trusted), ...historicalSessions(p.projectId, false) };
         }
         case 'sessions.create': {
@@ -606,12 +663,8 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           const originalId = recovery ? recovery.originalId ?? retryTarget.id : undefined;
           const originalText = originalId ? store.getTask(originalId).message : undefined;
           const configured = modelServices && modelServices.route(modelId);
-          if (migrated) {
-            if (!configured) reject('invalid_request');
-            try {
-              if (realpathSync(trusted.path) !== trusted.path || !statSync(trusted.path).isDirectory()) reject('not_found');
-            } catch { reject('not_found'); }
-          }
+          if (migrated && !configured) reject('invalid_request');
+          if (migrated || canAdopt) requireWorkspace(trusted.path);
           const created = scheduler.submit({ conversationId: p.sessionId, message: p.text,
             ...(draftTitle && { prepare: () => store.createConversation(p.projectId, draftTitle, p.sessionId) }),
             onCreate: t => {
@@ -681,6 +734,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       closed = true;
       attachments.clear();
       if (!closing) closing = (async () => {
+        await adoption?.catch(() => {});
         const drained = await scheduler.shutdown({ timeoutMs: 15000 });
         if (!drained.drained) throw new Error('Desktop drain incomplete; state retained');
         await fixture?.close(); imported?.close(); history?.close(); store.close(); await release();

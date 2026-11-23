@@ -97,11 +97,11 @@ export class Store {
     metadata[collection].push(candidate);
     if (Buffer.byteLength(JSON.stringify(metadata)) > 192 * 1024) throw new Error('Metadata budget limit reached');
   }
-  async addProject(path) {
+  async addProject(path, { requireCanonical = false } = {}) {
     let canonical;
     try {
       canonical = await realpath(text(path, 'directory'));
-      if (!(await stat(canonical)).isDirectory()) throw new Error();
+      if ((requireCanonical && canonical !== path) || !(await stat(canonical)).isDirectory()) throw new Error();
     } catch { throw new Error('Project directory is unavailable'); }
     const existing = this.#one('SELECT * FROM projects WHERE path = ?', canonical);
     if (existing) return existing;

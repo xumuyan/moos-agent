@@ -21,7 +21,7 @@ export type TeamGoal = Scope & {
   verifiedMembers: number; members?: TeamGoalMember[]; detailVersion?: number; toolPreviewLimited: boolean; errorCode: string | null;
 };
 export type TeamGoalAction = 'start' | 'resume';
-export type Project = { id: string; name: string };
+export type Project = { id: string; name: string; path?: string };
 type LabeledId = { id: string; label: string };
 export type DesktopModel = LabeledId & { imageInput?: true; group?: LabeledId; reasoning?: { defaultId: string; levels: LabeledId[] } };
 export type DesktopModelCatalog = { options: DesktopModel[]; defaultId: string };
@@ -79,8 +79,9 @@ export type ImportedRequest = { projectId: string } & (
   { action: 'importedPage'; sessionId: string; before: number | null } |
   { action: 'importedAsset'; sessionId: string; assetId: number; offset: number; reveal: boolean });
 export type Calls = {
-  'projects.list': { params: Record<string, never>; result: { projects: Project[]; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true } };
-  'sessions.list': { params: { projectId: string }; result: { sessions: Session[]; imported?: ImportedSession[] } };
+  'projects.list': { params: Record<string, never>; result: { projects: Project[]; workspaceFolders?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true } };
+  'projects.choose': { params: Record<string, never>; result: { project: Project | null } };
+  'sessions.list': { params: { projectId: string; forDraft?: true }; result: { sessions: Session[]; imported?: ImportedSession[] } };
   'sessions.create': { params: { projectId: string; title: string }; result: { session: Session } };
   'sessions.manage': { params: { projectId: string; action: 'listArchived' } | { action: 'backgroundTasks' } |
     (Scope & ({ action: 'workspaceDirectory'; path: string; offset: number } |

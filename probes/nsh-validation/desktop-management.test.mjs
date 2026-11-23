@@ -512,3 +512,66 @@ test('desktop permission settings recheck both grants read-only and distinguish 
   assert.deepEqual(await probe(), { status: 'unknown' });
   assert.deepEqual(settings(), before);
 });
+
+test('native folder admission is opt-in, canonical, persistent and scoped to the selected workspace', async t => {
+  const { root, launch } = await profile(t, { workspaceFolders: true, run: async ({ project, task }) => {
+    await writeFile(join(project.path, 'fixture.txt'), task.text);
+    return { text: 'isolated directory verified' };
+  } });
+  const siblings = await realpath(await mkdtemp(join(tmpdir(), 'n01-picked-')));
+  t.after(() => rm(siblings, { recursive: true, force: true }));
+  const selected = join(siblings, '中文 工作区');
+  const alias = join(siblings, 'alias');
+  const file = join(siblings, 'not-a-directory');
+  await mkdir(selected);
+  await symlink(selected, alias);
+  await writeFile(file, 'isolated');
+  let host = await launch();
+  const adopt = (path, extra = {}) => call(host, 'projects.adopt', { path, ...extra });
+  const first = scopeFor(host);
+  assert.equal(result(host, 'projects.list').workspaceFolders, true);
+  for (const [path, expected] of [[file, 'not_found'], [join(siblings, 'missing'), 'not_found'], ['relative', 'invalid_request'], [root, 'invalid_request'], [join(root, '..'), 'invalid_request']]) {
+    assert.equal((await adopt(path)).error?.code, expected, path);
+  }
+  await mkdir(join(root, 'secret-fixture'));
+  assert.equal((await adopt(join(root, 'secret-fixture'))).error.code, 'invalid_request');
+  assert.equal((await adopt(selected, { projectId: first.projectId })).error.code, 'invalid_request');
+  assert.equal(code(host, 'projects.choose'), 'unsupported_method');
+  const admission = adopt(alias);
+  assert.equal((await adopt(selected)).error.code, 'conflict');
+  const { result: { project } } = await admission;
+  assert.deepEqual(project, { id: project.id, name: '中文 工作区', path: selected });
+  assert.deepEqual((await adopt(selected)).result.project, project);
+  assert.equal(result(host, 'projects.list').projects.length, 3);
+  assert.deepEqual(result(host, 'sessions.list', { projectId: project.id, forDraft: true }).sessions, []);
+  await host.close();
+  host = await launch();
+  assert.deepEqual(result(host, 'projects.list').projects.at(-1), project);
+  const scope = { projectId: project.id, sessionId: 'draft-folder-picked-001' };
+  assert.equal(code(host, 'sessions.history', { projectId: project.id, sessionId: first.sessionId, before: null }), 'not_found');
+  const accepted = result(host, 'tasks.submit', { ...scope, requestId: 'folder-first', draft: true, text: 'selected directory' });
+  assert.equal(accepted.session.projectId, project.id);
+  assert.equal((await drain(host, scope, accepted.task.id)).task.status, 'succeeded');
+  assert.equal(await readFile(join(selected, 'fixture.txt'), 'utf8'), 'selected directory');
+  await host.close();
+  host = await launch();
+  assert.ok(result(host, 'sessions.history', { ...scope, before: null }).messages.length);
+  for (let index = 0; index < 6; index++) {
+    const folder = join(siblings, 'extra-' + index);
+    await mkdir(folder);
+    const response = await adopt(folder);
+    if (index < 5) assert.equal(response.ok, true);
+    else assert.equal(response.error.code, 'limit');
+  }
+  assert.deepEqual((await adopt(alias)).result.project, project);
+  await rm(selected, { recursive: true });
+  await symlink(siblings, selected);
+  assert.equal(code(host, 'sessions.list', { projectId: project.id, forDraft: true }), 'not_found');
+  assert.equal(code(host, 'tasks.submit', { ...scope, requestId: 'folder-stale', text: 'not executed' }), 'not_found');
+  assert.equal(result(host, 'sessions.list', { projectId: project.id }).sessions[0].id, scope.sessionId);
+  await host.close();
+  const ordinary = await startDesktopHost();
+  t.after(() => ordinary.close());
+  assert.equal((await call(ordinary, 'projects.adopt', { path: siblings })).error.code, 'unsupported_method');
+  assert.equal(result(ordinary, 'projects.list').workspaceFolders, undefined);
+});

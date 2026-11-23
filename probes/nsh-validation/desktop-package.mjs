@@ -32,7 +32,7 @@ export async function verifyInternalLinks(root) {
   await walk(root);
 }
 
-export async function packageRuntime({ app, node, dir, check, run, record, inputs }) {
+export async function packageRuntime({ app, node, dir, check, workspaceFolders = false, run, record, inputs }) {
   assert.equal(process.version, 'v24.15.0');
   const resources = join(app, 'Contents/Resources');
   const contents = join(app, 'Contents');
@@ -78,7 +78,7 @@ export async function packageRuntime({ app, node, dir, check, run, record, input
   }
   // The same entry is used by both modes; its immutable build setting selects
   // a throwaway relocation-test profile or the fixed isolated per-user profile.
-  await writeFile(join(runtime, 'package-mode.json'), JSON.stringify({ check }));
+  await writeFile(join(runtime, 'package-mode.json'), JSON.stringify({ check, ...(workspaceFolders && { workspaceFolders: true }) }));
   run('/usr/bin/codesign', ['--force', '--sign', '-', localNode]);
   return { node: await record(localNode), nodeInput: await record(node), nodeLicense: await record(license), libraries,
     icon: await record(icon), offlineDependencies: true };

@@ -85,15 +85,18 @@ class NSHStyleAuditTests(unittest.TestCase):
         self.assertNotIn('testID="send"', view)
         contract = (NSH / 'desktop-contract.ts').read_text()
         methods = re.findall(r"^  '([^']+)': \{ params:", contract, re.M)
-        # The frozen review described the default six methods. Persistent
-        # builds subsequently gained history and desktop management.
+        # Keep the historical six methods distinct from persistent additions
+        # and the interaction-only system chooser. Adoption is not public.
         persistent = {'sessions.history', 'sessions.manage', 'models.manage', 'images.stage'}
-        self.assertEqual(len(methods), 10)
-        self.assertEqual(set(methods) & persistent, persistent)
-        for method in set(methods) - persistent:
+        chooser = {'projects.choose'}
+        self.assertEqual(len(methods), 11)
+        self.assertEqual(set(methods) & (persistent | chooser), persistent | chooser)
+        self.assertNotIn('projects.adopt', methods)
+        for method in set(methods) - persistent - chooser:
             self.assertIn(method, self.review)
         pipe = (NSH / 'DesktopPipe.swift').read_text()
-        self.assertIn('#if PI_PERSISTENT\n        return base + ["sessions.history", "sessions.manage", "models.manage", "images.stage"]\n#else\n        return base', pipe)
+        self.assertIn('let persistent = base + ["sessions.history", "sessions.manage", "models.manage", "images.stage"]', pipe)
+        self.assertIn('#if N01_APPKIT_CHAT\n        return persistent + ["projects.adopt"]\n#else\n        return persistent', pipe)
 
     def test_root_documents_keep_audit_and_pending_product_gates(self):
         for name in ('PLAN.md', 'operatelog.md'):

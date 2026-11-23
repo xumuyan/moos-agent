@@ -36,13 +36,21 @@ export async function prepareStartupClips(ui, root) {
   return imports.length;
 }
 
-export const interactiveDesktopEntry = `import { mount, View } from 'nsh';
+export const interactiveDesktopEntry = `import { host, mount, View } from 'nsh';
 import { DesktopView } from './DesktopView';
+import type { Response } from './desktop-contract';
 import { DesktopStartupSplash } from './DesktopStartupSplash';
 import { startupClips } from './startup-clips';
 
 mount(() => <View style={{ flex: 1 }}>
-  <DesktopView persistentHistory />
+  <DesktopView persistentHistory chooseWorkspaceFolder={async () => {
+    // The human-operated sheet has no RPC deadline. The Host admission after
+    // confirmation still uses the regular bounded native pipe.
+    const reply = await host.call<Response<'projects.choose'>>('projects.choose', {}, { timeout: 0 });
+    if (reply?.version !== 1 || typeof reply.id !== 'string' || typeof reply.ok !== 'boolean') throw Error('invalid_response');
+    if (!reply.ok) throw Error(reply.error.code);
+    return reply.result.project;
+  }} />
   <DesktopStartupSplash clips={startupClips} />
 </View>);
 `;

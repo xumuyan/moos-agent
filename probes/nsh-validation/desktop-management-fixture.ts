@@ -3,7 +3,7 @@ import type { Calls, SavedService, Session } from './desktop-contract';
 const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
   preview: { workspaceLabel: 'test-workspace', workspacePath: '/private/tmp/test-workspace', createdAt: '2026-11-21T02:00:00.000Z' } };
-export function managementFixture(switching = false, maintenance = false) {
+export function managementFixture(switching = false, maintenance = false, directories = false) {
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
@@ -19,11 +19,15 @@ export function managementFixture(switching = false, maintenance = false) {
   let permissionChecks = 0;
   let goalSubmission = false;
   return { handlers: {
-    'projects.list': () => ok({ projects: [{ id: 'demo', name: '候选验收' }, { id: 'other', name: '隔离验收' }], models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
+    'projects.list': () => ok({ projects: [
+      { id: 'demo', name: '候选验收', ...(directories && { path: '/private/tmp/现有工作区' }) },
+      { id: 'other', name: '隔离验收', ...(directories && { path: '/private/tmp/不可用目录' }) },
+    ], ...(directories && { workspaceFolders: true }), models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
     'sessions.list': async (p: Calls['sessions.list']['params']) => {
-      if (p.projectId === 'demo') return ok({ sessions, imported: [imported] });
+      if (directories && p.forDraft && p.projectId === 'other') throw Error('not_found');
+      if (p.projectId === 'demo') return ok({ sessions: sessions.filter(s => s.projectId === p.projectId), imported: [imported] });
       if (switching) await new Promise(resolve => setTimeout(resolve, 350));
-      return ok({ sessions: switching ? [other] : [] });
+      return ok({ sessions: switching ? [other] : sessions.filter(s => s.projectId === p.projectId) });
     },
     'sessions.history': async (p: Calls['sessions.history']['params']) => {
       if (switching && p.sessionId === 'slow') await new Promise(resolve => setTimeout(resolve, 900));

@@ -9,7 +9,12 @@ final class DesktopPipe {
     static let methods: [String] = {
         let base = ["projects.list", "sessions.list", "sessions.create", "tasks.submit", "tasks.cancel", "tasks.events"]
 #if PI_PERSISTENT
-        return base + ["sessions.history", "sessions.manage", "models.manage", "images.stage"]
+        let persistent = base + ["sessions.history", "sessions.manage", "models.manage", "images.stage"]
+#if N01_APPKIT_CHAT
+        return persistent + ["projects.adopt"]
+#else
+        return persistent
+#endif
 #else
         return base
 #endif

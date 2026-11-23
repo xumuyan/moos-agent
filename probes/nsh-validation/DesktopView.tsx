@@ -2,7 +2,7 @@ import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect,
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedSession, LocalAsset, ModelSettingsRequest, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedSession, LocalAsset, ModelSettingsRequest, Project, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
@@ -72,7 +72,7 @@ function goalSnapshot(value: unknown, scope: Scope, taskId?: string): TeamGoal |
   return goal;
 }
 
-export function DesktopView(props: { ready?: (actions: DesktopActions) => void; call?: DesktopCall; persistentHistory?: boolean; onGeometry?: (name: string, bounds: Bounds) => void; onMessageScroll?: (event: ScrollEvent) => void; onDockBadge?: (count: number) => void } = {}) {
+export function DesktopView(props: { ready?: (actions: DesktopActions) => void; call?: DesktopCall; persistentHistory?: boolean; chooseWorkspaceFolder?: () => Promise<Project | null>; onGeometry?: (name: string, bounds: Bounds) => void; onMessageScroll?: (event: ScrollEvent) => void; onDockBadge?: (count: number) => void } = {}) {
   const macWindow = platform.os === 'macos' && desktopAvailable ? currentWindow() : null;
   // Preserve the native window frame and controls, but extend artwork under them.
   macWindow?.set({ titleBar: { style: 'hidden', height: 32 } });
@@ -88,6 +88,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const backgroundRows = signal<BackgroundTask[]>([]), backgroundStatus = signal<'loading' | 'ready' | 'error'>('loading');
   const managed = signal(false), sessionDetails = signal<Session[]>([]);
   const sessionError = signal(''), sessionPending = signal(false);
+  const workspacePaths = signal(new Map<string, string>());
+  const workspaceFolders = signal(false), workspaceChoice = signal(false), workspaceBusy = signal(false), workspaceError = signal('');
+  const canChooseWorkspace = () => managed() && workspaceFolders() && !!props.chooseWorkspaceFolder;
+  const validWorkspacePath = (path: unknown): path is string => typeof path === 'string' && path.startsWith('/') && path.length <= 4096 && !path.includes('\0');
   const rename = signal<string | null>(null), renameTitle = signal('');
   const archiveProject = signal(''), archivedSessions = signal<Session[]>([]), archivedImported = signal<ImportedSession[]>([]);
   const archiveLoading = signal(false), archiveError = signal('');
@@ -194,7 +198,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (pendingDraft()?.sessionId === scope.sessionId) pendingDraft.set(null);
     }
     if (method === 'projects.list' && !disposed) {
-      const data = result as { models?: unknown; teamGoals?: unknown; desktopManagement?: unknown; workspaceMigration?: unknown; backgroundTasks?: unknown } | null;
+      const data = result as Calls['projects.list']['result'] | null;
+      workspaceFolders.set(data?.workspaceFolders === true);
+      if (data?.workspaceFolders === true && Array.isArray(data.projects)) {
+        workspacePaths.set(new Map(data.projects.flatMap(p => p && typeof p.id === 'string' && validWorkspacePath(p.path) ? [[p.id, p.path] as const] : [])));
+      }
       catalog.set(data?.models === undefined ? undefined : modelCatalog(data.models));
       migrated.set(data?.workspaceMigration === true);
       backgroundAvailable.set(data?.backgroundTasks === true);
@@ -715,7 +723,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     refresh();
   }
   async function send() {
-    if (settingsOpen() || selectedImported() || archiveProject() || disposed || disabled()) return;
+    if (settingsOpen() || selectedImported() || archiveProject() || workspaceChoice() || disposed || disabled()) return;
     if (goalSelected() && !canSelectGoal()) return;
     const images = files().map(asset => asset.file), scope = controller.current!.scope, version = editorVersion;
     const opening = pendingDraft()?.sessionId === scope.sessionId;
@@ -802,9 +810,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     return isCurrent;
   }
 
-  const project = async (id: string) => {
+  const project = async (id: string, newDraft = false) => {
+    if (workspaceChoice() && !newDraft) return;
     cancelSessionSwitch();
-    if (id === controller.projectId && managed()) return;
+    if (!newDraft && id === controller.projectId && managed()) return;
     if (!managed()) {
       closeArchive(); resetEditor();
       await controller.selectProject(id);
@@ -813,9 +822,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const isCurrent = startSessionSwitch();
     const previous = { projectId: controller.projectId, sessionId: controller.sessionId, sessions: controller.sessions };
     try {
-      const list = await transport('sessions.list', { projectId: id });
+      const list = await transport('sessions.list', { projectId: id, ...(newDraft && { forDraft: true as const }) });
       if (!isCurrent()) return;
-      const first = list.sessions[0];
+      const first = newDraft ? undefined : list.sessions[0];
       const scope = first && { projectId: id, sessionId: first.id };
       const page = scope && (historyCache.get(scopeKey(scope)) ?? await readHistory(scope, null));
       if (!isCurrent()) return;
@@ -832,18 +841,21 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       } finally {
         preparedProject = undefined;
       }
+      if (!isCurrent()) return;
       batch(() => {
         closeArchive(); resetEditor();
         visibleImported.set(list.imported ?? []);
         sessionDetails.set(list.sessions);
         previews.remember(id, list.sessions);
         if (page && goalAvailable()) rememberGoal(page, page.teamGoal);
+        if (newDraft) setDraftScope();
         refresh();
       });
+      return true;
     } catch {
       if (!isCurrent()) return;
       cancelSessionSwitch();
-      sessionError.set('无法读取目标工作区，请重试。');
+      if (!newDraft) sessionError.set('无法读取目标工作区，请重试。');
     }
   };
   async function openBackgroundTask(task: BackgroundTask) {
@@ -899,10 +911,22 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       sessionError.set('无法读取目标会话，请重试。');
     });
   };
+  const canStartDraft = () => !snapshot().loading && !uploading() && !sessionPending() &&
+    (!pendingDraft() || !busy()) && (canChooseWorkspace() || !!snapshot().projectId);
   const create = async () => {
-    if (disposed || controller.loading || !controller.projectId) return;
-    closeArchive(); resetEditor();
-    if (!managed()) { await controller.createSession(); return; }
+    if (disposed || !canStartDraft() || workspaceChoice()) return;
+    if (canChooseWorkspace()) {
+      cancelSessionSwitch();
+      workspaceError.set(''); workspaceChoice.set(true);
+      return;
+    }
+    if (!managed()) { closeArchive(); resetEditor(); await controller.createSession(); return; }
+    openDraft();
+  };
+  function openDraft() {
+    batch(() => { closeArchive(); resetEditor(); setDraftScope(); refresh(); });
+  }
+  function setDraftScope() {
     const scope = { projectId: controller.projectId, sessionId: `draft-${Date.now().toString(36)}-${draftNonce}-${++draftNumber}` };
     const conversation: Conversation = {
       scope, rows: [], task: null, busy: false, stopping: false, error: '', sequence: 0, cursor: null, drained: true, polls: 0,
@@ -910,8 +934,30 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     controller.conversations.set(scope.sessionId, conversation);
     controller.sessionId = scope.sessionId;
     pendingDraft.set(scope);
-    refresh();
-  };
+  }
+  function closeWorkspaceChoice() { if (!workspaceBusy()) workspaceChoice.set(false); }
+  async function selectWorkspace(choose: () => Project | null | Promise<Project | null>) {
+    if (disposed || !workspaceChoice() || workspaceBusy()) return;
+    workspaceBusy.set(true); workspaceError.set('');
+    try {
+      const picked = await choose();
+      if (picked === null || disposed) return;
+      if (typeof picked.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(picked.id) ||
+          typeof picked.name !== 'string' || !picked.name.trim() || picked.name.length > 100 ||
+          !validWorkspacePath(picked.path)) throw Error('invalid_response');
+      if (!controller.projects.some(p => p.id === picked.id)) {
+        if (controller.projects.length >= 8) throw Error('limit');
+        controller.projects = [...controller.projects, { id: picked.id, name: picked.name }];
+      }
+      workspacePaths.set(new Map(workspacePaths()).set(picked.id, picked.path));
+      const opened = await project(picked.id, true);
+      if (disposed) return;
+      if (!opened) { refresh(); throw Error('not_found'); }
+      workspaceChoice.set(false);
+    } catch (error) {
+      if (!disposed) workspaceError.set(error instanceof Error && error.message === 'limit' ? '已达到 8 个工作区的上限，请选择已有目录。' : '无法使用该目录，请检查目录是否存在后重试。');
+    } finally { if (!disposed) workspaceBusy.set(false); }
+  }
   const chooseModel = (choice: ModelChoice) => {
     if (!pickerDisabled()) choices.set(new Map(choices()).set(pickerScope(), choice));
   };
@@ -921,7 +967,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (validShortcuts(saved)) shortcuts.set(saved);
   }).catch(() => {});
   effect(() => {
-    if (!backgroundAvailable() || settingsOpen() || backgroundOpen() || imagePreview() || rename() || archiveProject()) return;
+    if (!(backgroundAvailable() || canChooseWorkspace()) || settingsOpen() || backgroundOpen() || imagePreview() || rename() || archiveProject() || workspaceChoice()) return;
     const keys = shortcuts();
     return keymap.bind({
       [keys.newSession]: () => void create(),
@@ -935,7 +981,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       [keys.log]: () => void exportLog(),
     }, { when: 'always' });
   });
-  props.ready?.({ controller, type: text => draft.set(text), send, stop, project, session, create, history: selectedHistory,
+  props.ready?.({ controller, type: text => draft.set(text), send, stop, project: async id => { await project(id); }, session, create, history: selectedHistory,
     attachImages, chooseModel, toggleGoal, resumeGoal, goal: teamGoal });
   if (saveCompletions) {
     void Storage.getItem(completionStorageKey).then(saved => {
@@ -1107,7 +1153,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         <View testID="sidebar-brand" onLayout={measured('sidebar-brand')} style={{ ...sidebarStyle().brand, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Image src={brandIcon} style={{ width: 28, height: 28 }} /><Text style={{ fontSize: 20, color: t.brand, fontFamily: t.fontFamily, fontWeight: '600', textShadow: '0 1px 3px #02071980' }}>沐码</Text></View>
         <View testID="new-session-frame" onLayout={measured('new-session-frame')} style={{ height: tree.newSessionHeight, marginTop: tree.newSessionMarginTop, flexShrink: 0 }}>
           <NineSlice name="new-session" source={[1400,308]} cuts={[0,210,0,210]} edges={[0,layout().compact ? 32 : 40,0,layout().compact ? 32 : 40]} fill style={{ top: 0, left: 0, right: 0, bottom: 0 }} />
-          <Button testID="create-session" style={{ height: tree.newSessionHeight, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }} disabled={snapshot().loading || !snapshot().projectId} disabledStyle={{ opacity: .4 }} onPress={() => void create()}>
+          <Button testID="create-session" style={{ height: tree.newSessionHeight, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }} disabled={!canStartDraft()} disabledStyle={{ opacity: .4 }} onPress={() => void create()}>
             <DesktopIcon name="newChat" size={14} color={newSessionInk} testID="icon-new-chat" />
             <Text style={{ fontFamily: t.fontFamily, fontSize: layout().compact ? 14 : 16, fontWeight: '600', color: newSessionInk }}>新会话</Text>
           </Button>
@@ -1445,6 +1491,28 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         style={{ ...controlSurface, position: 'absolute', top: 0, left: navigationLeft(), width: 32, height: navigationHeight(), zIndex: 9, alignItems: 'center', justifyContent: 'center' }}>
         <DesktopIcon name="panel" color={navigation() ? t.sidebarInk : artAvailable ? t.brand : ink()} testID="icon-navigation" />
       </Button>
+      {workspaceChoice() && <Dialog testID="new-session-directory" accessibilityLabel="选择新会话的目录" animation="none"
+        onOpenChange={e => { if (!e.open) closeWorkspaceChoice(); }}
+        style={{ ...popup(), position: 'absolute', left: Math.max(8, (windowSize().width - 460) / 2),
+          top: Math.max(8, (windowSize().height - 380) / 2), width: Math.min(460, windowSize().width - 16),
+          height: Math.min(380, windowSize().height - 16), padding: 14, gap: 8 }}>
+        <Text style={{ ...menuLabel(), fontSize: 17, fontWeight: '600' }}>选择新会话的目录</Text>
+        <Text style={{ ...menuLabel(), color: muted() }}>选择已有工作区，或添加一个文件夹。</Text>
+        <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 4 }}>
+          {projects().map(item => workspacePaths().has(item.id) && <Button testID={`new-session-project-${item.id}`}
+            disabled={workspaceBusy()} style={{ ...menuItem, ...controlSurface, minHeight: 46 }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}
+            onPress={() => void selectWorkspace(() => ({ ...item, path: workspacePaths().get(item.id) }))}>
+            <Text class="line-clamp-1" style={menuLabel()}>{item.name}</Text>
+            <Text class="line-clamp-1" style={{ ...menuLabel(), color: muted(), fontSize: 11 }}>{workspacePaths().get(item.id)}</Text>
+          </Button>)}
+        </Scroll>
+        {!!workspaceError() && <Text style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{workspaceError()}</Text>}
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <Button testID="new-session-directory-cancel" disabled={workspaceBusy()} style={menuItem} onPress={closeWorkspaceChoice}><Text style={menuLabel()}>取消</Text></Button>
+          <Button testID="new-session-directory-browse" disabled={workspaceBusy()} style={{ ...menuItem, ...controlSurface }} hoverStyle={controlHover}
+            onPress={() => void selectWorkspace(props.chooseWorkspaceFolder!)}><Text style={menuLabel()}>选择其他文件夹…</Text></Button>
+        </View>
+      </Dialog>}
       {backgroundOpen() && <Dialog testID="background-tasks" accessibilityLabel="后台任务" animation="none"
         onOpenChange={event => { if (!event.open) backgroundOpen.set(false); }}
         style={{ ...popup(), position: 'absolute', width: Math.min(520, windowSize().width - 16), height: Math.min(410, windowSize().height - 32),

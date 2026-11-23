@@ -149,7 +149,7 @@ async function run() {
       service: { id: null, name: 'Synthetic Relay', baseUrl: 'https://example.invalid/v1', api: 'openai-responses', service: 'openai', apiKey: 'test-fixture-only' },
       model: { id: null, label: 'Synthetic Sol', model: 'fixture-sol', maxTokens: 8192, contextWindow: 128000,
         efforts: ['off', 'high'], defaultEffort: 'high', imageInput: false } });
-    check(added.services[0]?.name === 'Synthetic Relay' && added.models.options.some(m => m.label === 'Synthetic Sol' &&
+    check('services' in added && 'models' in added && added.services[0]?.name === 'Synthetic Relay' && added.models.options.some(m => m.label === 'Synthetic Sol' &&
       m.reasoning?.defaultId === 'high') && !JSON.stringify(added).includes('test-fixture-only'), 'native model configuration');
     const renamed = await desktopCall('sessions.manage', { ...scope, action: 'rename', title: 'AppKit verified session' });
     check(renamed.sessions[0]?.title === 'AppKit verified session', 'native session rename command');

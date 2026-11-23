@@ -22,7 +22,7 @@ public func scriptedCheck() -> Bool {
     Bundle.main.object(forInfoDictionaryKey: "N01ScriptedCheck") as? Bool == true
 }
 SWIFT
-/usr/bin/xcrun swiftc -swift-version 5 -Osize -D PI_PERSISTENT -parse-as-library -emit-library \
+/usr/bin/xcrun swiftc -swift-version 5 -Osize -D PI_PERSISTENT -D N01_APPKIT_CHAT -parse-as-library -emit-library \
     -module-name N01AppKitPipe -framework AppKit -Xlinker -install_name -Xlinker @rpath/libN01AppKitPipe.dylib \
     "$probe/DesktopPipe.swift" "$probe/appkit-hostcheck/AppKitPipe.swift" "$out/ChatPackage.swift" \
     -o "$out/libN01AppKitPipe.dylib"
