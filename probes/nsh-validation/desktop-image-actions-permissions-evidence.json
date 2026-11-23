@@ -153,5 +153,57 @@
         "missing E124 report.json"
       ]
     }
+  },
+  "localUpdate": {
+    "state": "success",
+    "sourceCommit": "53cd59be789f812be3e378c90e9b1d7e035bd505",
+    "macOS": "27.0.1",
+    "arch": "arm64",
+    "signatureVerified": true,
+    "singleLaunch": true,
+    "originalRowsVerified": {
+      "projects": 6,
+      "conversations": 10,
+      "messages": 1709,
+      "tasks": 6,
+      "events": 2605,
+      "usage_records": 0,
+      "settings": 20
+    },
+    "modelCatalog": {
+      "services": 2,
+      "models": 8,
+      "selectable": 8
+    },
+    "historyRead": {
+      "conversations": 10,
+      "withMessages": 10,
+      "importedSessions": 26,
+      "readableImportedImages": 177
+    },
+    "credentialsByteIdentical": true,
+    "packagedRightClickCopyVerified": true,
+    "packagedClipboardVerified": true,
+    "oldElectronSealUnchanged": true,
+    "packagedPermissionReadVerified": true,
+    "desktopToolsSha256": "66a4205ff69a58b50da72808e5287736c7fdcdd949b4c3182f836cb575c86a78",
+    "startupClipsAndArtworkPreserved": true,
+    "hostSha256": "6626ecdf60f778bfdcf1b40d350ca4f24c02ee1515c78ce12225fb331a97596a",
+    "bundleSha256": "ecf7f15ef26a1fa1e907d3f40acefdb881c72be97621c9683febe64905296d4d",
+    "archiveSha256": "be1e75ef08215d3cce395cb2453909d07c5e9426fcf7da067648536c692f21f7",
+    "protectedProfileFilesByteIdentical": true,
+    "independentProcess": true,
+    "offlineBackupVerified": true,
+    "providerRequestsSent": false,
+    "updateBackupCleaned": true,
+    "oldProgramBackupCleaned": true,
+    "oneshotUpdaterUnloaded": true,
+    "appRunningDuringCleanup": true,
+    "dataRecheckedDuringCleanup": true,
+    "version": "1.0.0",
+    "installedPath": "~/Applications/沐码 NSH/沐码.app",
+    "oldElectronVersion": "0.1.52",
+    "localTimestamp": "2026-11-23 08:05:43 +08:00",
+    "installedGuiPermissionsQueried": false
   }
 }

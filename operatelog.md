@@ -3672,3 +3672,12 @@
 - 验证结果：macOS 27.0.1 arm64。`verify-desktop-theme.mjs --management` 同一皮肤原生 17/17，覆盖本机、迁移及独立旧档右键复制与权限独立刷新。签名交互候选解包验签，通过隔离私有管道调用真实权限 helper，并核对布尔响应。核心 `node --test --test-concurrency=1` 420 通过、1 跳过，`npm run test:electron -- --test-concurrency=1` 142 通过、1 跳过，M01 Rust 离线 11/11。见 `desktop-image-actions-permissions-evidence.json`，证据对应提交前工作区。
 - 遗留问题：本轮开发宿主验证复制菜单和反馈，未另做系统剪贴板图像读回；包内权限探针为终端隔离验证，已安装 GUI 的真实授权状态待更新后确认。本机应用未更新。文档检查 265/267，既有 AppKit `open.err` 摘要不符与 E124 报告缺失仍阻塞 GitHub 推送。
 - 对应 Git 提交：唯一说明 `feat(N01-D3): copy chat images and show desktop permission status`，查询 `git log --oneline --grep="copy chat images and show desktop permission status"`。
+
+## 2026-11-23 08:05:43 +08:00｜N01-D3 安装右键复制与桌面授权状态新版
+
+- 修改或新增内容：按用户授权在原路径安装 `53cd59b` 对应 NSH 应用和本机 ZIP。聊天缩略图加入右键复制，设置分别显示屏幕录制与辅助功能授权。
+- 遇到的难题：两版应用显示版本号相同，使用应用标识、签名、包摘要及实际安装的 UI 和 Host 文件辨认版本。预检确认 NSH 没有在途任务。
+- 处理方式：一次性独立更新进程正常退出 NSH，在同卷暂存并逐文件核对完整停机备份，原路径仅替换 NSH 程序包。旧 Electron 0.1.52 保留。启动后逐项核对，再清理此次停机备份和上一份 NSH 程序包。
+- 验证结果：macOS 27.0.1 arm64。严格验签，单次启动，核对新版 UI、Host 和权限 helper 字节。6 个项目、10 个会话、1,709 条消息、6 条任务、2,605 条事件、20 条设置逐行保留。26 个旧档会话及 177 张旧档图片可读取，8 个模型在 2 个服务中可读，凭据及保护文件字节一致。皮肤和三段开屏一致。见 `desktop-image-actions-permissions-evidence.json` 的 `localUpdate`。
+- 遗留问题：本轮未向模型发送请求，未查询正式 GUI 的实际授权值。新增安装回执检查通过，文档测试 266/268，两项历史 AppKit `open.err` 摘要不符及 E124 报告缺失仍阻塞 GitHub 推送。
+- 对应 Git 提交：唯一说明 `docs(N01-D3): record local image actions and permissions update`，查询 `git log --oneline --grep="record local image actions and permissions update"`。

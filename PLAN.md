@@ -6,7 +6,7 @@
 
 - 本机、迁移和只读旧档的图片在聊天缩略图右键菜单中提供「复制图片」。复用大图预览的原始字节复制，选择时绑定打开菜单的图片。
 - 「设置 → 命令执行」分别显示屏幕录制和辅助功能授权，可手动刷新。通过随包的只读 macOS helper 获取状态，探针不可用或出错时给出相应显示。
-- 旧 Electron 的图片菜单还支持下载和另存为，两项入口列为后续对齐内容。当前候选、原生测试和权限 Host 验证见 `probes/nsh-validation/desktop-image-actions-permissions-evidence.json`。本机安装和 N01-D3 整项验收待完成。
+- 旧 Electron 的图片菜单还支持下载和另存为，两项入口列为后续对齐内容。当前候选、原生测试和权限 Host 验证见 `probes/nsh-validation/desktop-image-actions-permissions-evidence.json`。已更新至原 NSH 安装路径并启动一次。已核对原有会话、附件、模型和三段开屏，本次生成的备份已清理。旧 Electron 仍保留。N01-D3 整项待验收。
 
 ### N01-D3 会话切换、任务超时与旧版对话排版
 
