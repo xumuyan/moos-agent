@@ -1,0 +1,303 @@
+{
+  "base": "f1d0529c5b4b3bf1bc79f86f6e35bd1957d5dfdb",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopView.tsx": "e12f302a081037da74386744302beffdab4eef8a5121ba0396a97046a5e8f4fc",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "6c295c89222dd8d8260c6c736a5c213a3e3af46365cca9dca08001849bd4df59",
+    "probes/nsh-validation/verify-desktop-pi.mjs": "803ee62a440b9811f6f0d9d2c8dbb8dc0ac0464f8d9b7b9fda0797866423739a",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "abdc619bd9c01a5c494971bf54cb155023973cee25cdc9ffac2f3711f69edde8",
+    "probes/nsh-validation/desktop-sidebar-activity-check.tsx": "c0cbb6f6718fc58bb400c6254d1b5bc3e5e1e391a08b7111b655f8a660f3439c",
+    "probes/nsh-validation/check-sidebar-activity-pixels.py": "c56a34b5a7aa1d52ac0e580df116123c2a02c008032ad086553acf7dcef5465d",
+    "tests/nsh_composer_provenance.py": "d8c73ff01e93fdece6502186f31e6d99f630f9c1a5eabd14c41349549436fb8c",
+    "tests/test_nsh_desktop_appkit_chat.py": "875e35a32fd2e477524d30955f8933d5160909ba04c5d6bf25658bfcdb55dcec",
+    "tests/test_nsh_desktop_appkit_package.py": "f13c1b3e77b7311cf09e172ad459a970ecdcbc16f40c1a305cf0e653afdf0de9",
+    "PLAN.md": "7b8b3eb1295a469ef88cc4684cef6d29f8a248668c8e631ccaa2b990d4158cb7"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopView.tsx": {
+      "sha256": "f88285b2dde413721634df3fcbbc8b3a22f7b29ac8a4d980bf456f4e9a27ee27",
+      "bytes": 121179
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "sha256": "e01c88814a57bc9f997d1eb986f780ce767d1d84d82c565462f315be01df2099",
+      "bytes": 17326
+    },
+    "probes/nsh-validation/verify-desktop-pi.mjs": {
+      "sha256": "eb4af339b6c1df123cd98d53d7f6de85f78ed967ae5d7630572ad771f63b8815",
+      "bytes": 17055
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "sha256": "0f866c1b5ebddfd6678b4181667f08eb0e1bfe3c33f767fd47be23febd8ac573",
+      "bytes": 19582
+    },
+    "probes/nsh-validation/desktop-sidebar-activity-check.tsx": {
+      "sha256": "c5a0ea687748067b61aff5cbe6c4b7fdfafb3d678d229e7fbc8d0be2fae36149",
+      "bytes": 2775
+    },
+    "probes/nsh-validation/check-sidebar-activity-pixels.py": {
+      "sha256": "4e18caa774d0478de1a00bac81b73e24a89dc880e32e5fd80aa808c7544cd1de",
+      "bytes": 2403
+    },
+    "probes/nsh-validation/desktop-view-refresh.ts": {
+      "sha256": "6251dea6bb244b6f8980ca870001afcad80b1f136354ae6388c36245c3eea39f",
+      "bytes": 1195
+    },
+    "probes/nsh-validation/desktop-view-refresh.test.mjs": {
+      "sha256": "575fd57b856af9ace4c99a14a61dbf57c087abf9d959577f13b64f1f8a18e63d",
+      "bytes": 2384
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 7571,
+      "sha256": "2624a9d5b26a63d512710b157d853b476c5f832912d054a77ca157022092cde4"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 38696,
+      "sha256": "134148073d97274f67642519981af3e9eea60d5ffa589446b4acf52cce65fbf9"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 6894,
+      "sha256": "2f584b7b09a9b627ab0483c5069880332080771d70ed09e1a78b7c9d835fd3ca"
+    },
+    "PLAN.md": {
+      "bytes": 359716,
+      "sha256": "ea588e0d23ffef2294f750f83a342a1713218beb95ba82c47d79419f9431e70f"
+    }
+  },
+  "environment": {
+    "platform": "macOS 27.0.1",
+    "arch": "arm64",
+    "nsh": "0.5.0 (f4d68f7)"
+  },
+  "benchmark": {
+    "workload": "Three concurrent fixture tasks and the same Maid Atelier skin in 1240\u00d7820 native windows. Each run measures 12 seconds with no new public events and 12 seconds with text arriving in all three sessions. The long fixture starts with twelve persisted-format messages per session.",
+    "method": "Difference of cumulative process CPU time from ps between the two phase boundaries divided by elapsed monotonic time. One core = 100%. Only the UI process is measured.",
+    "short": {
+      "path": "artifacts/nsh-validation/desktop-view-refresh/short/benchmark.json",
+      "runs": [
+        {
+          "mode": "before",
+          "phases": {
+            "waiting": {
+              "seconds": 12.038,
+              "cpuPercentOfCore": 0.91
+            },
+            "streaming": {
+              "seconds": 11.999,
+              "cpuPercentOfCore": 2.58
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 44,
+              "polls": 95
+            },
+            {
+              "sequence": 44,
+              "polls": 95
+            },
+            {
+              "sequence": 44,
+              "polls": 95
+            }
+          ]
+        },
+        {
+          "mode": "after",
+          "phases": {
+            "waiting": {
+              "seconds": 12.005,
+              "cpuPercentOfCore": 0.33
+            },
+            "streaming": {
+              "seconds": 12.044,
+              "cpuPercentOfCore": 2.41
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 45,
+              "polls": 98
+            },
+            {
+              "sequence": 45,
+              "polls": 98
+            },
+            {
+              "sequence": 45,
+              "polls": 98
+            }
+          ]
+        },
+        {
+          "mode": "after",
+          "phases": {
+            "waiting": {
+              "seconds": 12.007,
+              "cpuPercentOfCore": 0.42
+            },
+            "streaming": {
+              "seconds": 12.045,
+              "cpuPercentOfCore": 2.24
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 43,
+              "polls": 93
+            },
+            {
+              "sequence": 43,
+              "polls": 93
+            },
+            {
+              "sequence": 43,
+              "polls": 93
+            }
+          ]
+        },
+        {
+          "mode": "before",
+          "phases": {
+            "waiting": {
+              "seconds": 12.039,
+              "cpuPercentOfCore": 0.91
+            },
+            "streaming": {
+              "seconds": 12.007,
+              "cpuPercentOfCore": 2.75
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 46,
+              "polls": 98
+            },
+            {
+              "sequence": 46,
+              "polls": 98
+            },
+            {
+              "sequence": 46,
+              "polls": 98
+            }
+          ]
+        }
+      ]
+    },
+    "long": {
+      "path": "artifacts/nsh-validation/desktop-view-refresh/long/benchmark.json",
+      "runs": [
+        {
+          "mode": "before",
+          "phases": {
+            "waiting": {
+              "seconds": 11.998,
+              "cpuPercentOfCore": 1.0
+            },
+            "streaming": {
+              "seconds": 12.002,
+              "cpuPercentOfCore": 3.33
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 47,
+              "polls": 102
+            },
+            {
+              "sequence": 47,
+              "polls": 102
+            },
+            {
+              "sequence": 47,
+              "polls": 102
+            }
+          ]
+        },
+        {
+          "mode": "after",
+          "phases": {
+            "waiting": {
+              "seconds": 12.006,
+              "cpuPercentOfCore": 0.42
+            },
+            "streaming": {
+              "seconds": 12.012,
+              "cpuPercentOfCore": 3.0
+            }
+          },
+          "sessions": [
+            {
+              "sequence": 47,
+              "polls": 101
+            },
+            {
+              "sequence": 47,
+              "polls": 101
+            },
+            {
+              "sequence": 47,
+              "polls": 101
+            }
+          ]
+        }
+      ]
+    },
+    "productionData": false
+  },
+  "native": {
+    "fallback": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-VFYMYc",
+      "passed": 2
+    },
+    "withArt": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-QY4iRZ",
+      "passed": 2
+    },
+    "turnQueue": {
+      "path": "artifacts/nsh-validation/desktop-theme/run-5DeBWq",
+      "passed": 4
+    }
+  },
+  "packagedCheck": {
+    "path": "artifacts/nsh-validation/appkit-chat-check.bgmE5y/result.json",
+    "first": 6,
+    "reopened": 19,
+    "dualProtocolLoopback": true
+  },
+  "installed": false,
+  "package": {
+    "path": "artifacts/nsh-validation/appkit-chat-interactive.NCx71f/result.json",
+    "zip": "artifacts/nsh-validation/appkit-chat-interactive.NCx71f/MuMa-AppKit-Chat.zip",
+    "receiptSha256": "a660993201e28a4e5ae99df7a9f24779e6db15ae5bdd01760ae71b18a5d4ff3f",
+    "signed": "ad-hoc deep strict",
+    "bytes": 81226671
+  },
+  "tests": {
+    "refreshAndSidebar": {
+      "passed": 8,
+      "failed": 0
+    },
+    "core": {
+      "passed": 425,
+      "skipped": 1,
+      "failed": 0
+    },
+    "electron": {
+      "passed": 142,
+      "skipped": 1,
+      "failed": 0
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    },
+    "docs": {
+      "passed": 270,
+      "failed": 2,
+      "knownBlockers": [
+        "Historical AppKit open.err digest differs from the original receipt",
+        "E124 report.json is missing"
+      ]
+    }
+  }
+}

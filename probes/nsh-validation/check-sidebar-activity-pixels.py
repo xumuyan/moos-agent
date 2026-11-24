@@ -18,7 +18,7 @@ def verify(directory):
     report = {}
     for scheme in ('light', 'dark'):
         frames = {}
-        for suffix in ('idle', 'working', 'working-next', 'unselected', 'narrow-working', 'narrow'):
+        for suffix in ('idle', 'working', 'working-next', 'unselected', 'unselected-next', 'narrow-working', 'narrow'):
             with Image.open(directory / f'tree-{scheme}-{suffix}.png') as image:
                 expected = (680, 720) if suffix.startswith('narrow') else (1240, 820)
                 if image.size != expected:
@@ -35,7 +35,10 @@ def verify(directory):
             assert frames[suffix].getpixel(center) == blue_core, (scheme, suffix)
         for suffix in ('idle', 'narrow'):
             assert frames[suffix].getpixel(center) != blue_core, (scheme, suffix)
-        report[scheme] = dict(crop=box, changedPixels=count, fixedCore=fixed_core,
+        static_background = ImageChops.difference(
+            frames['unselected'].crop(box), frames['unselected-next'].crop(box)).getbbox() is None
+        assert static_background, (scheme, 'background marker changed')
+        report[scheme] = dict(crop=box, staticBackground=static_background, changedPixels=count, fixedCore=fixed_core,
                               visibleCore=visible, reducedMotion=scheme == 'dark')
         if not (fixed_core and visible and (count > 0) == (scheme == 'light')):
             raise AssertionError(report[scheme])

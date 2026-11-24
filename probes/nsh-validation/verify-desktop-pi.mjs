@@ -38,7 +38,7 @@ const executablePath = () => join(app, 'Contents/MacOS/DesktopPI');
 const cases = ['isolated startup', 'native window layout', 'public text once', 'create selects clean session', 'real write/read', 'separate project', 'foreign task denied',
   'session round trip', 'real multi-page drain', 'working task stays scoped', 'working session restored', 'stop active command',
   'send again after stop', 'no polling after drain', 'active EOF drained', 'disconnect not success', 'JS waiters disposed'];
-const view = ['DesktopView.tsx', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
+const view = ['DesktopView.tsx', 'desktop-view-refresh.ts', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
   'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
   'DesktopIcon.tsx', 'desktop-icon-paths.ts', 'desktop-control-style.ts', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts',
   'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-ui-controller.ts',

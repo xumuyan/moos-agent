@@ -3717,3 +3717,13 @@
 - 验证结果：239 个目标已全部移除，清理前后 Git 工作区状态一致，安装版对应的候选归档仍在。`du -skx .` 从 35,532,004 降至 28,255,032 KiB，`df -k .` 在测量窗口内从 26,414,172 增至 33,608,408 KiB。未触及已安装应用、会话和配置。清理回执专项 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_storage_cleanup.py -v` 2/2。`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 在添加清理回执前 269/271，添加后 270/272，两轮均只出现下列两项历史证据失败。
 - 遗留问题：下次构建会重新生成相应编译缓存。AppKit 历史 `open.err` 摘要不符及 E124 历史 `report.json` 缺失仍需取得可核验证据后复验。本次仅清理本机缓存及补充记录，未重跑应用功能测试。文档门禁失败，未推送 GitHub。
 - 对应 Git 提交：唯一说明 `docs(maintenance): record November 24 project cache cleanup`，查询 `git log --oneline --grep='record November 24 project cache cleanup'`。
+
+## 2026-11-24 11:32:10 +08:00｜N01-D3 多会话刷新与界面 CPU
+
+- 遇到的难题：对正式运行的 NSH 1.0.0 做了只读采样。三任务期间最高开销发生在 AppKit 窗口图层提交。对照当前随包源发现每会话每 250 毫秒查询进度，空页也触发全视图更新，侧栏各运行行独立循环播放 24 帧/秒动画。
+- 修改或新增内容：在展示层按选中会话的文字序号和各会话的实际任务状态判断是否刷新。后台文字继续接收，切回会话立即展示。状态、停止、事件排空和错误仍通知界面，先按既有顺序确认命令详情与统计。当前会话动画降为 12 帧/秒，后台保留固定标记。七份既有未跟踪输入逐字节一致。
+- 处理方式：使用 NSH 0.5.0、macOS 27.0.1 arm64 和匹配原主题素材的隔离签名 App，以三个合成运行任务各测 12 秒等待与 12 秒流式输出。以主进程累计 CPU 时间差除经过时间，单核为 100%。短记录按旧、新、新、旧顺序，等待均值 0.91% → 0.38%，流式均值 2.67% → 2.33%。含 12 条旧消息的长记录旧、新各一轮，等待 1.00% → 0.42%，流式 3.33% → 3.00%，流式增量均为每会话 46 段。首次夹具构建从错误模块导入退出 API，改用 `nsh/desktop` 后成功。证据、脚本和阶段回执见 `probes/nsh-validation/desktop-view-refresh-evidence.json` 与 `artifacts/nsh-validation/desktop-view-refresh/`。
+- 验证结果：专项 `node --test probes/nsh-validation/desktop-view-refresh.test.mjs probes/nsh-validation/desktop-sidebar-tree.test.mjs` 8/8。`verify-desktop-theme.mjs --sidebar-activity` 有主题、无主题各 2/2，像素验证后台标记静止、普通前台标记有动效、减少动态时静止。`--turn-queue` 4/4。脚本包 `verify-desktop-appkit-chat.mjs --check` 首启 6 项、重开 19 项、包内 PI 双协议回环及进程收尾通过。`--interactive` 带原主题、三段开屏构建及解包深度严格验签通过。所有记录对应提交前工作区。
+- 初次同时执行全量核心和离线 Rust 构建出现 PI 超时等失败，固定 Node 22.22.0 串行复测核心 425 通过、1 跳过、0 失败。Rust `cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。Electron 普通回归使用旧构建时 141 通过、1 失败、1 跳过，另一已有隔离包的团队 Host 专项复测 1/1，并以该包的 DSH CLI 串行复跑 Electron 全量 142 通过、1 跳过、0 失败。
+- 遗留问题：当前真实会话的 43% 界面 CPU 未在合成负载复现。实装后的同负载测量待验收。文档 `npm run test:docs` 270 通过、2 失败，仍为历史 AppKit `open.err` 摘要不符和 E124 原始回执缺失，阻塞 GitHub 推送。
+- 对应 Git 提交：本地提交说明 `fix(N01-D3): reduce desktop refresh during concurrent chats`，可用 `git log --oneline --grep="reduce desktop refresh during concurrent chats"` 查询。

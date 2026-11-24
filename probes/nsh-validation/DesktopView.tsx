@@ -14,6 +14,7 @@ import { DesktopTurnQueue } from './DesktopTurnQueue';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-ui-controller';
 import { desktopCall } from './desktop-ui-transport';
+import { desktopViewRefresh } from './desktop-view-refresh';
 import { desktopTheme as t, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity } from './desktop-theme';
 import { Art, NineSlice, Wallpaper, TopTrim, BottomTrim, SidebarCorners, artAvailable } from './desktop-theme-layers';
 import { liveSidebar } from './desktop-live-sidebar';
@@ -30,23 +31,32 @@ const workspaceActions = [
   { id: 'search', icon: 'search', label: '搜索' }, { id: 'workspace-options', icon: 'workspaceOptions', label: '工作区选项' },
   { id: 'add-project', icon: 'addProject', label: '添加项目' },
 ] as const;
-function SessionActivity(props: { id: string; onLayout?: (e: { bounds: Bounds }) => void }) {
-  // Maid Atelier 0.3.2 uses a fixed sapphire center and a one-second gold chase.
-  const motion = createMotion({ enter: { keyframes: { opacity: [0, 1] }, duration: 1000, easing: 'linear', iterations: 'infinite', frameRate: 24 } });
+const activityRays = [
+  { left: 5, top: 0, opacity: [1, .18, .42, .72, 1] },
+  { left: 10, top: 5, opacity: [.72, 1, .18, .42, .72] },
+  { left: 5, top: 10, opacity: [.42, .72, 1, .18, .42] },
+  { left: 0, top: 5, opacity: [.18, .42, .72, 1, .18] },
+];
+
+function activityRayStyle(ray: typeof activityRays[number]) {
+  return { position: 'absolute', left: ray.left, top: ray.top, width: 2, height: 2, borderRadius: 1, backgroundColor: '#e2bd6e' } as const;
+}
+
+function AnimatedActivityRays() {
+  const motion = createMotion({ enter: { keyframes: { opacity: [0, 1] }, duration: 1000, easing: 'linear', iterations: 'infinite', frameRate: 12 } });
   cleanup(() => motion.stop());
+  return <>{activityRays.map(ray => <View style={{ ...activityRayStyle(ray),
+    opacity: motion.opacity.interpolate({ inputRange: [0, .25, .5, .75, 1], outputRange: ray.opacity }) }} />)}</>;
+}
+
+function SessionActivity(props: { id: string; animated: boolean; onLayout?: (e: { bounds: Bounds }) => void }) {
   return <View testID={`session-activity-${props.id}`} onLayout={props.onLayout} style={{ position: 'absolute',
     pointerEvents: 'none', left: tree.branchX - 2, top: tree.sessionHeight / 2 - 6, width: 12, height: 12 }}>
     <View style={{ position: 'absolute', left: 3, top: 3, width: 6, height: 6, borderRadius: 3,
       backgroundColor: '#1a356f', borderWidth: 1, borderColor: '#6887c2', boxShadow: '0 0 3px #e7c7809e' }}>
       <View style={{ position: 'absolute', left: 1, top: 0, width: 2, height: 2, borderRadius: 1, backgroundColor: '#e7efff' }} />
     </View>
-    {[
-      { left: 5, top: 0, opacity: [1, .18, .42, .72, 1] },
-      { left: 10, top: 5, opacity: [.72, 1, .18, .42, .72] },
-      { left: 5, top: 10, opacity: [.42, .72, 1, .18, .42] },
-      { left: 0, top: 5, opacity: [.18, .42, .72, 1, .18] },
-    ].map(ray => <View style={{ position: 'absolute', left: ray.left, top: ray.top, width: 2, height: 2, borderRadius: 1,
-      backgroundColor: '#e2bd6e', opacity: motion.opacity.interpolate({ inputRange: [0, .25, .5, .75, 1], outputRange: ray.opacity }) }} />)}
+    {props.animated ? <AnimatedActivityRays /> : activityRays.map(ray => <View style={{ ...activityRayStyle(ray), opacity: .6 }} />)}
   </View>;
 }
 
@@ -288,7 +298,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     void refreshBackground();
     return () => { closed = true; clearTimeout(poll); };
   });
-  const refresh = () => {
+  const viewChanged = desktopViewRefresh();
+  const refresh = (onlyIfChanged = false) => {
     if (disposed || preparedProject) return;
     statistics.confirm(controller.conversations.values());
     for (const [conversation, page] of pendingCommands) {
@@ -303,6 +314,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         if (preview.commandPreview || preview.name) commandRows.set(row, preview);
       });
     }
+    if (!viewChanged(controller) && onlyIfChanged) return;
     batch(() => {
       if (managed()) {
         for (const conversation of controller.conversations.values()) {
@@ -320,7 +332,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     }
   };
   // Persistent team attempts can run for two hours; the UI stays attached through terminal drain.
-  const controller = new DesktopController(call, refresh, 250, props.persistentHistory ? 36000 : undefined);
+  const controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
   function snapshot() { revision(); return controller; }
   const sessions = computed(() => snapshot().sessions);
   // Keep the native row/tooltip anchors stable across the per-task polling ticks.
@@ -1265,7 +1277,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                         <DesktopIcon name={icon} size={13} color={action === 'pin' && pinned() ? t.goldSoft : t.sidebarInk} />
                       </Button>)}
                   </View>}
-                  {working() ? <SessionActivity id={item.id} onLayout={measured(`session-activity-${item.id}`)} /> :
+                  {working() ? <SessionActivity id={item.id} animated={selected()} onLayout={measured(`session-activity-${item.id}`)} /> :
                     unreadResult() && <View testID={`session-result-${item.id}-${unreadResult()}`} style={{
                       position: 'absolute', pointerEvents: 'none', left: tree.branchX, top: mid - 4, width: 8, height: 8,
                       borderRadius: 4, borderWidth: 1, borderColor: '#102147',

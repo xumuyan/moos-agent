@@ -34,6 +34,8 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(app.shows(activity)).toBe(true); // selection is independent of task ownership
     expect(app.shows('id:session-activity-other-a')).toBe(false);
     await app.screenshot(`tree-${scheme}-unselected.png`);
+    await new Promise(resolve => setTimeout(resolve, 240));
+    await app.screenshot(`tree-${scheme}-unselected-next.png`);
     await app.press('id:session-独立会话'); await app.waitFor('text:读取 · 失败');
     await app.setViewport(680,720);
     await app.waitFor('id:toggle-navigation');
