@@ -26,3 +26,25 @@ class StorageCleanupAuditTests(unittest.TestCase):
             self.assertFalse(report['checks'][key])
         self.assertIn('APFS', report['measurement'])
         self.assertIn('重建', report['recovery'])
+
+    def test_compiler_cache_receipt_matches_measured_cleanup(self):
+        report = json.loads((ROOT / 'docs/evidence/desktop/storage-cleanup-20261124.json').read_text())
+        scopes = report['scopes']
+        self.assertEqual([scope['path'] for scope in scopes], [
+            'probes/m01/desktop/src-tauri/target/release',
+            'artifacts/nsh-validation/pi-ui',
+            'artifacts/nsh-validation/desktop-native',
+            'artifacts/nsh-validation/bridge-runtime',
+        ])
+        self.assertEqual(sum(scope['deletedDirectories'] for scope in scopes), report['deletedDirectories'])
+        project = report['projectAllocatedKiB']
+        self.assertEqual(sum(scope['allocatedKiB'] for scope in scopes), project['decrease'])
+        self.assertEqual(project['before'] - project['after'], project['decrease'])
+        volume = report['volumeFreeKiB']
+        self.assertEqual(volume['after'] - volume['before'], volume['increase'])
+        checks = report['checks']
+        self.assertTrue(checks['targetsAbsentAfterCleanup'])
+        self.assertTrue(checks['gitWorktreeStatusUnchangedDuringCleanup'])
+        self.assertTrue(checks['installedVersionCandidateArchiveRetained'])
+        self.assertFalse(checks['installedAppTouched'])
+        self.assertFalse(checks['userDataTouched'])

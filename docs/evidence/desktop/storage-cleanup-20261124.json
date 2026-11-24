@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-build-cache-cleanup",
+  "recordedAt": "2026-11-24T09:29:09+08:00",
+  "baseCommit": "566a8d3cb7433c165dbbc68de1de5a612a32a685",
+  "deletedDirectories": 239,
+  "scopes": [
+    {
+      "path": "probes/m01/desktop/src-tauri/target/release",
+      "deletedDirectories": 4,
+      "allocatedKiB": 2589192
+    },
+    {
+      "path": "artifacts/nsh-validation/pi-ui",
+      "deletedDirectories": 120,
+      "allocatedKiB": 2432596
+    },
+    {
+      "path": "artifacts/nsh-validation/desktop-native",
+      "deletedDirectories": 80,
+      "allocatedKiB": 1624192
+    },
+    {
+      "path": "artifacts/nsh-validation/bridge-runtime",
+      "deletedDirectories": 35,
+      "allocatedKiB": 630992
+    }
+  ],
+  "projectAllocatedKiB": {
+    "before": 35532004,
+    "after": 28255032,
+    "decrease": 7276972
+  },
+  "volumeFreeKiB": {
+    "before": 26414172,
+    "after": 33608408,
+    "increase": 7194236
+  },
+  "checks": {
+    "targetsCanonicalAndGitIgnored": true,
+    "targetsUntrackedAndNotOpen": true,
+    "targetsAbsentAfterCleanup": true,
+    "gitWorktreeStatusUnchangedDuringCleanup": true,
+    "installedVersionCandidateArchiveRetained": true,
+    "installedAppTouched": false,
+    "userDataTouched": false
+  }
+}

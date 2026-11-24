@@ -3708,3 +3708,12 @@
 - 验证结果：macOS 27.0.1 arm64、独立进程结果为成功。验证旧 Electron 原路径已移除、废纸篓签名封印一致、应用数据目录仍存在。新 NSH 解包严格验签，核对新会话选择器的 UI、Swift 管道和 Host 内容，文件链接处理器在包内。原有 6 个项目、10 个会话、1,727 条消息、15 条任务、7,733 条事件、47 条设置逐行保留。26 个旧档会话中的 177 张旧档图片可读取，2 个服务的 8 个模型及档位可读取，模型凭据及保护文件字节一致。回执见 `desktop-workspace-choice-evidence.json` 的 `localUpdate`。
 - 遗留问题：本次不发送上游请求，实际系统目录面板、Finder 选中项及正式 GUI 授权状态未操作。文档测试 269/271，新安装回执检查通过，两项历史 AppKit `open.err` 摘要不符及 E124 报告缺失仍阻塞推送。
 - 对应 Git 提交：唯一说明 `docs(N01-D3): record workspace install and legacy app removal`，查询 `git log --oneline --grep="record workspace install and legacy app removal"`。
+
+## 2026-11-24 09:29:09 +08:00｜清理项目编译缓存
+
+- 修改或新增内容：按用户授权直接删除了 239 个可重建的 Rust 和 Xcode 编译缓存目录。清理明细见 `docs/evidence/desktop/storage-cleanup-20261124.json`，产品计划各阶段状态沿用原记录。
+- 遇到的难题：`artifacts/` 同时存有编译产物、验收证据和安装资料，需逐项界定清理范围。APFS 的目录占用和卷可用空间采用独立测量。
+- 处理方式：只清理 `target/release` 内四个指定编译缓存目录，以及旧 NSH 验证快照中的指定 Xcode 派生缓存。删除前检查真实路径、Git 跟踪与忽略规则、活动构建进程和打开文件。每组最新三个快照和 24 小时内有写入的快照均保留完整，报告、候选包、安装备份和两份 Electron 构建保留。
+- 验证结果：239 个目标已全部移除，清理前后 Git 工作区状态一致，安装版对应的候选归档仍在。`du -skx .` 从 35,532,004 降至 28,255,032 KiB，`df -k .` 在测量窗口内从 26,414,172 增至 33,608,408 KiB。未触及已安装应用、会话和配置。清理回执专项 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_storage_cleanup.py -v` 2/2。`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 在添加清理回执前 269/271，添加后 270/272，两轮均只出现下列两项历史证据失败。
+- 遗留问题：下次构建会重新生成相应编译缓存。AppKit 历史 `open.err` 摘要不符及 E124 历史 `report.json` 缺失仍需取得可核验证据后复验。本次仅清理本机缓存及补充记录，未重跑应用功能测试。文档门禁失败，未推送 GitHub。
+- 对应 Git 提交：唯一说明 `docs(maintenance): record November 24 project cache cleanup`，查询 `git log --oneline --grep='record November 24 project cache cleanup'`。
