@@ -3736,3 +3736,13 @@
 - 验证结果：证据对应 `296587e` 之后、提交前工作区，见 `probes/nsh-validation/desktop-workspace-registry-evidence.json`。Node 24 `node --test --test-name-pattern='native folder admission|formal workspace order' probes/nsh-validation/desktop-{management,workspace-migration}.test.mjs` 复测 2/2：合成迁移 9 项并重开；隔离 Host 登记 34 项、重开分 32+2 读回，第 34 项首发落到正确目录。`verify-desktop-theme.mjs --management` 原生 19/19：9 个已有目录时仍能进入草稿并向新增的第 10 个发送；系统 chooser 返回为夹具。`verify-desktop-appkit-chat.mjs --check artifacts/nsh-validation/appkit-chat.JIAdtD` 签名脚本包首启 6/6、重开 19/19，Host 正常退出。Node 22 串行全量 `node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs` 426 通过/1 跳过；`npm run test:electron` 133 通过/10 跳过；`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。
 - 遗留问题：`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 270/272，通过门禁仍需恢复历史 AppKit `open.err` 与 E124 `report.json`，未推送。未安装、未重启正式应用，未操作真实系统面板或迁移用户数据。安装版仍为 c018864。
 - 对应 Git 提交：`fix(N01-D3): remove the desktop workspace count limit`；查询 `git log -1 --oneline --grep='remove the desktop workspace count limit'`。
+
+### 2026-11-25 10:43:47 +08:00 · N01-D3 工作区修复本机更新交接
+
+- 修改或新增内容：按用户安装授权重建 `ec2b6e0` 正式交互候选；仅针对 `~/Applications/沐码 NSH/沐码.app`。保留相同应用标识、已有主题、三段开屏及同级 profile、storage。记录的是等待检查点，不是完成回执。
+- 遇到的难题：运行本次对话的 shell 的父进程就是正式 Host；任务表还有一个运行任务，直接退出会中断本次更新。
+- 处理方式：同卷暂存并核对完整归档、代码及素材；launchctl bootstrap 独立单次更新器，核对父进程 PID 1。最长等待空闲两小时，检查原实例未变后正常退出；停机备份及数据验证在换包之前，失败不强杀、不重试。更新器在重开后检查原数据并记录结果。只在成功并复核后清理此次旧包和备份。
+- 验证结果：`verify-desktop-appkit-chat.mjs --interactive artifacts/nsh-validation/appkit-chat.JIAdtD --trim-maps --strip-node --prune-runtime` 带本机主题和三段开屏成功；旧、新包 `codesign --verify --deep --strict` 均通过，素材文件逐一一致；包内 Host/Store/工作台匹配本次源码。`launchctl print` 确认 runs=1；刚交接时回执文件尚未生成，随后实读 `waiting / activeTasks=1`，标准输出及错误日志为零字节。
+- 遗留问题：换包、启动、正式历史及模型对账以独立进程最终 `result.json` 为准，不能从候选或中间状态推定成功。私有回执位置见 `desktop-workspace-install-handoff.json`；续作先读回执，不重复运行。历史两项文档门禁仍待恢复，不推送。
+- 对应 Git 提交：`docs(N01-D3): record independent workspace update handoff`，查询 `git log -1 --grep='record independent workspace update handoff'`。
+- 交接文档复验：初轮生成证据的内联脚本遇到编码错误，随后两轮发现 PLAN 及测试文件的冻结摘要需要关联后继记录，未更改旧摘要。最终 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 271/273，新增候选/交接检查通过，仅余上述两项历史失败；本次不改功能源码，未重跑核心、Electron、Rust 或物理 GUI。

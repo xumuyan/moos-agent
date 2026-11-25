@@ -4,6 +4,8 @@
 
 ### N01-D3 移除桌面工作区数量上限（源码，未安装）
 
+- 安装交接：2026-11-25 10:43 北京时间，`ec2b6e0` 签名交互包已交独立更新进程，等待 1 个活动任务结束，不强停。检查点见 `probes/nsh-validation/desktop-workspace-install-handoff.json`；以独立进程最终回执为准。
+
 - NSH 的目录登记、重开、迁移读取和选择列表不按工作区总数拒绝。目录列表分页传输，不改变任务并发、每项目会话、附件或手机配对的限制；无数据库格式变更。隔离验证及安装边界见 `probes/nsh-validation/desktop-workspace-registry-evidence.json`。正式系统面板及安装后验收仍待进行。
 
 ### N01-D3 多会话运行时的界面 CPU

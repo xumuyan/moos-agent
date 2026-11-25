@@ -129,6 +129,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_workspace_choice_evidence(), path, current)
             current = successor_input(self, desktop_view_refresh_evidence(), path, current)
             current = successor_input(self, desktop_workspace_registry_evidence(), path, current)
+            current = successor_input(self, json.loads((PROBE / 'desktop-workspace-install-handoff.json').read_text()), path, current)
             self.assertEqual(current, sha(ROOT / path), path)
         self.assertEqual(evidence['native']['passed'], 18)
         self.assertTrue(evidence['native']['bridgeStubbed'])
@@ -152,6 +153,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             expected = successor_input(self, data.get('localUpdate', {}), path, record['sha256'])
             expected = successor_input(self, desktop_view_refresh_evidence(), path, expected)
             expected = successor_input(self, desktop_workspace_registry_evidence(), path, expected)
+            expected = successor_input(self, json.loads((PROBE / 'desktop-workspace-install-handoff.json').read_text()), path, expected)
             self.assertEqual(expected, sha(ROOT / path), path)
         self.assertEqual(data['native'], {'pass': 19, 'fail': 0, 'chooserStubbed': True})
         pipe = data['privatePipe']

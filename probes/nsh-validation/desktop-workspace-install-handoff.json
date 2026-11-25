@@ -1,0 +1,31 @@
+{
+  "source": "ec2b6e0398a1dcf0c330c9de84cec981b6e775bc",
+  "checkedAt": "2026-11-25 10:43:47 +08:00",
+  "stage": ".muma-nsh-ec2b6e0.vcuFyP",
+  "installedAtCheckpoint": false,
+  "result": {
+    "state": "waiting",
+    "activeTasks": 1
+  },
+  "independentParentPid": 1,
+  "archive": "artifacts/nsh-validation/appkit-chat-interactive.via8Ic/MuMa-AppKit-Chat.zip",
+  "archiveSha256": "2c5dbfcad69c09d521fe1a4b5ca5eb8c39f139c9146a857b9db72226e706aabd",
+  "packageReport": "artifacts/nsh-validation/appkit-chat-interactive.via8Ic/result.json",
+  "installationReceipt": "~/Applications/.muma-nsh-ec2b6e0.vcuFyP/result.json",
+  "maxWaitSeconds": 7200,
+  "assetsByteIdentical": true,
+  "previousInputs": {
+    "PLAN.md": "bf3d941e7c8f9c09778bd1909cad40f3f23783a541b4153a5d7435601d022fd6",
+    "tests/test_nsh_desktop_appkit_chat.py": "b02e6a3165fa7b18e62854b1922a7d624e46a8bad811e573d5acc8e766b4a0c5"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 360403,
+      "sha256": "ccaecd61888fc1b4ace3545b55397458bec5bf6c09485b52691eebbe6b15e4d2"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 39627,
+      "sha256": "98a22bf1b8bfd1aa0ad8026e26c5189120e0be4eb82e3720055e9545f72183bb"
+    }
+  }
+}
