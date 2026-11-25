@@ -63,7 +63,7 @@ export async function migrateDesktopWorkspaces({ source, profile }) {
   const copied = importDesktopChat({ source, profile, materialize: snapshot => {
     const { workspaceData, history, backup, sourceSessions } = snapshot;
     const { workspaceIds, archivedSessionIds = [], pinnedSessionIds = [] } = workspaceData.global;
-    if (!Array.isArray(workspaceIds) || !workspaceIds.length || workspaceIds.length > 8 ||
+    if (!Array.isArray(workspaceIds) || !workspaceIds.length ||
         !Array.isArray(archivedSessionIds) || !Array.isArray(pinnedSessionIds)) throw Error('Invalid workspace registry');
     const workspaces = workspaceData.tables.workspaces;
     if (workspaceIds.length !== Object.keys(workspaces).length || new Set(workspaceIds).size !== workspaceIds.length) throw Error('Incomplete workspace order');

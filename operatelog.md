@@ -3727,3 +3727,12 @@
 - 初次同时执行全量核心和离线 Rust 构建出现 PI 超时等失败，固定 Node 22.22.0 串行复测核心 425 通过、1 跳过、0 失败。Rust `cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。Electron 普通回归使用旧构建时 141 通过、1 失败、1 跳过，另一已有隔离包的团队 Host 专项复测 1/1，并以该包的 DSH CLI 串行复跑 Electron 全量 142 通过、1 跳过、0 失败。
 - 遗留问题：当前真实会话的 43% 界面 CPU 未在合成负载复现。实装后的同负载测量待验收。文档 `npm run test:docs` 270 通过、2 失败，仍为历史 AppKit `open.err` 摘要不符和 E124 原始回执缺失，阻塞 GitHub 推送。
 - 对应 Git 提交：本地提交说明 `fix(N01-D3): reduce desktop refresh during concurrent chats`，可用 `git log --oneline --grep="reduce desktop refresh during concurrent chats"` 查询。
+
+### 2026-11-25 10:17 +08:00 · N01-D3 取消 NSH 工作区数量上限
+
+- 修改或新增内容：去掉目录登记、启动恢复、迁移和选择界面的 8 项判断。桌面 Host 按页返回目录，工作台校验并合并后才打开首个工作区；第九个及以后的会话同样可显示预览。不改数据库格式、并发、会话或附件额度。
+- 遇到的难题：首次隔离 Host 专项 1/2，跨过 8 项后在第 33 项遇到共用 Store 的 32 项限制。另有未跟踪的探针控制器仍按旧协议启动，不能接管或修改。
+- 处理方式：只给分页的 NSH Store 启用独立目录预算策略；旧客户端保留原有 32 项和元数据字节限制。工作台自己读项目页，复用控制器选择会话。目录真实路径、profile 隔离、去重和关停逻辑不放宽。七份未跟踪文件 `shasum -a 256 -c /private/tmp/moos-cpu-owner-inputs.sha256` 均 OK。
+- 验证结果：证据对应 `296587e` 之后、提交前工作区，见 `probes/nsh-validation/desktop-workspace-registry-evidence.json`。Node 24 `node --test --test-name-pattern='native folder admission|formal workspace order' probes/nsh-validation/desktop-{management,workspace-migration}.test.mjs` 复测 2/2：合成迁移 9 项并重开；隔离 Host 登记 34 项、重开分 32+2 读回，第 34 项首发落到正确目录。`verify-desktop-theme.mjs --management` 原生 19/19：9 个已有目录时仍能进入草稿并向新增的第 10 个发送；系统 chooser 返回为夹具。`verify-desktop-appkit-chat.mjs --check artifacts/nsh-validation/appkit-chat.JIAdtD` 签名脚本包首启 6/6、重开 19/19，Host 正常退出。Node 22 串行全量 `node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs` 426 通过/1 跳过；`npm run test:electron` 133 通过/10 跳过；`cargo +1.100.0 test --release --offline --manifest-path probes/m01/desktop/src-tauri/Cargo.toml` 11/11。
+- 遗留问题：`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 270/272，通过门禁仍需恢复历史 AppKit `open.err` 与 E124 `report.json`，未推送。未安装、未重启正式应用，未操作真实系统面板或迁移用户数据。安装版仍为 c018864。
+- 对应 Git 提交：`fix(N01-D3): remove the desktop workspace count limit`；查询 `git log -1 --oneline --grep='remove the desktop workspace count limit'`。

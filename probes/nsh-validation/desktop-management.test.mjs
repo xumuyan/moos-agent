@@ -556,13 +556,26 @@ test('native folder admission is opt-in, canonical, persistent and scoped to the
   await host.close();
   host = await launch();
   assert.ok(result(host, 'sessions.history', { ...scope, before: null }).messages.length);
-  for (let index = 0; index < 6; index++) {
+  for (let index = 0; index < 31; index++) {
     const folder = join(siblings, 'extra-' + index);
     await mkdir(folder);
     const response = await adopt(folder);
-    if (index < 5) assert.equal(response.ok, true);
-    else assert.equal(response.error.code, 'limit');
+    assert.equal(response.ok, true, JSON.stringify(response.error));
   }
+  await host.close();
+  host = await launch();
+  const firstPage = result(host, 'projects.list');
+  const lastPage = result(host, 'projects.list', { offset: firstPage.nextOffset });
+  assert.equal(firstPage.projects.length, 32);
+  assert.equal(firstPage.nextOffset, 32);
+  assert.deepEqual(lastPage.projects.map(p => p.name), ['extra-29', 'extra-30']);
+  assert.equal(lastPage.nextOffset, undefined);
+  assert.deepEqual(result(host, 'sessions.list', { projectId: lastPage.projects[1].id, forDraft: true }).sessions, []);
+  const lastScope = { projectId: lastPage.projects[1].id, sessionId: 'draft-folder-picked-last' };
+  const lastTask = result(host, 'tasks.submit', { ...lastScope, requestId: 'last-folder', draft: true, text: 'last directory' });
+  assert.equal((await drain(host, lastScope, lastTask.task.id)).task.status, 'succeeded');
+  assert.equal(await readFile(join(siblings, 'extra-30', 'fixture.txt'), 'utf8'), 'last directory');
+  for (const offset of [null, -1, 35, 1.5, '32']) assert.equal(code(host, 'projects.list', { offset }), 'invalid_request');
   assert.deepEqual((await adopt(alias)).result.project, project);
   await rm(selected, { recursive: true });
   await symlink(siblings, selected);

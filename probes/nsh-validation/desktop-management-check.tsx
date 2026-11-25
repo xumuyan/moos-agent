@@ -449,6 +449,7 @@ test('New Session asks for a directory and preserves the conversation on cancel 
   await app.type('id:prompt', '保留未发送内容');
   await app.keyboard.press('cmd+n');
   await app.waitFor('id:new-session-directory');
+  expect(app.shows('id:new-session-project-extra-6')).toBe(true);
   await app.screenshot('new-session-directory.png');
   await app.press('id:new-session-directory-cancel');
   await app.waitUntil(() => !app.shows('id:new-session-directory'));

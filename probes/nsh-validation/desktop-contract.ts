@@ -79,7 +79,7 @@ export type ImportedRequest = { projectId: string } & (
   { action: 'importedPage'; sessionId: string; before: number | null } |
   { action: 'importedAsset'; sessionId: string; assetId: number; offset: number; reveal: boolean });
 export type Calls = {
-  'projects.list': { params: Record<string, never>; result: { projects: Project[]; workspaceFolders?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true } };
+  'projects.list': { params: { offset?: number }; result: { projects: Project[]; nextOffset?: number; workspaceFolders?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true } };
   'projects.choose': { params: Record<string, never>; result: { project: Project | null } };
   'sessions.list': { params: { projectId: string; forDraft?: true }; result: { sessions: Session[]; imported?: ImportedSession[] } };
   'sessions.create': { params: { projectId: string; title: string }; result: { session: Session } };

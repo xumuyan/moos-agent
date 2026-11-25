@@ -16,7 +16,6 @@ export function sessionPreviews() {
       if (!Array.isArray(items) || items.length > 16) return;
       let rows = projects.get(projectId);
       if (!rows) {
-        if (projects.size >= 8) return;
         projects.set(projectId, rows = new Map());
       }
       for (const row of items) {

@@ -29,6 +29,16 @@ test('canonical projects validate directories and deduplicate symlinks including
   await assert.rejects(store.addProject(join(root, 'missing')), /directory/i);
 });
 
+test('unpaged registries retain their project envelope limit', async t => {
+  const { root, store } = await fixture(t);
+  for (let i = 0; i < 33; i++) {
+    const dir = join(root, `workspace-${i}`);
+    await mkdir(dir);
+    if (i < 32) await store.addProject(dir);
+    else await assert.rejects(store.addProject(dir), /Project limit reached/);
+  }
+});
+
 test('legacy task schema migrates heartbeat, timeout, stage, error code and settings', async t => {
   const root = await mkdtemp(join(tmpdir(), 'moos-store-migration-'));
   const dbPath = join(root, 'legacy.sqlite');

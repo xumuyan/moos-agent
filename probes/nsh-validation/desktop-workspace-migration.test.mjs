@@ -21,6 +21,11 @@ test('formal workspace order, live and archived conversations, text, attachments
       A: { path: a, title: '甲项目', sessionIds: ['second', 'draft', 'named-empty'], createdAt: 1 },
       B: { path: b, title: '乙项目', sessionIds: ['native'], createdAt: 2 },
     } } };
+  const extra = Array.from({ length: 7 }, (_, i) => ({ id: 'extra-' + i, name: '目录 ' + i }));
+  for (const { id, name } of extra) {
+    registry.global.workspaceIds.push(id);
+    registry.tables.workspaces[id] = { path: join(root, id), title: name, sessionIds: [], createdAt: 3 };
+  }
   await writeFile(join(source,'dsh/storages/workspace.json'), JSON.stringify(registry));
   const file = Buffer.from('example fixture');
   const digest = createHash('sha256').update(file).digest('hex');
@@ -48,7 +53,7 @@ test('formal workspace order, live and archived conversations, text, attachments
   await writeFile(join(source,'pi/sessions/linked',piFile), pi);
   const dbBefore = await readFile(piPath);
   const result = await migrateDesktopWorkspaces({ source, profile });
-  assert.deepEqual([result.projects,result.active,result.archived,result.piFiles,result.unattachedEmptySeeds,result.emptyDrafts], [2,3,1,1,1,2]);
+  assert.deepEqual([result.projects,result.active,result.archived,result.piFiles,result.unattachedEmptySeeds,result.emptyDrafts], [9,3,1,1,1,2]);
   assert.deepEqual(await readFile(piPath), dbBefore);
   assert.equal(await readFile(join(profile,'data/native',piFile),'utf8'), pi);
   await assert.rejects(migrateDesktopWorkspaces({ source, profile }), /empty isolated destination/);
@@ -73,7 +78,7 @@ test('formal workspace order, live and archived conversations, text, attachments
       const call = (method, params = {}) => host.call({ version: 1, id: 'test', method, params });
       const ok = (method, params) => { const response = call(method, params); assert.ok(response.ok, response.error?.code); return response.result; };
       const catalog = ok('projects.list');
-      assert.deepEqual(catalog.projects, [{ id: 'B', name: '乙项目' }, { id: 'A', name: '甲项目' }]);
+      assert.deepEqual(catalog.projects, [{ id: 'B', name: '乙项目' }, { id: 'A', name: '甲项目' }, ...extra]);
       assert.equal(catalog.workspaceMigration, true);
       assert.equal(catalog.models.defaultId, 'configure-model');
       assert.equal(ok('sessions.list', { projectId: 'B' }).imported, undefined);

@@ -16,7 +16,9 @@ const row = value => value ? { ...value } : undefined;
 export class Store {
   #db;
   #closed = false;
-  constructor({ dbPath }) {
+  #pagedProjects;
+  constructor({ dbPath, pagedProjects = false }) {
+    this.#pagedProjects = pagedProjects;
     this.#db = new DatabaseSync(dbPath);
     this.#db.exec(`
       PRAGMA foreign_keys = ON;
@@ -92,7 +94,8 @@ export class Store {
   getTask(id) { return this.#required('tasks', id, 'Task'); }
   listProjects() { return this.#all('SELECT * FROM projects ORDER BY rowid'); }
   #checkMetadataBudget(collection, candidate, replaceId) {
-    const metadata = { projects: this.listProjects(), conversations: this.#all('SELECT * FROM conversations ORDER BY rowid') };
+    // Paged desktop registries are never sent with the full conversation metadata.
+    const metadata = { projects: this.#pagedProjects ? [] : this.listProjects(), conversations: this.#all('SELECT * FROM conversations ORDER BY rowid') };
     if (replaceId) metadata[collection] = metadata[collection].filter(item => item.id !== replaceId);
     metadata[collection].push(candidate);
     if (Buffer.byteLength(JSON.stringify(metadata)) > 192 * 1024) throw new Error('Metadata budget limit reached');
@@ -107,8 +110,10 @@ export class Store {
     if (existing) return existing;
     const name = basename(canonical) || canonical;
     if (Buffer.byteLength(canonical) > 4096 || Buffer.byteLength(name) > 255) throw new Error('Invalid project directory metadata');
-    if (this.#one('SELECT count(*) AS count FROM projects').count >= 32) throw new Error('Project limit reached');
-    this.#checkMetadataBudget('projects', { id: randomUUID(), name, path: canonical, createdAt: now() });
+    if (!this.#pagedProjects) {
+      if (this.#one('SELECT count(*) AS count FROM projects').count >= 32) throw new Error('Project limit reached');
+      this.#checkMetadataBudget('projects', { id: randomUUID(), name, path: canonical, createdAt: now() });
+    }
     this.#db.prepare('INSERT OR IGNORE INTO projects VALUES (?, ?, ?, ?)')
       .run(randomUUID(), name, canonical, now());
     return this.#one('SELECT * FROM projects WHERE path = ?', canonical);

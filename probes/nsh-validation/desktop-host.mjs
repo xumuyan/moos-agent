@@ -82,7 +82,7 @@ function revealChatTarget(target) {
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
 export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, workspaceFolders = false, revealLink = revealChatTarget } = {}) {
-  if (!Array.isArray(projectNames) || projectNames.length < 1 || projectNames.length > 8) throw new Error('Invalid trusted registry');
+  if (!Array.isArray(projectNames) || projectNames.length < 1) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
   const canAdopt = workspaceFolders === true && !!lease && !liveModels;
@@ -107,7 +107,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         catch (error) { if (error.code !== 'ENOENT') throw error; }
       }
     }
-    store = new Store({ dbPath });
+    store = new Store({ dbPath, pagedProjects: true });
     const saved = store.listProjects();
     const inside = (parent, child) => {
       const rel = relative(parent, child);
@@ -122,9 +122,9 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     };
     const migrated = !!lease && !fresh && store.getSetting('desktop.workspaceMigration') === '1';
     if (migrated) {
-      if (!saved.length || saved.length > 8) throw new Error('Invalid migrated project registry');
+      if (!saved.length) throw new Error('Invalid migrated project registry');
       for (const p of saved) trustedProjects.push(registryRow(p));
-    } else if (!fresh && (saved.length < projectNames.length || saved.length > (canAdopt ? 8 : projectNames.length))) {
+    } else if (!fresh && (saved.length < projectNames.length || (!canAdopt && saved.length !== projectNames.length))) {
       throw new Error('Invalid isolated desktop project registry');
     }
     for (const [index, name] of (migrated ? [] : projectNames).entries()) {
@@ -163,7 +163,6 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       if (known) return { project: projectView(known) };
       if (privateOverlap(canonical)) reject('invalid_request');
       title(basename(canonical));
-      if (trustedProjects.length >= 8) reject('limit');
       const added = savedWorkspace(await store.addProject(canonical, { requireCanonical: true }));
       trustedProjects.push(added);
       return { project: projectView(added) };
@@ -314,11 +313,19 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     }
     function dispatch(method, p) {
       switch (method) {
-        case 'projects.list': exact(p, []); return {
-          projects: (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
-            .map(projectView),
-          ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
-        };
+        case 'projects.list': {
+          exact(p, Object.hasOwn(p ?? {}, 'offset') ? ['offset'] : []);
+          const offset = Object.hasOwn(p, 'offset') ? p.offset : 0;
+          if (!Number.isSafeInteger(offset) || offset < 0 || offset > trustedProjects.length) reject('invalid_request');
+          // Stable append-only order; keep even maximum-length paths inside the native pipe frame.
+          const pageSize = 32;
+          const projects = (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
+            .slice(offset, offset + pageSize).map(projectView);
+          const end = offset + projects.length;
+          return { projects, ...(end < trustedProjects.length && { nextOffset: end }),
+            ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
+          };
+        }
         case 'projects.adopt': {
           if (!canAdopt) reject('unsupported_method');
           exact(p, ['path']);

@@ -19,10 +19,12 @@ export function managementFixture(switching = false, maintenance = false, direct
   let permissionChecks = 0;
   let goalSubmission = false;
   return { handlers: {
-    'projects.list': () => ok({ projects: [
+    'projects.list': (p: { offset?: number }) => ok({ projects: p.offset === 2 && directories ? Array.from({ length: 7 }, (_, i) => ({
+      id: `extra-${i}`, name: `已有目录 ${i + 3}`, path: `/private/tmp/extra-${i}`,
+    })) : [
       { id: 'demo', name: '候选验收', ...(directories && { path: '/private/tmp/现有工作区' }) },
       { id: 'other', name: '隔离验收', ...(directories && { path: '/private/tmp/不可用目录' }) },
-    ], ...(directories && { workspaceFolders: true }), models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
+    ], ...(directories && { workspaceFolders: true, ...(p.offset === undefined && { nextOffset: 2 }) }), models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
     'sessions.list': async (p: Calls['sessions.list']['params']) => {
       if (directories && p.forDraft && p.projectId === 'other') throw Error('not_found');
       if (p.projectId === 'demo') return ok({ sessions: sessions.filter(s => s.projectId === p.projectId), imported: [imported] });

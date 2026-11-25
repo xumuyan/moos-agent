@@ -207,18 +207,6 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       }
       if (pendingDraft()?.sessionId === scope.sessionId) pendingDraft.set(null);
     }
-    if (method === 'projects.list' && !disposed) {
-      const data = result as Calls['projects.list']['result'] | null;
-      workspaceFolders.set(data?.workspaceFolders === true);
-      if (data?.workspaceFolders === true && Array.isArray(data.projects)) {
-        workspacePaths.set(new Map(data.projects.flatMap(p => p && typeof p.id === 'string' && validWorkspacePath(p.path) ? [[p.id, p.path] as const] : [])));
-      }
-      catalog.set(data?.models === undefined ? undefined : modelCatalog(data.models));
-      migrated.set(data?.workspaceMigration === true);
-      backgroundAvailable.set(data?.backgroundTasks === true);
-      managed.set(props.persistentHistory === true && data?.desktopManagement === true);
-      goalAvailable.set(props.persistentHistory === true && data?.teamGoals === true);
-    }
     if (!disposed && (method === 'sessions.list' || method === 'sessions.create')) {
       const { projectId } = params as { projectId: string };
       const data = result as { sessions?: unknown; session?: unknown; imported?: ImportedSession[] } | null;
@@ -958,7 +946,6 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
           typeof picked.name !== 'string' || !picked.name.trim() || picked.name.length > 100 ||
           !validWorkspacePath(picked.path)) throw Error('invalid_response');
       if (!controller.projects.some(p => p.id === picked.id)) {
-        if (controller.projects.length >= 8) throw Error('limit');
         controller.projects = [...controller.projects, { id: picked.id, name: picked.name }];
       }
       workspacePaths.set(new Map(workspacePaths()).set(picked.id, picked.path));
@@ -966,8 +953,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (disposed) return;
       if (!opened) { refresh(); throw Error('not_found'); }
       workspaceChoice.set(false);
-    } catch (error) {
-      if (!disposed) workspaceError.set(error instanceof Error && error.message === 'limit' ? '已达到 8 个工作区的上限，请选择已有目录。' : '无法使用该目录，请检查目录是否存在后重试。');
+    } catch {
+      if (!disposed) workspaceError.set('无法使用该目录，请检查目录是否存在后重试。');
     } finally { if (!disposed) workspaceBusy.set(false); }
   }
   const chooseModel = (choice: ModelChoice) => {
@@ -995,13 +982,49 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   });
   props.ready?.({ controller, type: text => draft.set(text), send, stop, project: async id => { await project(id); }, session, create, history: selectedHistory,
     attachImages, chooseModel, toggleGoal, resumeGoal, goal: teamGoal });
+  // The legacy probe controller starts from a single, capped registry. The workbench
+  // loads its paged catalog before handing the initial selection to that controller.
+  async function startWorkbench() {
+    controller.loading = true; refresh();
+    try {
+      const projects: Project[] = [], seen = new Set<string>(), paths = new Map<string, string>();
+      let page = await transport('projects.list', {});
+      const catalogInfo = page;
+      while (!disposed) {
+        if (!Array.isArray(page?.projects)) throw Error('invalid_response');
+        for (const p of page.projects) {
+          if (!p || typeof p.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(p.id) || seen.has(p.id) ||
+              typeof p.name !== 'string' || !p.name.trim() || p.name.length > 100) throw Error('invalid_response');
+          if (catalogInfo.workspaceFolders) {
+            if (!validWorkspacePath(p.path)) throw Error('invalid_response');
+            paths.set(p.id, p.path);
+          }
+          projects.push({ id: p.id, name: p.name }); seen.add(p.id);
+        }
+        if (page.nextOffset === undefined) break;
+        if (!page.projects.length || page.nextOffset !== projects.length) throw Error('invalid_response');
+        page = await transport('projects.list', { offset: page.nextOffset });
+      }
+      if (disposed) return;
+      catalog.set(catalogInfo.models === undefined ? undefined : modelCatalog(catalogInfo.models));
+      workspacePaths.set(paths); workspaceFolders.set(catalogInfo.workspaceFolders === true);
+      migrated.set(catalogInfo.workspaceMigration === true);
+      backgroundAvailable.set(catalogInfo.backgroundTasks === true);
+      managed.set(props.persistentHistory === true && catalogInfo.desktopManagement === true);
+      goalAvailable.set(props.persistentHistory === true && catalogInfo.teamGoals === true);
+      controller.projects = projects;
+      if (projects.length) await controller.selectProject(projects[0].id);
+    } catch (error) {
+      if (!disposed) controller.error = error instanceof Error && error.message === 'invalid_response' ? 'invalid_response' : 'desktop_unavailable';
+    } finally { if (!disposed) { controller.loading = false; refresh(); } }
+  }
   if (saveCompletions) {
     void Storage.getItem(completionStorageKey).then(saved => {
       if (disposed) return;
       completions.restore(saved);
       syncCompletions(false);
-    }).catch(() => {}).finally(() => { if (!disposed) void controller.start(); });
-  } else void controller.start();
+    }).catch(() => {}).finally(() => { if (!disposed) void startWorkbench(); });
+  } else void startWorkbench();
   const dark = () => colorScheme() === 'dark';
   const ink = () => dark() ? t.dark.ink : t.ink;
   const muted = () => dark() ? '#b7c3dd' : t.muted;
