@@ -3746,3 +3746,12 @@
 - 遗留问题：换包、启动、正式历史及模型对账以独立进程最终 `result.json` 为准，不能从候选或中间状态推定成功。私有回执位置见 `desktop-workspace-install-handoff.json`；续作先读回执，不重复运行。历史两项文档门禁仍待恢复，不推送。
 - 对应 Git 提交：`docs(N01-D3): record independent workspace update handoff`，查询 `git log -1 --grep='record independent workspace update handoff'`。
 - 交接文档复验：初轮生成证据的内联脚本遇到编码错误，随后两轮发现 PLAN 及测试文件的冻结摘要需要关联后继记录，未更改旧摘要。最终 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 271/273，新增候选/交接检查通过，仅余上述两项历史失败；本次不改功能源码，未重跑核心、Electron、Rust 或物理 GUI。
+
+## 2026-11-26 14:35:35+08:00｜N01-D3 崩溃残留锁自动恢复
+
+- 修改或新增内容：桌面 profile 增加独立 SQLite 排他事务锁，进程结束由 OS 释放；原 sentinel 保留旧版兼容，lsof 确认无人持有后才复用。
+- 遇到的难题：旧实现崩溃后永久保留空锁，导致 Host 拒绝启动。用户再次遭遇聊天空白。源码检查证实未实现恢复。
+- 处理方式：不依赖 PID 存活推断锁归属；新版本由 SQLite 串行授予所有权，旧实例的打开文件仍阻止新实例。独立 staging 对当前已安装包只替换 Host 模块并重新严格签名，停机 profile 逐文件备份一致后同卷换包。启动后原生 AX 可见工作区与历史文字。
+- 验证结果：最初 profile 4/4；新增旧版占用后专项3/3，覆盖 SIGKILL 重开、并发拒绝、旧版保护。后续 profile 4通过1失败，失败为并行负载下 PI 排空超时。Electron132通过1失败10跳过，团队 Host 超时。文档270通过3失败，含历史open.err、E124缺失和本次profile摘要待关联。全量核心已执行，完成结果另补。应用换包前后9项目13会话1842消息、quick_check=ok，credentials逐字节一致。证据对应提交前工作区，见desktop-lease-recovery-evidence.json。
+- 遗留问题：保留本次备份及旧包；全部测试未通过，GitHub推送受阻。不能以本机恢复宣称全部回归通过。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): recover chat profile leases after process exit`，查询 `git log --oneline --grep='recover chat profile leases'`。

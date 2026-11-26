@@ -21,7 +21,7 @@ function call(host, method, params = {}) {
   return host.call({ id: 'x', version: 1, method, params });
 }
 
-test('synthetic profile fails closed on concurrent ownership, stale lease, missing DB and redirected workspace', async t => {
+test('synthetic profile fails closed on concurrent ownership, recovers stale lease, missing DB and redirected workspace', async t => {
   const root = await profile(t);
   const start = () => startDesktopHost({ profileDir: root });
   const host = await start();
@@ -35,9 +35,9 @@ test('synthetic profile fails closed on concurrent ownership, stale lease, missi
   await chmod(root, 0o700);
   const lock = join(root, '.n01-active');
   await writeFile(lock, '', { mode: 0o600 });
+  const recovered = await start();
   await assert.rejects(start, /locked/);
-  assert.equal((await lstat(lock)).isFile(), true);
-  await rm(lock);
+  await recovered.close();
   await rename(db, db + '.saved');
   await assert.rejects(start, { code: 'ENOENT' });
   await assert.rejects(lstat(db), { code: 'ENOENT' });
@@ -167,4 +167,45 @@ test('fixed disposable Host cannot opt into a persisted profile via RPC', async 
   assert.equal(call(host, 'projects.list', { profileDir: root }).error.code, 'invalid_request');
   assert.equal(call(host, 'profiles.import', { profileDir: root }).error.code, 'unsupported_method');
   await assert.rejects(lstat(join(root, 'data')), { code: 'ENOENT' });
+});
+
+test('an OS-released lease reopens after SIGKILL and retains the profile marker', async t => {
+  const root = await profile(t);
+  const module = new URL('./desktop-profile.mjs', import.meta.url).href;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', `
+    import { leaseDesktopProfile } from ${JSON.stringify(module)};
+    const lease = await leaseDesktopProfile(process.argv[1]);
+    await lease.ready();
+    console.log('ready');
+    setInterval(() => {}, 1000);
+  `, root], { stdio: ['ignore', 'pipe', 'pipe'] });
+  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+  await once(child.stdout, 'data');
+  const closed = once(child, 'close');
+  child.kill('SIGKILL');
+  await closed;
+  const { leaseDesktopProfile } = await import('./desktop-profile.mjs');
+  const lease = await leaseDesktopProfile(root);
+  assert.equal(lease.fresh, false);
+  await lease.close();
+  assert.equal(await readFile(join(root, '.n01-profile'), 'utf8'), 'moos-n01-desktop-synthetic-v1\n');
+});
+
+test('legacy open sentinel still prevents a second owner', async t => {
+  const root = await profile(t);
+  const lock = join(root, '.n01-active');
+  const child = spawn(process.execPath, ['--input-type=module', '-e', `
+    import { open } from 'node:fs/promises';
+    const file = await open(process.argv[1], 'wx', 0o600);
+    console.log('ready');
+    setInterval(() => {}, 1000);
+  `, lock], { stdio: ['ignore', 'pipe', 'pipe'] });
+  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+  await once(child.stdout, 'data');
+  const { leaseDesktopProfile } = await import('./desktop-profile.mjs');
+  await assert.rejects(leaseDesktopProfile(root), /locked/);
+  assert.equal((await lstat(lock)).isFile(), true);
+  const closed = once(child, 'close');
+  child.kill('SIGKILL');
+  await closed;
 });

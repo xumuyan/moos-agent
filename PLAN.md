@@ -2,6 +2,11 @@
 
 ## 范围与状态
 
+### N01-D3 异常退出后的聊天记录加载
+
+- 2026-11-26 本机复现旧空文件锁阻止 Host 启动。改用独立 SQLite 排他事务管理 OS 生命周期，保留旧版打开文件保护；SIGKILL 后新进程可重新获得锁。三个锁专项通过，最初完整 profile 四项通过。
+- 已备份并原位更新本机应用，验签、GUI 历史、数据库完整性及模型凭据保持通过，9 工作区／13 会话／1842 消息。备份保留。全量回归尚有 PI 超时、Electron 1 项失败及文档 3 项失败，推送与整项验收待补齐。见 `probes/nsh-validation/desktop-lease-recovery-evidence.json`。
+
 ### N01-D3 移除桌面工作区数量上限（源码，未安装）
 
 - 安装交接：2026-11-25 10:43 北京时间，`ec2b6e0` 签名交互包已交独立更新进程，等待 1 个活动任务结束，不强停。检查点见 `probes/nsh-validation/desktop-workspace-install-handoff.json`；以独立进程最终回执为准。

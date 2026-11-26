@@ -1,0 +1,54 @@
+{
+  "base": "4d039606d2cd4d27ab01dab41197a6d3b16643eb",
+  "localUpdate": {
+    "installed": true,
+    "counts": {
+      "projects": 9,
+      "conversations": 13,
+      "messages": 1842
+    },
+    "quickCheck": "ok",
+    "credentialsUnchanged": true,
+    "guiHistoryVisible": true
+  },
+  "verification": {
+    "leaseFocused": {
+      "passed": 3,
+      "failed": 0
+    },
+    "initialProfileTests": {
+      "passed": 4,
+      "failed": 0
+    },
+    "laterProfileWithLegacyTest": {
+      "passed": 4,
+      "failed": 1,
+      "failure": "PI loopback turn not fully drained during full-suite load"
+    },
+    "electron": {
+      "passed": 132,
+      "failed": 1,
+      "skipped": 10
+    },
+    "docs": {
+      "passed": 270,
+      "failed": 3
+    }
+  },
+  "limits": [
+    "Full core suite still running when this checkpoint was recorded.",
+    "Installed recovery is verified. Full regression is not green.",
+    "Prior AppKit open.err digest and E124 report gaps remain. Profile source provenance needs a successor receipt.",
+    "Backup and previous app retained."
+  ],
+  "inputs": {
+    "probes/nsh-validation/desktop-profile.mjs": {
+      "sha256": "12ef2c75f1305a848c2990718272e91f22e15e87eb2cae8657e09aa3991e2694",
+      "bytes": 3166
+    },
+    "probes/nsh-validation/desktop-profile.test.mjs": {
+      "sha256": "376ab7dcb7052e33c510c733c9a78ba3fb8447c3274bcca2860d6bf41b9dc2c8",
+      "bytes": 10514
+    }
+  }
+}
