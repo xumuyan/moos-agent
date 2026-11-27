@@ -1,0 +1,134 @@
+{
+  "base": "1be2509dd0714080a01a2286a01a0a15cc69d74c",
+  "previousInputs": {
+    "probes/nsh-validation/DesktopPipe.swift": "d04ac1d3ee8660340748a938054b3f7b5fa7945860fb47c8aca9c35e63dcdee9",
+    "probes/nsh-validation/DesktopView.tsx": "7dbc299e696439a4e686ea3eadbe733e665a6a344f7899fb653b05b7a063a73a",
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": "e6c1b2faee7c74d150a3a210a78b99a71e8d1ce534a94f2d0ebde7f507458640",
+    "probes/nsh-validation/desktop-management-check.tsx": "959a2f8295dac0c0859b344273ed29c94a89bcba3f6236fdff037b35bc38337d",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "0f866c1b5ebddfd6678b4181667f08eb0e1bfe3c33f767fd47be23febd8ac573",
+    "tests/nsh_composer_provenance.py": "a0b3563a4fdc17ea03f06ce9f2e48b2a5ff876c9f56635ca4da39400ad5476fd",
+    "tests/test_nsh_desktop_appkit_chat.py": "98a22bf1b8bfd1aa0ad8026e26c5189120e0be4eb82e3720055e9545f72183bb",
+    "tests/test_nsh_desktop_appkit_package.py": "97129a5012fde61590d39acafb4d3bea275235c512dd19c8086c66a0152c7fbb",
+    "probes/nsh-validation/desktop-profile.mjs": "ea3b0fe05058b60eebadfdccd7922b361b39280d5324f6c5ab35d72ffdc149fc",
+    "probes/nsh-validation/desktop-profile.test.mjs": "64908cc6e9583492ea90267e003adf372190255ed665fdddb5bf2093b85f3a86",
+    "PLAN.md": "ccaecd61888fc1b4ace3545b55397458bec5bf6c09485b52691eebbe6b15e4d2"
+  },
+  "inputs": {
+    "probes/nsh-validation/DesktopPipe.swift": {
+      "bytes": 15045,
+      "sha256": "0adef759b86d1144e2f2ba5e5fed23f63779fc5d3a3dcfba539ce9218373a994"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 124435,
+      "sha256": "8702dfccd7502f4e221a5a39bc14ee21656fcd9c52e079ea5a7d66555eb2974c"
+    },
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": {
+      "bytes": 4111,
+      "sha256": "5d27194a6b86a53aa8ac0afcdd39ed46078a745feb89b6ac63108e7657bfae3d"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 27489,
+      "sha256": "fb21017de49fff5e6871ced9ea1c056c22864bae7b35692a366bc9d24563796d"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 20359,
+      "sha256": "be63c2edd128b5d5b06e827eb34d3c86437c297cc62abf572e2b0a564b9b499b"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 7884,
+      "sha256": "58bc96d3eb5a7da7b9ec7151167a7419a6ed6ef6593a294d73424739922e8561"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 40193,
+      "sha256": "6d16019382baead5b1f25bf1f42f80a77437d34f92ecfc7ff03cd87b5e51046e"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 7146,
+      "sha256": "7ae7e7c15d808432518621a806f3c85ecd25f980a76ee0d1fbd7f77d5ff42933"
+    },
+    "probes/nsh-validation/DesktopReconnectCheck.swift": {
+      "bytes": 1908,
+      "sha256": "49863ed71b140cdfaf09cd7e900577587311828e01e5b4259b3684f91580b74f"
+    },
+    "probes/nsh-validation/verify-desktop-reconnect.mjs": {
+      "bytes": 1748,
+      "sha256": "d983fb46eec7f098bc9e842ed8b91f7963b006c358141c5c82311935eca1cd29"
+    },
+    "probes/nsh-validation/desktop-profile.mjs": {
+      "bytes": 3166,
+      "sha256": "12ef2c75f1305a848c2990718272e91f22e15e87eb2cae8657e09aa3991e2694"
+    },
+    "probes/nsh-validation/desktop-profile.test.mjs": {
+      "bytes": 10514,
+      "sha256": "376ab7dcb7052e33c510c733c9a78ba3fb8447c3274bcca2860d6bf41b9dc2c8"
+    },
+    "PLAN.md": {
+      "bytes": 361880,
+      "sha256": "2c1e9a36b778175d4648f959abceb4c234ba15053e526a20ce16093059f088c9"
+    }
+  },
+  "nativeRecovery": {
+    "passed": true,
+    "hostStarts": 2,
+    "submissionReplay": false,
+    "directory": "artifacts/nsh-validation/reconnect.m5YIUj"
+  },
+  "uiRecovery": {
+    "passed": 2,
+    "failed": 0,
+    "historyRead": true,
+    "directory": "artifacts/nsh-validation/desktop-theme/run-wm5qOx",
+    "note": "focused final run uses regenerated Reconnect.tsx and management.test.tsx, not the old capture-inputs hashes",
+    "workspaceFailure": true
+  },
+  "rootCause": "Previous real Host termination has no recorded transport reason. Original termination cause remains unconfirmed.",
+  "installed": true,
+  "build": {
+    "mode": "reused installed runtime dependencies after offline npm package failure",
+    "tsxTypeCheck": true,
+    "releaseBundle": true,
+    "nativeDylibRecompiled": true,
+    "sdk": "MacOSX27.0.sdk"
+  },
+  "nativeRegression": {
+    "passed": false,
+    "failure": "Existing short native deadline failed during full-suite load"
+  },
+  "fullUiRegression": {
+    "passed": false,
+    "failure": "Existing management cases exceeded 30 second deadlines and the runner timed out"
+  },
+  "electron": {
+    "passed": 132,
+    "failed": 1,
+    "skipped": 10
+  },
+  "localAcceptance": {
+    "counts": {
+      "projects": 9,
+      "conversations": 13,
+      "messages": 1866,
+      "tasks": 93
+    },
+    "sameWindowReconnect": true,
+    "idleHostTerminationTest": true,
+    "credentialsUnchanged": true,
+    "signature": "ad-hoc deep strict",
+    "backupRetained": true
+  },
+  "core": {
+    "passed": 409,
+    "failed": 9,
+    "cancelled": 10,
+    "skipped": 1
+  },
+  "docs": {
+    "passed": 270,
+    "failed": 3,
+    "failures": [
+      "historical AppKit open.err digest",
+      "missing E124 report",
+      "prior operatelog timestamp formatting"
+    ]
+  }
+}

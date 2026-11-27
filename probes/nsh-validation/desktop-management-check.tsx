@@ -489,3 +489,23 @@ test('New Session asks for a directory and preserves the conversation on cancel 
   expect(records(app).filter(call => call.name === 'sessions.list' && (call.data as Calls['sessions.list']['params']).forDraft)
     .map(call => (call.data as Calls['sessions.list']['params']).projectId)).toEqual(['other', 'picked', 'demo']);
 });
+
+test('explicit reconnect recovers history without submitting a task', async () => {
+  const app = await open('./Reconnect.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('id:reconnect-workbench');
+  await app.press('id:reconnect-workbench');
+  await app.waitFor('text:首个会话的内容');
+  expect(app.shows('id:reconnect-workbench')).toBe(false);
+  expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(0);
+});
+
+test('workspace transport failure exposes reconnect and retains the original history', async () => {
+  const app = await open('./ReconnectWorkspace.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('text:首个会话的内容');
+  await app.press('id:project-隔离验收');
+  await app.waitFor('id:reconnect-workbench');
+  await app.press('id:reconnect-workbench');
+  await app.waitFor('text:首个会话的内容');
+  expect(app.shows('id:reconnect-workbench')).toBe(false);
+  expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(0);
+});

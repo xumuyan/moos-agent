@@ -172,7 +172,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     syncCompletions();
   }
   let disposed = false, pumpScheduled = false;
-  const transport = props.call ?? desktopCall;
+  const connectionLost = signal(false);
+  const sendCall = props.call ?? desktopCall;
+  const transport: DesktopCall = async (method, params) => {
+    try { return await sendCall(method, params); }
+    catch (error) {
+      const known = ['invalid_request', 'unsupported_method', 'not_found', 'conflict', 'limit',
+        'invalid_cursor', 'cursor_expired', 'closed', 'internal', 'invalid_response'];
+      if (!(error instanceof Error) || !known.includes(error.message)) connectionLost.set(true);
+      throw error;
+    }
+  };
   const previews = sessionPreviews();
   const statistics = composerStatistics();
   const pendingCommands = new Map<Conversation, { cursor: string; rowCount: number; previews: { commandPreview?: string; name?: string }[] }>();
@@ -320,7 +330,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     }
   };
   // Persistent team attempts can run for two hours; the UI stays attached through terminal drain.
-  const controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
+  let controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
   function snapshot() { revision(); return controller; }
   const sessions = computed(() => snapshot().sessions);
   // Keep the native row/tooltip anchors stable across the per-task polling ticks.
@@ -653,7 +663,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const detach = host.on('desktop.dispose', dispose);
   cleanup(() => { detach(); dispose(); });
   const busy = computed(() => !!snapshot().current?.busy || submitting.has(snapshot().sessionId) || cancelling.has(snapshot().sessionId));
-  const blocked = computed(() => disposed || !snapshot().current || snapshot().loading || !!snapshot().current?.error || !!snapshot().error);
+  const blocked = computed(() => connectionLost() || disposed || !snapshot().current || snapshot().loading || !!snapshot().current?.error || !!snapshot().error);
   const historyPending = () => !!props.persistentHistory && !pendingDraft() && !selectedHistory();
   const pickerScope = () => { const c = snapshot().current; return c ? scopeKey(c.scope) : ''; };
   const teamGoal = () => teamGoals().get(pickerScope());
@@ -1006,6 +1016,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         page = await transport('projects.list', { offset: page.nextOffset });
       }
       if (disposed) return;
+      connectionLost.set(false);
       catalog.set(catalogInfo.models === undefined ? undefined : modelCatalog(catalogInfo.models));
       workspacePaths.set(paths); workspaceFolders.set(catalogInfo.workspaceFolders === true);
       migrated.set(catalogInfo.workspaceMigration === true);
@@ -1017,6 +1028,31 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     } catch (error) {
       if (!disposed) controller.error = error instanceof Error && error.message === 'invalid_response' ? 'invalid_response' : 'desktop_unavailable';
     } finally { if (!disposed) { controller.loading = false; refresh(); } }
+  }
+  const reconnecting = signal(false);
+  async function reconnectWorkbench() {
+    if (disposed || reconnecting()) return;
+    reconnecting.set(true);
+    sessionError.set('');
+    const projectId = controller.projectId, sessionId = controller.sessionId;
+    for (const c of controller.conversations.values()) queue.pause(scopeKey(c.scope));
+    controller.dispose();
+    controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
+    historyScope = '';
+    historyRequest++;
+    historyCache.clear();
+    historyPage.set(null);
+    pendingCommands.clear();
+    try {
+      await startWorkbench();
+      if (!controller.error && controller.projects.some(p => p.id === projectId)) {
+        await controller.selectProject(projectId);
+        if (controller.sessions.some(s => s.id === sessionId)) controller.selectSession(sessionId);
+      }
+    } finally {
+      reconnecting.set(false);
+      refresh();
+    }
   }
   if (saveCompletions) {
     void Storage.getItem(completionStorageKey).then(saved => {
@@ -1364,6 +1400,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             paddingHorizontal: 10, paddingVertical: 6, backgroundColor: dark() ? t.dark.assistant : t.paper, borderWidth: 1, borderColor: '#ab324868' }}>
             <Text style={{ fontFamily: t.fontFamily, color: dark() ? '#ffc1cb' : t.danger, fontSize: 13 }}>{sessionError() || error()}</Text>
           </View>}
+          {props.persistentHistory && (connectionLost() || snapshot().error === 'desktop_unavailable' || snapshot().current?.error === 'desktop_unavailable') &&
+            <Button testID="reconnect-workbench" disabled={reconnecting()} onPress={() => void reconnectWorkbench()}
+              style={{ alignSelf: 'flex-start', padding: 10, borderRadius: 8, backgroundColor: dark() ? '#25314b' : '#e8edf6' }}>
+              <Text style={{ color: ink(), fontSize: 13 }}>{reconnecting() ? '正在重新连接…' : '重新连接'}</Text>
+            </Button>}
           {props.persistentHistory && !pendingDraft() && !!snapshot().current && !selectedHistory() && historyState() === 'loading' &&
             <Text testID="history-loading" style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>正在读取历史…</Text>}
           {props.persistentHistory && historyState() === 'error' && !!snapshot().current &&

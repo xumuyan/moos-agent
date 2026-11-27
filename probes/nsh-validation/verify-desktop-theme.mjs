@@ -85,6 +85,14 @@ mount(() => <View style={{ flex: 1 }}>
 await writeFile(join(source, 'App.tsx'), management ? managementEntry() : "import './DesktopApp';\n");
 if (management) {
   await writeFile(join(source, 'SessionSwitch.tsx'), managementEntry(true));
+  const reconnectEntry = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let first = true;')
+    .replace("const handle = (handlers", "if (name === 'projects.list' && first) { first = false; throw Error('desktop_unavailable'); }\n    const handle = (handlers");
+  await writeFile(join(source, 'Reconnect.tsx'), reconnectEntry);
+  const workspaceReconnect = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let failed = false;')
+    .replace("const handle = (handlers", "if (name === 'sessions.list' && (data as { projectId?: string }).projectId === 'other' && !failed) { failed = true; throw Error('desktop unavailable'); }\n    const handle = (handlers");
+  await writeFile(join(source, 'ReconnectWorkspace.tsx'), workspaceReconnect);
+
+
   await writeFile(join(source, 'Maintenance.tsx'), managementEntry(false, true));
   await writeFile(join(source, 'DirectoryChoice.tsx'), managementEntry(false, true, true));
 }

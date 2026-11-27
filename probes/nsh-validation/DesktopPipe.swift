@@ -192,6 +192,8 @@ final class DesktopPipe {
     }
     func shutdown(reason: Error = Failure.closed) {
         guard accepting else { return }; accepting = false
+        NSLog("MOOS_PIPE_STOP reason=%@ child=%d pending=%d stderrBytes=%d",
+              String(describing: reason), pid, pending.count, diagnosticsBytes)
         if exitCode == nil {
             let terminate = DispatchWorkItem { [weak self] in self?.reap(thenSignal: SIGTERM) }
             let kill = DispatchWorkItem { [weak self] in self?.reap(thenSignal: SIGKILL) }
@@ -220,6 +222,7 @@ final class DesktopPipe {
             // Another native owner may have reaped this child. Never signal a now-reusable PID.
             // Its status is unknown, so it cannot be accepted as a normal successful exit.
             exitCode = result == pid ? ((status & 0x7f) == 0 ? (status >> 8) & 0xff : 128 + (status & 0x7f)) : 255
+            NSLog("MOOS_PIPE_EXIT status=%d forced=%d stderrBytes=%d", exitCode ?? -1, forced ? 1 : 0, diagnosticsBytes)
             shutdown(reason: Failure.transport)
             processExit?.cancel(); processExit = nil
             terminateDeadline?.cancel(); terminateDeadline = nil

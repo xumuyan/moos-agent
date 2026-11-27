@@ -22,6 +22,11 @@ public func call(_ method: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, 
           _ context: UnsafeMutableRawPointer?, _ reply: Reply) {
     let method = String(cString: method), params = Data(bytes: bytes, count: count)
     DispatchQueue.main.async {
+        // Only explicit catalog reads may replace a fully reaped failed Host.
+        // Task submissions and outstanding operations are never replayed here.
+        if method == "projects.list", pipe == nil || (pipe?.accepting == false && pipe?.exitCode != nil) {
+            pipe = try? DesktopPipe()
+        }
         guard let pipe, let parameters = try? JSONSerialization.jsonObject(with: params) else {
             reply(context, nil, 0); return
         }
@@ -85,3 +90,10 @@ public func finish() -> Bool {
     pipe = nil
     return clean
 }
+
+#if BRIDGE_CHECK
+@MainActor func closePipeForCheck() async -> Bool {
+    guard let transport = pipe else { return false }
+    return await transport.close()
+}
+#endif

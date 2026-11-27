@@ -3755,3 +3755,13 @@
 - 验证结果：最初 profile 4/4；新增旧版占用后专项3/3，覆盖 SIGKILL 重开、并发拒绝、旧版保护。后续 profile 4通过1失败，失败为并行负载下 PI 排空超时。Electron132通过1失败10跳过，团队 Host 超时。文档270通过3失败，含历史open.err、E124缺失和本次profile摘要待关联。全量核心已执行，完成结果另补。应用换包前后9项目13会话1842消息、quick_check=ok，credentials逐字节一致。证据对应提交前工作区，见desktop-lease-recovery-evidence.json。
 - 遗留问题：保留本次备份及旧包；全部测试未通过，GitHub推送受阻。不能以本机恢复宣称全部回归通过。
 - 对应 Git 提交：唯一说明 `fix(N01-D3): recover chat profile leases after process exit`，查询 `git log --oneline --grep='recover chat profile leases'`。
+
+## 2026-11-27 09:16:04 +08:00｜N01-D3 断连重连与退出诊断
+
+- 修改或新增内容：Host 完全收尾后，只允许显式 projects.list 重建管道。界面增加重新连接，暂停待发队列、重建控制器并重读原工作区／会话历史。原生记录脱敏退出码、停止类型、待处理数及 stderr 字节数。
+- 遇到的难题：现场 Host 已退出而窗口仍在，旧日志不足以确定最初原因。主线程暂停导致假超时的初步假设未被回归复现，未据此更改超时策略。首次安装验收发现工作区切换异常另走 sessionError、遗漏重连按钮，补统一传输断连状态后再次验证。
+- 处理方式：隔离 Swift 故意退出 Host 后验证显式读重连和任务不重发；原生界面分别验证初始断连、工作区切换断连及历史重读。正式离线 npm 打包失败，复用当前安装包依赖，替换类型检查／release 编译的界面及重新编译 Swift dylib，严格验签。备份全 profile 并逐文件一致后同卷替换。更新时无运行任务，正常退出并单实例打开。
+- 验证结果：verify-desktop-reconnect.mjs 通过，恰好两个 Host 生命周期、无任务重发；NSH 原生 focused reconnect 2/2。安装版空闲 Host 显式 SIGTERM 后工作区切换显示重连，点击后同一窗口恢复原历史和模型。9项目13会话1866消息不变，quick_check=ok，凭据字节一致。完整核心409通过9失败10取消1跳过，主要为PI／原生超时；Electron132通过1失败10跳过；既有原生桥全量短期限超时、management全量超时。本次不宣称全量通过。
+- 遗留问题：原始退出根因仍未确认，新诊断用于后续复现；历史open.err、E124报告缺失、上一日志时间格式及其他回归失败继续阻塞推送。备份与旧程序保留。旧版源码profile摘要已在本次后继证据关联。证据对应提交前工作区，见desktop-reconnect-evidence.json。
+- 对应 Git 提交：唯一说明 `fix(N01-D3): reconnect the workbench after Host exit`，查询 `git log --oneline --grep='reconnect the workbench after Host exit'`。
+- 文档收尾复验：273项中270通过、3失败，均为上述历史open.err、E124缺失和上一条日志时间格式；本次重连后继摘要检查通过。
