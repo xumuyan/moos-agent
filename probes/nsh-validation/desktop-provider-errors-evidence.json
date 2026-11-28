@@ -1,0 +1,147 @@
+{
+  "base": "f3a15652337bd308828a4b1a1ee8dd2d9c714050",
+  "previousInputs": {
+    "PLAN.md": "2c1e9a36b778175d4648f959abceb4c234ba15053e526a20ce16093059f088c9",
+    "operatelog.md": "01b1468cba62398c73a229d830734d413fd7a9f17294fb4d71de74b558f87ee1",
+    "packages/pi-adapter/adapter.test.mjs": "3b275065f35e3da3854670dff563b98a505fdf5681443f091ef7aea4879630f3",
+    "packages/pi-adapter/index.mjs": "0ccc1b9e6c679a9aa0cd45c38bb609adcc50ea75baaf9d12fdcc92c63357afa2",
+    "packages/pi-runtime/sdk-runtime.mjs": "557190c64f9723d2050e9cabb6d2b1019b7208993047009005d7b2ecaa316e63",
+    "probes/nsh-validation/DesktopView.tsx": "8702dfccd7502f4e221a5a39bc14ee21656fcd9c52e079ea5a7d66555eb2974c",
+    "probes/nsh-validation/desktop-host.mjs": "9e29126c7d886898670d741a5e832a209c059da0b050f0bae87124f01880b7cd",
+    "probes/nsh-validation/desktop-management-check.tsx": "fb21017de49fff5e6871ced9ea1c056c22864bae7b35692a366bc9d24563796d",
+    "probes/nsh-validation/desktop-management.test.mjs": "3b231f35a372e4c69d546138c4eccddec36df6a8d8d35aa1a8ddcf4567c431e6",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "be63c2edd128b5d5b06e827eb34d3c86437c297cc62abf572e2b0a564b9b499b",
+    "services/agent/errors.mjs": "fd6924dbdd864238dc59293b54117b226a44cc50453767784e4147dfd922ce05",
+    "services/agent/errors.test.mjs": "764137adc678f33c40dd741360d7f2e449a48591366ea605ac73fbf6c2a12f67",
+    "tests/nsh_composer_provenance.py": "58bc96d3eb5a7da7b9ec7151167a7419a6ed6ef6593a294d73424739922e8561",
+    "tests/test_nsh_desktop_appkit_chat.py": "6d16019382baead5b1f25bf1f42f80a77437d34f92ecfc7ff03cd87b5e51046e",
+    "tests/test_nsh_desktop_appkit_package.py": "7ae7e7c15d808432518621a806f3c85ecd25f980a76ee0d1fbd7f77d5ff42933",
+    "services/agent/acceptance.test.mjs": "415b81db1e0d17a0da93ac76af82b4d1958635e1383d2220b9c9311cb56a9fe5"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 362739,
+      "sha256": "1bb49a7e1308193922e0810c8d43d0aebc299d311ebaa06a070750202bee8846"
+    },
+    "operatelog.md": {
+      "bytes": 1122865,
+      "sha256": "66f5382cfc31328b6216e5826332d13c3f89f559b8f8a745f336c6ecec7e2e26"
+    },
+    "packages/pi-adapter/adapter.test.mjs": {
+      "bytes": 22177,
+      "sha256": "eaf99f2623161f0bd66aecee34b22d6482c94cd250bb43a80e20c9918c24d8bc"
+    },
+    "packages/pi-adapter/index.mjs": {
+      "bytes": 18729,
+      "sha256": "d0ec49562704623fcdbb5385535dcf0be2cd46576629916c7c82684ef75c1982"
+    },
+    "packages/pi-runtime/sdk-runtime.mjs": {
+      "bytes": 22515,
+      "sha256": "1147bc6e90e2b5e74773c62c2bb5ae26e8f0020c41f59776e58fe2e912657ac2"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 125774,
+      "sha256": "8df7e4f9888aad5410ff7c469e3c379427d0198ef34cae405488fee6b098d278"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 47365,
+      "sha256": "326a36fb40199b4cac1f0260fe68a65fa4318c4a05b7ab45f193abe2bede3fc7"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 28132,
+      "sha256": "4bbf6f68714672a8e76aed87c0ffbf1124dda4eb8aff1e0666fef707968a063a"
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "bytes": 38552,
+      "sha256": "977842ecefc66834cc9a3d2ebff057a42f74459150360f262d547d2f06e15788"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21093,
+      "sha256": "7f7fe2d5f5c63796ef975b9e3cbdaac0a434949df50af0e436be498e29d3cf65"
+    },
+    "services/agent/errors.mjs": {
+      "bytes": 5636,
+      "sha256": "49e03c3fc64891a747399b6cfca1f5b50e013b0d5a02cc4334543c6f9c9ec64c"
+    },
+    "services/agent/errors.test.mjs": {
+      "bytes": 3041,
+      "sha256": "50faf2af3bde516ca7cec4078e74bc616e82f15f6b7c75a4bc75470fbad077e6"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 8045,
+      "sha256": "ef33d08e270266265297d121aea27fd8689200d0cde230ee4f56a6e6ceeca931"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 40801,
+      "sha256": "0b9ed4331ee8445d933b6b05a73d0d862b1e069a31bb488f54aced6ea515b673"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 7275,
+      "sha256": "e26306c93f3e76bc6cdd296f831719c6883416bfa93478c2abafd575e1212c09"
+    },
+    "services/agent/acceptance.test.mjs": {
+      "bytes": 20919,
+      "sha256": "fe91b34c04f5647ca91ce741b5032cb87f4a5088622600645c4c3cb7d005497b"
+    }
+  },
+  "tests": {
+    "local": 6,
+    "proxy": 1,
+    "realPiImageRejection": 1,
+    "hostHistory": 1,
+    "nativeUi": 1,
+    "routingAfterFix": 9
+  },
+  "installed": true,
+  "limits": [
+    "Previous failed requests have no preserved provider message.",
+    "Common English error patterns receive Chinese explanations. Unknown details retain original text."
+  ],
+  "localUpdate": {
+    "before": {
+      "projects": 9,
+      "conversations": 13,
+      "messages": 1872,
+      "tasks": 97
+    },
+    "installed": true,
+    "backupMatched": true,
+    "verified": true,
+    "counts": {
+      "projects": 9,
+      "conversations": 13,
+      "messages": 1873,
+      "tasks": 98
+    },
+    "oldRowsPreserved": true,
+    "credentialsUnchanged": true,
+    "modelsVisible": true,
+    "guiHistoryVisible": true,
+    "ownBackupCleaned": true
+  },
+  "regression": {
+    "coreBeforeLastFix": {
+      "passed": 427,
+      "failed": 3,
+      "cancelled": 1,
+      "skipped": 1
+    },
+    "electronBefore5xxFix": {
+      "passed": 129,
+      "failed": 4,
+      "skipped": 10
+    },
+    "routingAfterFix": {
+      "passed": 9,
+      "failed": 0
+    },
+    "acceptanceUpdatedForNewBehavior": {
+      "passed": 1,
+      "failed": 0
+    },
+    "docs": {
+      "passed": 270,
+      "failed": 3
+    }
+  }
+}

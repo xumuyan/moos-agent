@@ -19,10 +19,36 @@ const messages = Object.freeze({
   internal: '任务因内部错误失败，请使用错误码排查。',
 });
 
+// Extract only the provider's message, never its complete response or headers.
+export function providerErrorMessage(value, secrets = []) {
+  if (typeof value !== 'string') return '';
+  let text = value.slice(0, 8192);
+  for (const secret of secrets) {
+    if (typeof secret === 'string' && secret) text = text.split(secret).join('[已隐藏]');
+  }
+  return text.replace(/Bearer\s+[^\s"'<>]+/gi, 'Bearer [已隐藏]')
+    .replace(/\bsk-[a-zA-Z0-9_-]+/g, '[已隐藏]')
+    .replace(/((?:api[_-]?key|authorization|token|password)\s*["']?\s*[:=]\s*)[^\s,;]+/gi, '$1[已隐藏]')
+    .replace(/https?:\/\/[^\s]+/gi, '[服务地址已隐藏]')
+    .replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 1000).trim();
+}
+
+export function taskErrorText(code, original = '') {
+  const summary = messages[code] ?? messages.internal;
+  if (!original) return summary;
+  let explanation = '';
+  if (/tokens per min|tokens per minute|\bTPM\b/i.test(original)) explanation = '本次请求触发了每分钟 Token 用量限制。';
+  else if (/requests per min|requests per minute|\bRPM\b/i.test(original)) explanation = '本次请求触发了每分钟请求次数限制。';
+  else if (/image.{0,40}(not support|unsupported|invalid)|does not support.{0,20}image/i.test(original)) explanation = '服务端不支持或无法识别本次图片输入。';
+  else if (/too many requests|rate limit/i.test(original)) explanation = '请求频率或用量超过服务端限制。';
+  return [summary, explanation, '服务端原文：' + original].filter(Boolean).join('\n');
+}
+
 export class TaskFailure extends Error {
-  constructor(code) {
+  constructor(code, providerMessage = '') {
     if (!Object.hasOwn(messages, code)) throw new Error('Invalid task failure code');
     super(messages[code]);
+    this.providerMessage = providerErrorMessage(providerMessage);
     this.name = 'TaskFailure';
     this.code = code;
   }
@@ -42,7 +68,7 @@ export function glmRejection(service, status, error) {
 }
 
 export function classifyTaskError(error) {
-  if (error instanceof TaskFailure) return { code: error.code, message: messages[error.code] };
+  if (error instanceof TaskFailure) return { code: error.code, message: taskErrorText(error.code, error.providerMessage) };
   const text = String(error?.message ?? error).toLowerCase();
   let code = 'internal';
   if (/insufficient[_ -]?quota|quota exceeded|余额|额度/.test(text)) code = 'quota';

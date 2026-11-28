@@ -168,14 +168,14 @@ test('two-hour policy carries a long fixture task past an accelerated old bounda
   assert(state.messages.some(message => message.taskId === task.id && message.content === '完成 LONG'));
 });
 
-test('provider failures persist a safe explainable code without upstream text', { timeout: 30000 }, async t => {
+test('provider failures persist a safe explainable code with the provider message', { timeout: 30000 }, async t => {
   const f = await setup(t);
   const task = await f.submit(0, 'MOOS_FIXTURE_AUTH_FAIL');
   const state = await terminal(f.controller, task, 'failed');
   const saved = state.tasks.find(item => item.id === task.id);
   assert.equal(saved.errorCode, 'auth');
-  assert.equal(saved.error, '模型服务认证失败，请检查 API 密钥。');
-  assert(!JSON.stringify(state).includes('fixture upstream SECRET detail'));
+  assert.match(saved.error, /^模型服务认证失败，请检查 API 密钥。/);
+  assert.match(saved.error, /服务端原文：HTTP 401: fixture upstream SECRET detail/);
   assert.equal((await f.controller.request('get_usage', { range: 'all' })).recordCount, 0);
 });
 

@@ -31,7 +31,8 @@ function publicTaskFailure(task) {
     }
     return '任务执行超时，已停止。';
   }
-  try { return new TaskFailure(task.errorCode).message; }
+  try { const summary = new TaskFailure(task.errorCode).message;
+    return typeof task.error === 'string' && task.error.startsWith(summary) ? task.error.slice(0, 1500) : summary; }
   catch { return new TaskFailure('internal').message; }
 }
 
@@ -48,7 +49,7 @@ function title(value) {
   return value;
 }
 const taskView = task => ({ id: task.id, projectId: task.projectId, sessionId: task.conversationId,
-  status: task.status, errorCode: task.errorCode });
+  status: task.status, errorCode: task.errorCode, ...(task.status === 'failed' && { errorMessage: publicTaskFailure(task) }) });
 
 async function runDesktopPi(options) {
   options.signal.throwIfAborted();
@@ -249,7 +250,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       } catch (error) {
         if (options.signal.aborted) throw new TaskFailure('cancelled');
         // Preserve only known, sanitized PI failure codes; never forward an upstream error body.
-        if ((liveModels || configured || goal || input.length) && error instanceof TaskFailure) throw new TaskFailure(error.code);
+        if (error instanceof TaskFailure) throw new TaskFailure(error.code, error.providerMessage);
         throw new TaskFailure('internal');
       } finally { journal.configured = undefined; }
     }, onEvent: event => {

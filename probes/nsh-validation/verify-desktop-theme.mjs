@@ -88,6 +88,16 @@ if (management) {
   const reconnectEntry = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let first = true;')
     .replace("const handle = (handlers", "if (name === 'projects.list' && first) { first = false; throw Error('desktop_unavailable'); }\n    const handle = (handlers");
   await writeFile(join(source, 'Reconnect.tsx'), reconnectEntry);
+  const providerFailure = managementEntry().replace("return (await handle(data)).result;", `const response = (await handle(data)).result;
+    if (name === 'tasks.events') {
+      response.task.status = 'failed'; response.task.errorCode = 'rate_limit';
+      response.task.errorMessage = '模型服务限流，请稍后重试。\\n本次请求触发了每分钟 Token 用量限制。\\n服务端原文：HTTP 429: Rate limit reached: tokens per minute';
+      response.events = response.events.map((event: any) => event.type === 'task_state'
+        ? { ...event, payload: { status: 'failed', errorCode: 'rate_limit' } } : event);
+    }
+    return response;`);
+  await writeFile(join(source, 'ProviderFailure.tsx'), providerFailure);
+
   const workspaceReconnect = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let failed = false;')
     .replace("const handle = (handlers", "if (name === 'sessions.list' && (data as { projectId?: string }).projectId === 'other' && !failed) { failed = true; throw Error('desktop unavailable'); }\n    const handle = (handlers");
   await writeFile(join(source, 'ReconnectWorkspace.tsx'), workspaceReconnect);

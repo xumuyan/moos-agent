@@ -7,7 +7,7 @@ import { resolve, join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
-import { glmRejection } from '../../services/agent/errors.mjs';
+import { glmRejection, providerErrorMessage } from '../../services/agent/errors.mjs';
 
 function collectUsage(incoming, queue) {
   const decoder = new StringDecoder('utf8'); let buffer = '';
@@ -71,6 +71,7 @@ export async function proxyFor(provider, baseUrl, apiKey, { beforeRequest } = {}
   const path = provider.api === 'openai-responses' ? '/responses' : '/chat/completions';
   const upstreams = new Set();
   const usageQueue = [];
+  let failureDetail = '';
   let failure;
   const server = createServer(async (req, res) => {
     req.on('error', () => {}); res.on('error', () => {});
@@ -116,8 +117,9 @@ export async function proxyFor(provider, baseUrl, apiKey, { beforeRequest } = {}
         // Never forward provider error payloads: they may echo authentication headers.
         if (incoming.statusCode < 200 || incoming.statusCode >= 300) {
           const status = incoming.statusCode;
-          if ([400, 402, 413, 422, 429].includes(status)) {
-            failure = status === 402 ? 'quota' : status === 429 ? 'rate_limit' : status === 413 ? 'context_limit' : undefined;
+          if (status >= 400) {
+            failureDetail = 'HTTP ' + status;
+            failure = status === 401 || status === 403 ? 'auth' : status === 402 ? 'quota' : status === 429 ? 'rate_limit' : status === 413 ? 'context_limit' : status >= 500 ? 'network' : undefined;
             const chunks = [];
             let bytes = 0;
             let finished = false;
@@ -129,6 +131,9 @@ export async function proxyFor(provider, baseUrl, apiKey, { beforeRequest } = {}
                 const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
                 if (value?.error?.code === 'insufficient_quota' || value?.error?.type === 'insufficient_quota') failure = 'quota';
                 failure = glmRejection(provider.service, status, value?.error) ?? failure;
+                const message = typeof value?.error?.message === 'string' ? value.error.message :
+                  typeof value?.message === 'string' ? value.message : '';
+                failureDetail = 'HTTP ' + status + (message ? ': ' + providerErrorMessage(message, [apiKey]) : '');
                 if ((status === 400 || status === 422) && (
                   ['context_length_exceeded', 'context_window_exceeded', '1261'].includes(String(value?.error?.code)) ||
                   /(?:maximum context length|context window exceeded|exceeds the context window|prompt (?:is )?too long|prompt exceeds max length)/i
@@ -165,6 +170,7 @@ export async function proxyFor(provider, baseUrl, apiKey, { beforeRequest } = {}
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   return { token, baseUrl: `http://127.0.0.1:${server.address().port}/v1`, takeUsage: () => usageQueue.shift(),
     failure: () => failure,
+    failureDetail: () => failureDetail,
     close: async () => { for (const request of upstreams) request.destroy(); server.closeAllConnections(); await new Promise(r => server.close(r)); } };
 }
 function processRun(child, signal, emit, message) {

@@ -185,6 +185,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   };
   const previews = sessionPreviews();
   const statistics = composerStatistics();
+  const taskFailures = signal(new Map<string, string>());
   const pendingCommands = new Map<Conversation, { cursor: string; rowCount: number; previews: { commandPreview?: string; name?: string }[] }>();
   const commandRows = new WeakMap<Conversation['rows'][number], { commandPreview?: string; name?: string }>();
   let preparedProject: { id: string; list: Calls['sessions.list']['result'] } | undefined;
@@ -231,6 +232,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     }
     if (method === 'tasks.events' && !disposed) {
       const ref = params as TaskRef;
+      const failedTask = (result as { task?: { id: string; projectId: string; sessionId: string; status: string; errorMessage?: string } }).task;
+      if (failedTask?.id === ref.taskId && failedTask.projectId === ref.projectId &&
+          failedTask.sessionId === ref.sessionId && failedTask.status === 'failed' &&
+          typeof failedTask.errorMessage === 'string' && failedTask.errorMessage.length <= 1500) {
+        taskFailures.set(new Map(taskFailures()).set(ref.taskId, failedTask.errorMessage));
+      }
       statistics.stage(ref, result);
       const page = result as Calls['tasks.events']['result'];
       const conversation = controller.conversations.get(ref.sessionId);
@@ -407,7 +414,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               typeof m.truncated !== 'boolean') return true;
           ids.add(m.id); return false;
         })) throw Error('invalid history page');
-    const lastFailure = typeof page.lastFailure === 'string' && page.lastFailure.length <= 160 ? page.lastFailure : undefined;
+    const lastFailure = typeof page.lastFailure === 'string' && page.lastFailure.length <= 1500 ? page.lastFailure : undefined;
     return { ...scope, before: page.before, messages: [...page.messages, ...existing], teamGoal: page.teamGoal,
       retryTaskId: page.retryTaskId, lastFailure };
   }
@@ -641,8 +648,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const layout = () => desktopLayout(windowSize().width, right());
   const title = () => selectedImported()?.title ?? snapshot().sessions.find(s => s.id === snapshot().sessionId)?.title ?? '新会话';
   const status = () => snapshot().current ? `${snapshot().current!.task?.status ?? (snapshot().current!.busy ? 'submitting' : 'idle')} · ${snapshot().current!.busy ? (snapshot().current!.stopping ? '停止请求中，等待收尾' : '读取事件中') : snapshot().current!.drained ? '已排空' : '未确认完成'} · ${snapshot().current!.sequence} 事件` : '加载项目/会话';
-  const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode === 'timeout' ? '任务达到运行时限，已停止。' :
-    snapshot().current?.task?.errorCode ? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
+  const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode === 'timeout' && !taskFailures().has(snapshot().current!.task!.id) ? '任务达到运行时限，已停止。' :
+    snapshot().current?.task?.errorCode ? taskFailures().get(snapshot().current!.task!.id) ?? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
   const imagePreview = signal<(HistoryImage & { source: 'draft' | 'history' }) | null>(null);
   const imageCopy = signal<'idle' | 'copying' | 'copied' | 'error'>('idle');
   function closeImagePreview() {
@@ -1167,14 +1174,21 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
               <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0, color: activity()?.error ? (dark() ? '#ffc1cb' : t.danger) : muted() }}>{activityTitle()}</Text>
             </Button>
-            {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error}</Text>}
+            {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error.split('服务端原文：')[0].trim()}</Text>}
             {expanded() && <View testID="turn-activity-details" style={{ gap: 6, paddingLeft: 18, paddingVertical: 3 }}>
+              {activity()!.error.includes('服务端原文：') && <Text style={menuLabel()}>{activity()!.error.slice(activity()!.error.indexOf('服务端原文：'))}</Text>}
               {activity()!.operations.map(step => <Text style={{ ...menuLabel(), color: step.kind === 'tool' ?
                 toolCard('工具', step.body, dark())?.color : ink() }}>
                 {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
               </Text>)}
             </View>}
-          </> : savedFailure() ? <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{r().body}</Text>
+          </> : savedFailure() ? <>
+            <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{r().body.split('服务端原文：')[0].trim()}</Text>
+            {r().body.includes('服务端原文：') && <>
+              <Button onPress={toggleGroup} style={{ paddingVertical: 5 }}><Text style={menuLabel()}>{expanded() ? '收起服务端原文' : '查看服务端原文'}</Text></Button>
+              {expanded() && <Text style={menuLabel()}>{r().body.slice(r().body.indexOf('服务端原文：'))}</Text>}
+            </>}
+          </>
             : r().role === '工作区变化' ? null : tool() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <DesktopIcon name={tool()?.phase === 'error' ? 'toolError' : tool()?.phase === 'end' ? 'toolDone' : 'toolStart'} size={12} color={tool()?.color ?? muted()} testID="icon-tool" />
             <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>

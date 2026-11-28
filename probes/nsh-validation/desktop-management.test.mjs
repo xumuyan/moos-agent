@@ -588,3 +588,18 @@ test('native folder admission is opt-in, canonical, persistent and scoped to the
   assert.equal((await call(ordinary, 'projects.adopt', { path: siblings })).error.code, 'unsupported_method');
   assert.equal(result(ordinary, 'projects.list').workspaceFolders, undefined);
 });
+
+test('a provider rejection keeps its safe original message in live task and reopened history', async t => {
+  const { launch } = await profile(t, { run: async () => {
+    throw new TaskFailure('rate_limit', 'HTTP 429: Rate limit reached: tokens per minute');
+  } });
+  const host = await launch();
+  const scope = scopeFor(host);
+  const { task } = result(host, 'tasks.submit', { ...scope, text: 'synthetic image rejection', requestId: 'error-details' });
+  const page = await drain(host, scope, task.id);
+  assert.equal(page.task.status, 'failed');
+  assert.match(page.task.errorMessage, /每分钟 Token/);
+  assert.match(page.task.errorMessage, /HTTP 429/);
+  const history = result(host, 'sessions.history', { ...scope, before: null });
+  assert.match(history.lastFailure, /tokens per minute/);
+});

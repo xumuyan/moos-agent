@@ -325,3 +325,42 @@ test('request budget hook runs only at authenticated upstream dispatch and can p
   assert.equal(checks, 2); assert.equal(sent, 1);
   assert.equal((await blocked.text()).includes('private budget detail'), false);
 });
+
+test('proxy keeps a bounded redacted provider message for the local error view', async t => {
+  let secret;
+  const f = await fixture(t, async (_req, res) => {
+    res.writeHead(429, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: 'Rate limit reached: tokens per minute. ' + secret } }));
+  });
+  secret = f.apiKey;
+  const { proxyFor } = await load();
+  const proxy = await proxyFor(f.provider, f.provider.baseUrl, f.apiKey);
+  t.after(() => proxy.close());
+  const response = await fetch(proxy.baseUrl + '/chat/completions', {
+    method: 'POST', headers: { authorization: 'Bearer ' + proxy.token }, body: '{}',
+  });
+  assert.equal(response.status, 429);
+  assert.ok(!(await response.text()).includes(secret));
+  assert.match(proxy.failureDetail(), /HTTP 429: Rate limit/);
+  assert.ok(!proxy.failureDetail().includes(secret));
+});
+
+test('real PI image rejection preserves a redacted upstream reason', { timeout: 60000 }, async t => {
+  const { runPiSdk } = await import('../pi-runtime/sdk-runtime.mjs');
+  const { MOCK_PNG } = await import('../pi-runtime/mock-images-server.mjs');
+  let imageSeen = false;
+  const f = await fixture(t, async (req, res) => {
+    const request = await body(req);
+    imageSeen ||= JSON.stringify(request.messages).includes('image_url');
+    res.writeHead(429, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: 'Rate limit reached: tokens per minute. ' + secret } }));
+  });
+  await assert.rejects(runPiSdk({ ...f, provider: { ...f.provider, imageInput: true },
+    images: [{ type: 'image', data: MOCK_PNG.toString('base64'), mimeType: 'image/png' }] }), error => {
+    assert.equal(error.code, 'rate_limit');
+    assert.match(error.providerMessage, /tokens per minute/);
+    assert.ok(!error.providerMessage.includes(secret));
+    return true;
+  });
+  assert.equal(imageSeen, true);
+});

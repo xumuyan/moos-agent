@@ -36,3 +36,15 @@ test('verification rejection and incomplete verdict get distinct truthful codes'
   assert.equal(classifyTaskError(new TaskFailure('tool_error')).message.includes('本地工具'), true);
   assert.throws(() => new TaskFailure('verification_rejected_extra'), /Invalid task failure code/);
 });
+
+test('provider details retain safe messages and explain English rate limits in Chinese', async () => {
+  const { providerErrorMessage, taskErrorText } = await import('./errors.mjs');
+  const raw = 'Rate limit reached: tokens per minute. Bearer secret-example https://relay.invalid/?token=abc';
+  const safe = providerErrorMessage(raw, ['secret-example']);
+  assert.ok(!safe.includes('secret-example'));
+  assert.ok(!safe.includes('relay.invalid'));
+  const failure = classifyTaskError(new TaskFailure('rate_limit', safe));
+  assert.match(failure.message, /每分钟 Token/);
+  assert.match(failure.message, /Rate limit reached/);
+  assert.equal(taskErrorText('rate_limit'), '模型服务限流，请稍后重试。');
+});

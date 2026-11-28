@@ -6,7 +6,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { Agent as UndiciAgent, setGlobalDispatcher } from 'undici';
 import { checkedProvider, context, privateDir, privateFile, proxyFor } from '../pi-adapter/index.mjs';
-import { classifyTaskError, TaskFailure } from '../../services/agent/errors.mjs';
+import { classifyTaskError, TaskFailure, providerErrorMessage } from '../../services/agent/errors.mjs';
 import { ALLOWED_TASK_TIMEOUTS, taskTimeout } from '../../services/agent/task-policy.mjs';
 import { normalizeUsage } from '../../services/agent/usage.mjs';
 import { workspaceTools } from './tool-policy.mjs';
@@ -309,7 +309,7 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
         if (controller.signal.aborted) throw aborted();
         if (last?.stopReason === 'aborted') {
           const raw = String(last?.errorMessage ?? '');
-          if (raw) throw new TaskFailure(classifyTaskError(new Error(raw)).code);
+          if (raw) throw new TaskFailure(classifyTaskError(new Error(raw)).code, active.proxy.failureDetail?.() || providerErrorMessage(raw, [apiKey, routing?.backup?.apiKey]));
           throw aborted();
         }
         if (last?.stopReason === 'stop') {
@@ -338,7 +338,7 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
           console.error(`[moos-pi] request-size relief skipped: no image toolResult in context; errorMessage=${String(last?.errorMessage ?? '').slice(0, 200)}`);
         }
         if (!backup || active !== primary || progressed || !['rate_limit', 'quota', 'network'].includes(code)) {
-          throw new TaskFailure(code);
+          throw new TaskFailure(code, active.proxy.failureDetail?.() || providerErrorMessage(last?.errorMessage, [apiKey, routing?.backup?.apiKey]));
         }
         unsubscribe?.(); session.dispose(); session = undefined; unsubscribe = undefined;
         if (checkpoint === null) sessionManager.resetLeaf();
