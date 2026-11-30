@@ -1,0 +1,100 @@
+{
+  "base": "e2e0d1f0b23f54d66688418bd59c195cb1b3daa3",
+  "previousInputs": {
+    "PLAN.md": "815fb495571f695bd14874279cef06a7300d657c0b1c795043be490da67b3029",
+    "operatelog.md": "a59eaed12492af2a061a3443be8f900b8db0d009cd0acc4b3d1ed54c95ca1324",
+    "probes/nsh-validation/desktop-live-models.test.mjs": "53c62a6a08591ff8088a0aeb73ebe8b6f24c685c6bfa766e15ee08dd5619d557",
+    "probes/nsh-validation/desktop-management.test.mjs": "977842ecefc66834cc9a3d2ebff057a42f74459150360f262d547d2f06e15788",
+    "probes/nsh-validation/desktop-model-fixture.mjs": "ed0e1dbcc8e6496cd7822540871726b1cb46801c2c815253f6d65d0ebf84adb0",
+    "tests/nsh_composer_provenance.py": "94488f12f7c280be95c9934c8340e96b1d308708d2917f1a776345b75ff1c9e3",
+    "tests/test_nsh_desktop_appkit_chat.py": "6c3da8221b210dcb805538e8c8228989d8b9fd4a6f16d3ab1e516ba05daac710",
+    "tests/test_nsh_desktop_appkit_package.py": "a1671dc52ac7931b208806736265b86aac55a60340bec3d86c75c64f1824640f",
+    "tests/test_repository_docs.py": "15291a2c8aa7778a50d0563d63a25dfc008201815efbd5966d5052ad4c1dc82e"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 368811,
+      "sha256": "d473938cf6276f3203678118829963d968ceb9b71c14d7afd7bc52c0fc0c8b96"
+    },
+    "operatelog.md": {
+      "bytes": 1136366,
+      "sha256": "41e6f0d83532ad7173ba369ea4d621aacc85413c3a31a9e0f8e08298641a8fca"
+    },
+    "probes/nsh-validation/desktop-live-models.test.mjs": {
+      "bytes": 15872,
+      "sha256": "991e35b7564ff99b5dc428e59451403e8948f9adbe3259df59f2332b3064c1ef"
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "bytes": 38861,
+      "sha256": "3cf084b7cff37ceb33bab1a88c1d65f2dd479d41d48f59fd7a91ebf5aae589e9"
+    },
+    "probes/nsh-validation/desktop-model-fixture.mjs": {
+      "bytes": 9851,
+      "sha256": "85ad8e62ee95e55bdb83e45b9591e2e6ec5c613bc903237f61a50eb95779e8cb"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 8817,
+      "sha256": "dd63eb762d443024354d8938255dce5888de24d1420f610bb801e112cbe92893"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 44681,
+      "sha256": "a1d534ff0ec379b1589d01a87fc9f5e1620b2a5994a421199de66af867d96312"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 7898,
+      "sha256": "1eaafee406efa13ad8087da2b01dff0c6ddde038bb411cb4d61c49c9aef85aff"
+    },
+    "tests/test_repository_docs.py": {
+      "bytes": 220385,
+      "sha256": "6842e1e29b3fdb70a0ffbe044661ba621fcae46981dedf69441bf8570687908e"
+    }
+  },
+  "addedInputs": {
+    "docs/evidence/desktop/p03-fork-restart-reverification.json": {
+      "bytes": 3207,
+      "sha256": "0111861afd9235c5669cad25e48049f993b3a9f515f7f3bdcb0474684b274509"
+    }
+  },
+  "tests": {
+    "core": {
+      "passed": 462,
+      "failed": 0,
+      "skipped": 1
+    },
+    "electron": {
+      "passed": 133,
+      "failed": 0,
+      "skipped": 10
+    },
+    "package": "artifacts/nsh-validation/appkit-chat-check.W91sOs/result.json",
+    "docs": {
+      "passed": 275,
+      "failed": 0
+    },
+    "rust": {
+      "passed": 11,
+      "failed": 0
+    },
+    "bridge": {
+      "passed": 5,
+      "failed": 0
+    },
+    "skin": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "candidate": {
+    "report": "artifacts/nsh-validation/appkit-chat-interactive.UXTkPr/result.json",
+    "zip": "artifacts/nsh-validation/appkit-chat-interactive.UXTkPr/MuMa-AppKit-Chat.zip",
+    "relocatedApp": "/private/tmp/n01-appkit-chat-interactive-TQX1HE/沐码.app",
+    "fixtureOnly": false,
+    "sameIcon": true,
+    "sameThreeSplashClips": true,
+    "zipBytes": 81238233,
+    "bundleKiB": 241156
+  },
+  "installed": false,
+  "fullGoalComplete": false,
+  "sourcePushResult": "artifacts/goal-mode/source-push-result.json"
+}

@@ -241,7 +241,6 @@ test('NSH images stay in their session, require a vision model and reach the rea
   assert.equal(code(host, 'images.stage', image), 'invalid_request');
   const request = { ...scope, requestId: 'paste', text: 'N01_PASTE_IMAGE', imageBatch: 'paste' };
   assert.equal(code(host, 'tasks.submit', request), 'invalid_request');
-  assert.equal(code(host, 'tasks.submit', { ...request, modelId: 'fixture-alternate', teamGoal: 'start' }), 'invalid_request');
   const picked = { ...request, modelId: 'fixture-alternate' };
   const { task } = result(host, 'tasks.submit', picked);
   assert.equal(result(host, 'tasks.submit', picked).replayed, true);
@@ -249,6 +248,11 @@ test('NSH images stay in their session, require a vision model and reach the rea
   const done = await drain(host, scope, task.id);
   assert.equal(done.task.status, 'succeeded');
   assert.equal(done.events.filter(e => e.type === 'text_delta').map(e => e.payload.delta).join(''), 'N01_IMAGE_RECEIVED');
+  result(host, 'images.stage', { ...image, batchId: 'goal-paste' });
+  const goal = result(host, 'tasks.submit', { ...scope, requestId: 'goal-paste', text: 'N01_PASTE_IMAGE 目标图片验证', modelId: 'fixture-alternate', imageBatch: 'goal-paste', teamGoal: 'start' });
+  const verified = await drain(host, scope, goal.task.id);
+  assert.equal(verified.task.status, 'succeeded');
+  assert.equal(verified.teamGoal.status, 'completed');
 });
 
 test('NSH Git workspace summaries are turn-local and contain filenames and change type', async t => {

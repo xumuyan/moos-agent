@@ -1,0 +1,71 @@
+{
+  "recordedAt": "2026-12-01T07:33:09.657898+08:00",
+  "kind": "new acceptance; original missing or changed evidence is not rewritten",
+  "original": "docs/evidence/desktop/p03-fork-restart.json",
+  "originalArtifactsUnavailable": true,
+  "reverification": {
+    "directory": "artifacts/goal-mode/fork-reverification/recovery-HFCOi0",
+    "report": {
+      "shellVersion": "0.1.52",
+      "scenario": "two MOOS_FIXTURE_WRITE turns (desktopPolicy shell variant) -> branch from turn 1 -> full app restart -> reopen branch",
+      "checks": {
+        "branchViewExcludesLaterTurn": true,
+        "branchViewShowsSelectedTurn": true,
+        "inheritedCardAfterBranch": true,
+        "branchSummary": "执行过程 · 2 项操作 · 已完成",
+        "firstExit": {
+          "code": 0,
+          "signal": null,
+          "method": "Page.close"
+        },
+        "secondExit": {
+          "code": 0,
+          "signal": null,
+          "method": "Page.close"
+        },
+        "branchReopenMethod": "sidebar-row-click",
+        "reopenedSidebarTitle": "MOOS_FIXTURE_WRITE alpha (1)刚刚",
+        "inheritedCardAfterRestart": true,
+        "restartSummary": "执行过程 · 2 项操作 · 已完成",
+        "restartViewExcludesLaterTurn": true,
+        "tasksAfterBranch": 2,
+        "tasksAfterRestart": 2,
+        "eventsAfterBranch": 30,
+        "eventsAfterRestart": 30,
+        "branchHasNoPiSession": true,
+        "inheritedRefsPersisted": 1,
+        "parentHasPiSession": true
+      },
+      "limits": [
+        "Over-limit (>1600 inherited events) behaviour is covered by unit tests in fork-process.test.mjs, not by a real 1600+ event session here.",
+        "Isolated copied bundle with show() suppressed; production app and user data untouched."
+      ]
+    },
+    "reportSha256": "aacb9c937fba8c226c7428ba0065079e06d5f14c146b30ff9cccd629f4618633",
+    "screenshotSha256": "9b9f3901365dba0663994004c2d6b0c4532e7d3c2164e66cc8e66170793a3e80"
+  },
+  "currentPackagedAcceptance": {
+    "report": "artifacts/nsh-validation/appkit-chat-check.W91sOs/result.json",
+    "sha256": "8a406f22a78f2d4b9e90ccc8357dd0219f15ea80c9b08e34d44efe13749a62b6"
+  },
+  "timestampCorrection": {
+    "originalHeading": "2026-11-26 14:35:35+08:00｜N01-D3 崩溃残留锁自动恢复",
+    "normalizedPrefix": "2026-11-26 14:35:35 +08:00",
+    "timeValueChanged": false
+  },
+  "productionChanged": false,
+  "supersededArtifacts": [
+    {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.DCIRAY/open.err",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observedSha256": "45bfbaca1361ec183b1fe4c3ccd5ce907430606e762dd91da561aec202a673b2",
+      "reason": "Current bytes differ from frozen receipt; cause unverified. Not used for current acceptance."
+    },
+    {
+      "path": "artifacts/nsh-validation/appkit-chat-interactive.DCIRAY/open.out",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observedSha256": "c24625fc848fc5c0a2c62d24ea0d384bff14ebfb2131459c4756356e0ef85e00",
+      "reason": "Current bytes differ from frozen receipt; cause unverified. Not used for current acceptance."
+    }
+  ]
+}

@@ -78,7 +78,7 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
       const index = input.messages.findLastIndex(m => m.role === 'user');
       if (index < 0) return error(400);
       const text = textOf(input.messages[index].content);
-      const imageCheck = text.startsWith('N01_PASTE_IMAGE');
+      const imageCheck = text.startsWith('N01_PASTE_IMAGE') || (text.startsWith('目标第 ') && text.includes('N01_PASTE_IMAGE'));
       if (imageCheck && (!Array.isArray(input.messages[index].content) ||
           !input.messages[index].content.some(part => part.type === 'image_url' &&
             /^data:image\/png;base64,iVBORw0KGgo/.test(part.image_url?.url)))) return error(422);

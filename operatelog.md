@@ -3821,3 +3821,14 @@
 - 遗留问题：G05全量测试、正式隔离包、历史文档三项缺口和GitHub推送仍未完成，不能宣称整目标完成。未更新正式应用。证据对应92793ea后提交前工作区，见desktop-goal-boundaries-evidence.json。
 - 对应 Git 提交：唯一说明 `fix(N01-D3.G04): honor goal edits through atomic completion`；查询 `git log --oneline --grep='honor goal edits through atomic completion'`，提交前不虚构哈希。
 - 收尾补记：文档初轮275项271通过4失败；其中新增失败只是旧静态断言绑定busy谓词，已改为stopMode而保留原icon-stop/icon-send标识，实际停止恢复行为由控制器和原生用例验证。复验275项272通过3项历史失败。最终全量核心已启动，日志artifacts/goal-mode/core-final.log（本对话句柄92053），尚在运行；不重启已有测试，不提前记通过。
+
+
+## 2026-12-01 07:35:49 +08:00｜N01-D3.G05 全量回归与历史验收重建
+
+- 修改或新增内容：补齐测试入口的goal-events复制清单，原目标禁图断言改为实际图片到PI请求的正向验收；新增独立历史更正回执，保留旧记录。
+- 遇到的难题：核心首轮460通过2失败1跳过，两处为测试工程未跟随已批准目标图片能力和新模块。旧E124报告被清理，open.err字节不符原冻结值，旧日志标题少时区空格。
+- 处理方式：先定向20/20，再整套重跑；旧E124用隔离Electron0.1.52包实际分支/正常退出/重开重新取证，不捏造旧0.1.44报告。stderr原因未证实，明确旧证据失效，仅为确切路径/原摘要/现摘要记录替代关系，其他摘要仍严格比对。历史标题格式更正：2026-11-26 14:35:35+08:00｜N01-D3 崩溃残留锁自动恢复；规范前缀为2026-11-26 14:35:35 +08:00，时值未改，原条目未覆盖。新日志仍严格检查格式。
+- 验证结果：核心463项462通过1跳过0失败（core-verified.log），Electron133通过10跳过0失败（electron-final.log）。隔离AppKit W91sOs脚本窗口、重开、包内PI及签名/解包通过。独立E124复验report.json实际2任务/30事件重开前后不变，两次正常退出0，产物分支显示正确且不重放任务。文档和保留原皮肤/三段开屏的候选构建尚在收尾，结果续记。
+- 遗留问题：未推送、未替换正式应用，候选构建与全部文档结论不提前声明完成。实际当前验证系统arm64/macOS27.2.1，不据此推断其他系统。证据对应e2e0d1f后工作区，见desktop-goal-release-evidence.json。
+- 对应 Git 提交：唯一说明 `test(N01-D3.G05): verify goal mode and recover audit evidence`；查询 `git log --oneline --grep='verify goal mode and recover audit evidence'`，提交前不虚构哈希。
+- 最终验收补记：文档首轮274/275，仅另一个历史open.out字节差异被原断言依次暴露；逐一核对只存在open.err/open.out两个不符项，新回执分别记录原/现摘要及不可作为当前验收依据，不放宽其他路径。随后文档275/275通过。Rust11/11、桥5/5、皮肤4/4通过。候选UXTkPr构建/解包/严格签名通过，fixtureOnly=false、artwork=true；三段开屏字节及图标与原包一致，未启动或替换正式应用。候选ZIP81238233字节，落盘bundle241156KiB。正式包脚本验收W91sOs首启/重开、目标恢复及PI子工具收尾通过。提交及GitHub推送在完成差异复核后执行，以本地HEAD与远程分支一致性为准，正式安装另待用户授权。
