@@ -143,7 +143,7 @@ export function managementFixture(switching = false, maintenance = false, direct
         { sequence: 2, type: 'tool_start', payload: { toolCallId: 'edit', toolName: 'edit' } },
         { sequence: 3, type: 'tool_end', payload: { toolCallId: 'edit', toolName: 'edit', isError: false } },
         { sequence: 4, type: 'tool_start', payload: { toolCallId: 'status', toolName: 'bash', commandPreview: 'git status --short' } },
-        { sequence: 5, type: 'tool_end', payload: { toolCallId: 'status', toolName: 'bash', isError: false } },
+        { sequence: 5, type: 'tool_end', payload: { toolCallId: 'status', toolName: 'bash', isError: false, ...(goalSubmission && { outputPreview: 'git status: working tree clean' }) } },
         { sequence: 6, type: 'text_delta', payload: { delta: '已完成合成验收', truncated: false } },
         { sequence: 7, type: 'task_state', payload: result },
       ], workspaceChanges: { files: [

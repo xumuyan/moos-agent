@@ -3799,3 +3799,14 @@
 - 遗留问题：完整核心428通过8失败3取消1跳过（含PI、原生权限/采样及旧目标用例超时），运行期间有后续接入，不是最终提交全量验收。Electron132通过1失败10跳过，其Host超时专项复跑1/1。历史文档三项失败仍在。长过程截断/轮询上限及完整原生验收待G03/G04，未打包正式安装，未推送。证据对应719b473后本次提交前工作区，见desktop-goal-lifecycle-evidence.json。
 - 对应 Git 提交：唯一说明 `feat(N01-D3.G02): wire persistent goals and safe goal deletion`，查询 `git log --oneline --grep='wire persistent goals and safe goal deletion'`；提交前不虚构哈希。
 - 文档复验补记：本项后继证据接入后 `python3 -m unittest discover -s tests -v` 273项270通过、3项失败，仍为历史open.err摘要、E124缺失回执及旧日志时间格式；新增生命周期源码摘要检查通过。原生全套重跑仍在实际NSH进程中，不重复启动，结果见artifacts/goal-mode/native-management-final.log与run-zFmsxI，尚不计最终通过。
+
+
+## 2026-11-30 17:58:33 +08:00｜N01-D3.G03 持久执行记录和有界产品控制器（未最终交付）
+
+- 修改或新增内容：公开过程沿用现有events表追加脱敏投影，单页SQL查询100项/64KiB；不靠全量读后截取、不因缓存淘汰丢失。大段文字无损分块；工具输出、多行命令和恢复原因可见，公开投影不包含图片载荷。新增产品控制器，解除累计轮询和4096事件序号预算，内存视图限定1024行/约100万UTF-16单位；独立窗口分页查看、复制当前页，保留实际持久游标。验收证据ID与公开工具记录使用同一短哈希，避免长ID截断碰撞。
+- 遇到的难题：旧正式工作台实际显式传36000轮询预算，探针才默认2400，早先只看默认值不完整；记录重开后不能依赖已消失的内存journal。新原生22例中图片复制触及单例30秒期限。
+- 处理方式：不接管七份未跟踪文件，工作台改用单独自有控制器；新目标使用持久稀疏ID协议，旧普通探针继续原协议。比较真实SQLite事件和重开结果，拒绝跨任务及原始事件伪游标；验证页先完整校验再更新状态。保留原生21/22失败原始结果，同一源图片复制独立复测1/1（14.5秒）通过。
+- 验证结果：G02重跑原生22/22已读回。G03首次综合 `node --test --test-concurrency=1`（goal-events/goal-stream/session-controller/team-goal/package/message-rows/store/goal-runtime/goal-sdk）47/47；冻结最终复测仍在运行，后续补记。覆盖超过旧事件边界、关闭Host后重开、无损Unicode、真实输出与脱敏、2505次空页且计数越过36000仍继续、稀疏游标9000、有界视图和格式错误原子拒绝。原生run-4D4wz1类型检查通过，21/22，新增目标完整过程与输出及删除用例通过；旧图片复制同源单项重跑1/1。
+- 遗留问题：G04停止/重连边界、目标补充要求与最终验收未完成；完整核心及Electron未对最终实现全绿，历史文档三项仍待处理。未构建安装正式包，未推送。当前证据对应1871fec之后提交前工作区，见desktop-goal-stream-evidence.json；新结果继续补记，不能记整目标完成。
+- 对应 Git 提交：唯一说明 `feat(N01-D3.G03): persist complete goal streams and bound the live view`，查询 `git log --oneline --grep='persist complete goal streams'`；未生成前不虚构哈希。
+- 冻结复验补记：`artifacts/goal-mode/durable-freeze.log` 49/49，源码冻结期间只更新文档与证据，覆盖当前全部目标/持久流/控制器/消息呈现/Store/包清单相关专项。隔离类型检查首次误用原探针App.tsx覆盖生成夹具入口而缺失./model，恢复原生成入口后同一当前产品模块类型检查通过（stream-typecheck-fixed.log），未改产品代码掩盖夹具错误。文档275项272通过3项历史失败，新增目标过程证据检查2项通过。原生G03首轮21/22与图片复制单项1/1均保留，尚不声称最终原生全套通过或安装。

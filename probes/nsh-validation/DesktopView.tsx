@@ -8,11 +8,12 @@ import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
 import { copyImageBytes, DesktopChatAttachment, DesktopImportedHistory, type HistoryImage } from './DesktopImportedHistory';
+import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
-import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-ui-controller';
+import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-session-controller';
 import { desktopCall } from './desktop-ui-transport';
 import { desktopViewRefresh } from './desktop-view-refresh';
 import { desktopTheme as t, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity } from './desktop-theme';
@@ -143,6 +144,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const queueChanged = () => queueRevision.set(queueRevision() + 1);
   const editTurn = signal<{ id: number; text: string } | null>(null);
   const outboundChoices = new Map<string, { choice?: ModelChoice; teamGoal?: TeamGoalAction; imageBatch?: string; retryOf?: string; draft?: true }>();
+  const goalHistory = signal<TaskRef | null>(null);
   const goalAvailable = signal(false), goalSelected = signal(false), goalDetailsOpen = signal(false);
   const teamGoals = signal(new Map<string, TeamGoal>());
   function rememberGoal(scope: Scope, value: unknown, taskId?: string) {
@@ -336,8 +338,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       void Promise.resolve().then(() => { pumpScheduled = false; pumpQueue(false); });
     }
   };
-  // Persistent team attempts can run for two hours; the UI stays attached through terminal drain.
-  let controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
+  // The product controller follows durable cursors without an observation lifetime budget.
+  let controller = new DesktopController(call, () => refresh(true), 250);
   function snapshot() { revision(); return controller; }
   const sessions = computed(() => snapshot().sessions);
   // Keep the native row/tooltip anchors stable across the per-task polling ticks.
@@ -457,7 +459,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const c = snapshot().current;
     const key = c ? scopeKey(c.scope) : '';
     const live = c?.rows.map(row => {
-      const details = commandRows.get(row), attachments = sentAssets.get(row);
+      const details = commandRows.get(row) ?? (row.commandPreview || row.toolName ? { commandPreview: row.commandPreview, name: row.toolName } : undefined), attachments = sentAssets.get(row);
       return details || attachments ? { ...row, attachments, commandPreview: details?.commandPreview,
         body: details?.name ? row.body.replace(' · other', ' · ' + details.name) : row.body } : row;
     }) ?? [];
@@ -646,7 +648,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   const layout = () => desktopLayout(windowSize().width, right());
   const title = () => selectedImported()?.title ?? snapshot().sessions.find(s => s.id === snapshot().sessionId)?.title ?? '新会话';
-  const status = () => snapshot().current ? `${snapshot().current!.task?.status ?? (snapshot().current!.busy ? 'submitting' : 'idle')} · ${snapshot().current!.busy ? (snapshot().current!.stopping ? '停止请求中，等待收尾' : '读取事件中') : snapshot().current!.drained ? '已排空' : '未确认完成'} · ${snapshot().current!.sequence} 事件` : '加载项目/会话';
+  const status = () => snapshot().current ? `${snapshot().current!.task?.status ?? (snapshot().current!.busy ? 'submitting' : 'idle')} · ${snapshot().current!.busy ? (snapshot().current!.stopping ? '停止请求中，等待收尾' : '读取事件中') : snapshot().current!.drained ? '已排空' : '未确认完成'} · 游标 ${snapshot().current!.sequence}` : '加载项目/会话';
   const error = () => snapshot().error || snapshot().current?.error ? `Host/任务错误：${snapshot().error || snapshot().current?.error}；不自动重放。任务结果未确认时请勿重复提交。` : snapshot().current?.task?.errorCode === 'timeout' && !taskFailures().has(snapshot().current!.task!.id) ? '任务达到运行时限，已停止。' :
     snapshot().current?.task?.errorCode ? taskFailures().get(snapshot().current!.task!.id) ?? `任务错误码：${snapshot().current!.task!.errorCode}` : '';
   const imagePreview = signal<(HistoryImage & { source: 'draft' | 'history' }) | null>(null);
@@ -1053,7 +1055,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const projectId = controller.projectId, sessionId = controller.sessionId;
     for (const c of controller.conversations.values()) queue.pause(scopeKey(c.scope));
     controller.dispose();
-    controller = new DesktopController(call, () => refresh(true), 250, props.persistentHistory ? 36000 : undefined);
+    controller = new DesktopController(call, () => refresh(true), 250);
     historyScope = '';
     historyRequest++;
     historyCache.clear();
@@ -1148,7 +1150,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         const activity = computed(() => r().role === '执行过程' ? JSON.parse(r().body) as TurnActivity : null);
         const activityTitle = () => {
           const turn = activity();
-          return turn && [turn.count ? '执行过程' : '', turn.count ? `${turn.count} 项操作` : '', turn.state].filter(Boolean).join(' · ');
+          return turn && [turn.count ? (snapshot().current?.droppedRows ? '近期执行过程' : '执行过程') : '', turn.count ? `${turn.count} 项操作` : '', turn.state].filter(Boolean).join(' · ');
         };
         const filesChanged = () => r().changes;
         const foldFiles = () => (filesChanged()?.files.length ?? 0) > 10;
@@ -1186,10 +1188,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error.split('服务端原文：')[0].trim()}</Text>}
             {expanded() && <View testID="turn-activity-details" style={{ gap: 6, paddingLeft: 18, paddingVertical: 3 }}>
               {activity()!.error.includes('服务端原文：') && <Text style={menuLabel()}>{activity()!.error.slice(activity()!.error.indexOf('服务端原文：'))}</Text>}
-              {activity()!.operations.map(step => <Text style={{ ...menuLabel(), color: step.kind === 'tool' ?
-                toolCard('工具', step.body, dark())?.color : ink() }}>
-                {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
-              </Text>)}
+              {activity()!.operations.map(step => <View style={{ gap: 3 }}>
+                <Text style={{ ...menuLabel(), color: step.kind === 'tool' ? toolCard('工具', step.body, dark())?.color : ink() }}>
+                  {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
+                </Text>
+                {step.kind === 'tool' && step.outputPreview && <Text testID="goal-tool-output" style={{ ...menuLabel(), fontFamily: 'monospace', fontSize: 12 }}>{step.outputPreview}</Text>}
+              </View>)}
             </View>}
           </> : savedFailure() ? <>
             <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{r().body.split('服务端原文：')[0].trim()}</Text>
@@ -1485,6 +1489,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </Text>}
               {teamGoal()!.lastGap && teamGoal()!.status === 'running' && <Text style={menuLabel()} class={goalDetailsOpen() ? '' : 'line-clamp-2'}>{teamGoal()!.lastGap}</Text>}
               {goalDetailsOpen() && teamGoal()!.checks?.map(check => <Text style={menuLabel()}>{`${check.passed ? '✓' : '○'} ${check.requirement}`}</Text>)}
+              <Button testID="goal-process-open" onPress={() => goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: teamGoal()!.taskId })} style={menuItem} hoverStyle={controlHover}>
+                <Text style={menuLabel()}>查看完整执行记录</Text>
+              </Button>
+              {!!snapshot().current?.droppedRows && <Text style={menuLabel()}>较早过程已从当前视图折叠，可在完整执行记录中查看。</Text>}
               {!busy() && ['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" onPress={() => void clearGoal()} style={menuItem} hoverStyle={controlHover}>
                 <Text style={menuLabel()}>删除目标（保留聊天与文件）</Text>
               </Button>}
@@ -1595,6 +1603,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         style={{ ...controlSurface, position: 'absolute', top: 0, left: navigationLeft(), width: 32, height: navigationHeight(), zIndex: 9, alignItems: 'center', justifyContent: 'center' }}>
         <DesktopIcon name="panel" color={navigation() ? t.sidebarInk : artAvailable ? t.brand : ink()} testID="icon-navigation" />
       </Button>
+      {goalHistory() && <DesktopGoalHistory scope={goalHistory()!} call={transport} close={() => goalHistory.set(null)} dark={dark()} />}
       {workspaceChoice() && <Dialog testID="new-session-directory" accessibilityLabel="选择新会话的目录" animation="none"
         onOpenChange={e => { if (!e.open) closeWorkspaceChoice(); }}
         style={{ ...popup(), position: 'absolute', left: Math.max(8, (windowSize().width - 460) / 2),

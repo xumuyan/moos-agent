@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Type } from 'typebox';
+import { taskErrorText } from '../../services/agent/errors.mjs';
 
 const evidenceTools = new Set(['read', 'ls', 'grep', 'find', 'bash', 'bash_escalated']);
 const recoverable = new Set(['network', 'rate_limit', 'timeout']);
@@ -19,6 +20,7 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
   const usage = { inputTokens: nonnegative(goal.usage?.inputTokens), outputTokens: nonnegative(goal.usage?.outputTokens),
     requests: nonnegative(goal.usage?.requests) };
   let failures = 0;
+  const publicToolId = (phase, toolCallId) => 'goal-' + createHash('sha256').update(`${goal.id}:${goal.round}:${phase}:${toolCallId}`).digest('hex').slice(0, 48);
   const turn = async (phase, extra) => {
     let live = true;
     persist({ phase, errorCode: null });
@@ -34,7 +36,7 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
           }
           extra.observe?.(type, payload);
           emit(type, { ...payload, ...(typeof payload?.toolCallId === 'string' && {
-            toolCallId: `${goal.id}:${goal.round}:${phase}:${payload.toolCallId}`,
+            toolCallId: publicToolId(phase, payload.toolCallId),
           }), goalId: goal.id, round: goal.round, phase });
         },
       });
@@ -94,7 +96,7 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
       });
       const passed = report?.coversObjective === true && report.checks.every(item => item.passed)
         && !failedCheck && !afterReport;
-      persist({ checks: report?.checks ?? [], lastGap: passed ? null : clipped(report?.summary || audit.text || '独立验收缺少可核对证据'),
+      persist({ checks: report?.checks.map(check => ({ ...check, evidence: check.evidence.map(id => publicToolId('checking', id)) })) ?? [], lastGap: passed ? null : clipped(report?.summary || audit.text || '独立验收缺少可核对证据'),
         phase: passed ? 'verified' : 'continuing' });
       failures = 0;
       if (passed) return { text: report.summary + '\n\n' + work.text };
@@ -102,11 +104,17 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
       if (evidence.size === 0) await delay(1000, options.signal);
     } catch (error) {
       options.signal.throwIfAborted();
-      if (!recoverable.has(error.code)) { persist({ phase: 'waiting', errorCode: error.code ?? 'internal' }); throw error; }
+      if (!recoverable.has(error.code)) {
+        persist({ phase: 'waiting', errorCode: error.code ?? 'internal' });
+        emit('goal_notice', { phase: 'waiting', round: goal.round, errorCode: error.code ?? 'internal', message: taskErrorText(error.code ?? 'internal', error.providerMessage) });
+        throw error;
+      }
       failures++;
       const ms = failures <= 3 ? 1000 * 2 ** (failures - 1) : 60000;
       persist({ phase: failures <= 3 ? 'recovering' : 'waiting', errorCode: error.code,
         lastGap: '上次执行中断，先核对已有成果与副作用，再继续未完成的目标。' });
+      emit('goal_notice', { phase: goal.phase, round: goal.round, errorCode: error.code, retryAfterMs: ms,
+        message: taskErrorText(error.code, error.providerMessage) + `\n${Math.ceil(ms / 1000)} 秒后核对现状并继续。` });
       emit('goal_state', { goalId: goal.id, round: goal.round, phase: goal.phase, errorCode: error.code, retryAfterMs: ms });
       await delay(ms, options.signal);
     }

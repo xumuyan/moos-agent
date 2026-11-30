@@ -102,6 +102,12 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   await app.scroll('id:messages', 600);
   await app.waitFor('text:last.txt');
   await app.screenshot('chat-disclosures.png');
+  await app.press('id:goal-process-open');
+  await app.waitFor('id:goal-process-history');
+  await app.waitFor('id:goal-history-command');
+  await app.waitFor('text:git status: working tree clean');
+  await app.screenshot('goal-full-process.png');
+  await app.press('id:goal-process-close');
   await app.waitFor('id:clear-goal');
   await app.press('id:clear-goal');
   await app.waitUntil(() => !app.shows('id:team-goal-status'));

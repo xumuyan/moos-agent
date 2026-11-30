@@ -12,6 +12,7 @@ import { desktopCommandPreview } from '../../services/agent/timeline-view.mjs';
 import { desktopFixtureModels, startDesktopModelFixture } from './desktop-model-fixture.mjs';
 
 import { readDesktopUsage } from './desktop-usage.mjs';
+import { goalPublicEvents } from './desktop-goal-events.mjs';
 import { desktopTaskStatistics } from './desktop-statistics.mjs';
 import { workspaceAttachment, workspaceDirectory, workspaceLink, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
 import { openDesktopHistory } from './desktop-history.mjs';
@@ -82,7 +83,7 @@ function revealChatTarget(target) {
  * selected in its native panel; it is not an operation exposed with a TSX path.
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
-export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, workspaceFolders = false, revealLink = revealChatTarget } = {}) {
+export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, workspaceFolders = false, revealLink = revealChatTarget, runGoal = runDesktopTeamGoal } = {}) {
   if (!Array.isArray(projectNames) || projectNames.length < 1) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
@@ -237,7 +238,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         ...(policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
         sessionPolicy: { allowedTools, allowDesktopTools: policy.desktopEnabled } };
       try {
-        const execute = () => !goal ? run(execution) : runDesktopTeamGoal(execution, goal, patch => {
+        const execute = () => !goal ? run(execution) : runGoal(execution, goal, patch => {
           Object.assign(goal, patch);
           saveDesktopGoal(store, options.conversation.id, goal);
         });
@@ -260,15 +261,14 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         journal.configured = undefined;
       }
       journal.statistics.observe(event);
+      if (journal.goal) {
+        for (const item of goalPublicEvents(event.type, event.payload, journal.configured?.apiKey ?? liveModels?.routes.get(journal.modelId)?.apiKey)) {
+          store.appendEvent(event.taskId, 'desktop_public', item);
+        }
+        return;
+      }
       const payload = publicPayload(event.type, event.payload, journal.configured?.apiKey ?? liveModels?.routes.get(journal.modelId)?.apiKey);
       if (!payload) return;
-      if (journal.goal && event.type.startsWith('tool_') && (journal.last >= 2800 || journal.bytes >= 768 * 1024)) {
-        if (!journal.goal.toolPreviewLimited) {
-          journal.goal.toolPreviewLimited = true;
-          saveDesktopGoal(store, event.conversationId, journal.goal);
-        }
-        return; // Keep terminal delivery in the private UI page; SQLite retains the full event.
-      }
       const item = { sequence: ++journal.last, type: event.type, payload };
       const bytes = Buffer.byteLength(JSON.stringify(item));
       journal.events.push({ item, bytes }); journal.bytes += bytes;
@@ -683,7 +683,10 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           const created = scheduler.submit({ conversationId: p.sessionId, message: p.text, persistentGoal: !!goal,
             ...(draftTitle && { prepare: () => store.createConversation(p.projectId, draftTitle, p.sessionId) }),
             onCreate: t => {
-              if (goal) saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));
+              if (goal) {
+                saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));
+                store.setSetting('desktop.events-version.' + t.id, '1');
+              }
               if (history) store.setSetting(receiptKey, JSON.stringify({
                 id: t.id, projectId: p.projectId, opening, teamGoal: p.teamGoal, imageBatch: p.imageBatch, modelId, reasoningEffort, retryOf: p.retryOf,
               }));
@@ -708,9 +711,22 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           if (p.cursor !== null) {
             if (typeof p.cursor !== 'string' || p.cursor.length > 64 || !p.cursor.startsWith(`${found.id}:`)) reject('invalid_cursor');
             const value = p.cursor.slice(found.id.length + 1);
-            if (!/^(0|[1-9][0-9]{0,9})$/.test(value)) reject('invalid_cursor'); after = Number(value);
+            if (!/^(0|[1-9][0-9]{0,15})$/.test(value)) reject('invalid_cursor'); after = Number(value);
+            if (!Number.isSafeInteger(after)) reject('invalid_cursor');
           }
           const journal = journals.get(found.id);
+          if (store.getSetting('desktop.events-version.' + found.id) === '1') {
+            let page;
+            try { page = store.publicEventPage(found.id, after, p.limit); } catch { reject('invalid_cursor'); }
+            const recorded = readDesktopGoal(store, p.sessionId);
+            const teamGoal = recorded?.taskId === found.id ? desktopGoalView(store, recorded) : undefined;
+            const ended = terminal.has(found.status);
+            return { task: taskView(found), terminal: ended, events: page.events,
+              cursor: `${found.id}:${page.next}`, hasMore: page.hasMore, eventProtocol: 'durable-v1',
+              ...(teamGoal && { teamGoal }),
+              ...(ended && !page.hasMore && journal ? { statistics: journal.statistics.snapshot(),
+                ...(journal.changes && { workspaceChanges: journal.changes }) } : {}) };
+          }
           if (!journal) reject(history ? 'cursor_expired' : 'not_found');
           if (after < journal.floor) reject('cursor_expired');
           if (after > journal.last) reject('invalid_cursor');

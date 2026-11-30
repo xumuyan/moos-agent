@@ -38,6 +38,9 @@ test('goal streams work and repeats the same gap until independent evidence pass
   assert.equal(box.events.filter(e => e.type === 'text_delta' && e.payload.phase === 'working').length, 12);
   assert.equal(box.goal.usage.inputTokens, 36000000);
   assert.equal(box.goal.usage.requests, 12);
+  const auditEvent = box.events.findLast(e => e.type === 'tool_end' && e.payload.phase === 'checking');
+  assert.deepEqual(box.goal.checks[0].evidence, [auditEvent.payload.toolCallId]);
+  assert.ok(auditEvent.payload.toolCallId.length < 200);
 });
 
 test('success prose and a verdict without successful current audit evidence never complete a goal', async () => {
@@ -75,6 +78,7 @@ test('network recovery continues the same session with cancellable backoff and r
     assert.match(options.task.text, /已有/); return { text: '恢复成功' };
   } });
   assert.deepEqual(delays, [1000, 2000, 4000, 60000]);
+  assert.equal(box.events.filter(e => e.type === 'goal_notice' && e.payload.errorCode === 'network').length, 4);
   assert.equal(calls, 5); assert.equal(box.goal.phase, 'verified'); assert.ok(answer.text);
   assert.ok(box.updates.some(p => p.phase === 'waiting'));
 });

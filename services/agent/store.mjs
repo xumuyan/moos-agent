@@ -286,6 +286,21 @@ export class Store {
     const event = this.#one('SELECT * FROM events WHERE id = ?', Number(result.lastInsertRowid));
     return { ...event, payload: JSON.parse(event.payload) };
   }
+  publicEventPage(taskId, after = 0, limit = 100) {
+    this.getTask(taskId);
+    if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error('Invalid public event cursor');
+    if (after && !this.#one("SELECT id FROM events WHERE id = ? AND taskId = ? AND type = 'desktop_public'", after, taskId)) throw new Error('Invalid public event cursor');
+    const rows = this.#all("SELECT id, payload FROM events WHERE taskId = ? AND id > ? AND type = 'desktop_public' ORDER BY id LIMIT ?", taskId, after, limit + 1);
+    const events = []; let bytes = 0;
+    for (const row of rows) {
+      const event = { ...JSON.parse(row.payload), sequence: row.id };
+      const size = Buffer.byteLength(JSON.stringify(event));
+      if (size > 64 * 1024) throw new Error('Oversized public event');
+      if (events.length >= limit || bytes + size > 64 * 1024) break;
+      events.push(event); bytes += size;
+    }
+    return { events, next: events.at(-1)?.sequence ?? after, hasMore: events.length < rows.length };
+  }
   listEvents(taskId, after = 0) {
     if (!Number.isSafeInteger(after) || after < 0) throw new Error('Invalid event cursor');
     if (taskId !== undefined) this.getTask(taskId);

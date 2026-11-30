@@ -335,3 +335,31 @@ test('conversation rename is persistent, scoped, bounded and preserves task hist
   try { assert.equal(reopened.getConversation(c.id).title, '新名称'); }
   finally { reopened.close(); }
 });
+
+test('durable public events page beyond 4096, survive reopening, and reject foreign or raw event cursors', async t => {
+  const { store, path, dbPath } = await fixture(t);
+  const project = await store.addProject(path), chat = store.createConversation(project.id);
+  const task = store.createTask({ conversationId: chat.id, message: 'goal' });
+  let raw, other;
+  store.transaction(() => {
+    for (let n = 0; n < 4300; n++) {
+      raw = store.appendEvent(task.id, 'usage', { inputTokens: 1 }).id;
+      store.appendEvent(task.id, 'desktop_public', { type: 'text_delta', payload: { delta: `${n}😀`, truncated: false } });
+    }
+    other = store.createTask({ conversationId: chat.id, message: 'other' });
+  });
+  const foreign = store.appendEvent(other.id, 'desktop_public', { type: 'text_delta', payload: { delta: 'foreign' } }).id;
+  assert.throws(() => store.publicEventPage(task.id, raw), /cursor/);
+  assert.throws(() => store.publicEventPage(task.id, foreign), /cursor/);
+  const reopened = new Store({ dbPath });
+  try {
+    let cursor = 0, count = 0, more;
+    do {
+      const page = reopened.publicEventPage(task.id, cursor, 100);
+      assert.ok(page.events.every(e => e.sequence > cursor && !JSON.stringify(e).includes('foreign')));
+      count += page.events.length; cursor = page.next; more = page.hasMore;
+    } while (more);
+    assert.equal(count, 4300); assert.ok(cursor > 4096);
+    assert.equal(reopened.publicEventPage(task.id, cursor).events.length, 0);
+  } finally { reopened.close(); }
+});

@@ -31,6 +31,7 @@ export type DesktopModelCatalog = { options: DesktopModel[]; defaultId: string }
 // Host root, not a full filesystem path or a value accepted by any request.
 export type Session = { id: string; projectId: string; title: string; pinned?: true; preview?: { workspaceLabel: string; workspacePath?: string; createdAt: string } };
 export type PublicEvent = { sequence: number } & (
+  { type: 'goal_notice'; payload: { message: string; errorCode: string; phase?: string; round?: number } } |
   { type: 'text_delta'; payload: { delta: string; truncated: boolean } } |
   { type: 'task_state'; payload: { status: TaskStatus; errorCode: string | null } } |
   { type: 'tool_start'; payload: { toolCallId: string; toolName: string; commandPreview?: string } } |
@@ -106,7 +107,7 @@ export type Calls = {
   'tasks.submit': { params: Scope & { requestId: string; text: string; draft?: true; modelId?: string; reasoningEffort?: string; teamGoal?: TeamGoalAction; imageBatch?: string; retryOf?: string }; result: { task: Task; replayed: boolean; session?: Session; teamGoal?: TeamGoal; assets?: LocalAsset[] } };
   'tasks.cancel': { params: TaskRef; result: { task: Task } };
   'tasks.events': { params: TaskRef & { cursor: string | null; limit: number }; result: {
-    task: Task; terminal: boolean; events: PublicEvent[]; cursor: string; hasMore: boolean; statistics?: DesktopTaskStatistics; teamGoal?: TeamGoal; workspaceChanges?: WorkspaceChanges;
+    task: Task; eventProtocol?: 'durable-v1'; terminal: boolean; events: PublicEvent[]; cursor: string; hasMore: boolean; statistics?: DesktopTaskStatistics; teamGoal?: TeamGoal; workspaceChanges?: WorkspaceChanges;
   } };
 };
 export type Method = keyof Calls;

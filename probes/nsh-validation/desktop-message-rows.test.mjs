@@ -99,3 +99,14 @@ test('a running turn shows the analysis caption until visible progress arrives',
   assert.equal(state([...rows, { role: 'PI 公开文本', body: '已开始回复。' }], 'running'), '正在处理');
   assert.equal(state([...rows, { role: '工具', body: 'tool_start · bash' }], 'running'), '正在处理');
 });
+
+test('goal process preserves actual output and full public progress while ordinary short updates remain concise', () => {
+  const long = '实际公开进展'.repeat(100);
+  const goal = presentTurns([{ role: '你', body: '目标' }, { role: 'PI 公开文本', body: long, phase: 'working', round: 2 },
+    { role: '工具', body: 'tool_end · bash', outputPreview: '真实命令输出', phase: 'working' },
+    { role: 'PI 公开文本', body: '核验中', phase: 'checking' }], { live: true, stopping: false, error: '', state: 'running' }, new Map());
+  const process = JSON.parse(goal.find(row => row.role === '执行过程').body);
+  assert.ok(process.operations.some(step => step.body === long));
+  assert.ok(process.operations.some(step => step.outputPreview === '真实命令输出'));
+  assert.equal(toolCard('工具', 'tool_end · goal_verdict', false).label, '目标验收 · 完成');
+});

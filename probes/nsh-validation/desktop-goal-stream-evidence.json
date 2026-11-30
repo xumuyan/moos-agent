@@ -1,0 +1,188 @@
+{
+  "base": "1871fec48f70019c4e2c910b3227b5357d9a87ac",
+  "previousInputs": {
+    "PLAN.md": "a8aeeccd228c562542928b3319e441f70c00b6670b100faea5340a5a7a2d3864",
+    "docs/superpowers/plans/2026-11-30-persistent-goal-mode.md": "78cbd30a1f0d9c0b401f660f517898467f62a375b8a48737daf169f645e2484e",
+    "operatelog.md": "c6e1c8f7dc0ca5f1e7f14becd1473d393ab89b0b6a1f657b0ff99c090bace79e",
+    "packages/pi-runtime/goal-runtime.mjs": "4b5f4b6cb4ad351a6926c5b47644409d18e49a06d2ee370a75a0cad44acdf55b",
+    "packages/pi-runtime/goal-runtime.test.mjs": "522a111b03dc63b7700d8275b582bb1544bb87e01d728796f868e00ba797169b",
+    "probes/nsh-validation/DesktopView.tsx": "1b03b5eeb63b88507540ff90a71c6b4ec375312000412cdb6addf5534837cbde",
+    "probes/nsh-validation/desktop-contract.ts": "fc0964bea68dca8d28074c2ac32fce95766769b7d8f47d9f9c2573c530e0cdea",
+    "probes/nsh-validation/desktop-host.mjs": "06d39aaed3e5683ed63f82fe1df8202cb268a17fcbedb1dc3327c52f8c4d3298",
+    "probes/nsh-validation/desktop-management-check.tsx": "98fa6953fed0e6f617382388559f3a21774b55721fe967b39e2b20491caac2a7",
+    "probes/nsh-validation/desktop-management-fixture.ts": "11f2af4d4a46cd506b7684d17d76964d3d3a24a5a631603ef1a54a93a0799c66",
+    "probes/nsh-validation/desktop-message-rows.test.mjs": "f54462482f084b7c1a2548066c454ce01a54356937ff7a9b06d115a3fa8ed15d",
+    "probes/nsh-validation/desktop-package.mjs": "8bb3b0c9d37702a0d3ea1b2470208dad58090b93c7eaaf0aaec58e3c52f8bcc1",
+    "probes/nsh-validation/desktop-theme.ts": "bf8cd47215c061ce02599cb5e8ba2b154e0383662901348fbf3b40cc436e8c34",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "e01c88814a57bc9f997d1eb986f780ce767d1d84d82c565462f315be01df2099",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "3d2cf9358ff7167e66d229e1ff27ae432e08d5a96f5a59e125cd3b43caddf689",
+    "services/agent/store.mjs": "78ee1f789164133fc2b47a9716e8c47c6cc0c4f1c8988c811f904f94237e4b09",
+    "services/agent/store.test.mjs": "090817f18109137b063a12133e528bdcc016c32aa3fb21b787eec1ce5d4166cd",
+    "tests/nsh_composer_provenance.py": "99a69758382e615b7f9117b9da731d6e32ec6e02a7e99969dff6155e98084354",
+    "tests/test_nsh_desktop_appkit_chat.py": "578ccd546c8761c542a434bbd2af5991f38acff4faf195e28099cab44aabb2b4",
+    "tests/test_nsh_desktop_appkit_package.py": "82e70349a60b959b07685de58685686a7870ee8e690a500e23d28b4435c6e29f"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 366477,
+      "sha256": "b8c6938c292da7ae02d62ecdb3a1cec02ecd299ef745d578af791b328e388d6a"
+    },
+    "docs/superpowers/plans/2026-11-30-persistent-goal-mode.md": {
+      "bytes": 4443,
+      "sha256": "eab5183efa877a4f2dfec1d79f5d16f87078edc4ff39908d09cfaddcd4b0cb0f"
+    },
+    "operatelog.md": {
+      "bytes": 1131299,
+      "sha256": "950ed3e9e57d72f89266ca2a4147f6c99aea6a3302ad608fe289d0f52c65b747"
+    },
+    "packages/pi-runtime/goal-runtime.mjs": {
+      "bytes": 8828,
+      "sha256": "7c892afd1d687ed9e817b71172ff07f4a2fefeaed40ea191b8b277690396a488"
+    },
+    "packages/pi-runtime/goal-runtime.test.mjs": {
+      "bytes": 7277,
+      "sha256": "dd1234020f556060ff4c9fecbe002afeba2021a1e5977ac735b779cbb0e5fd27"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 127912,
+      "sha256": "0fb7771a9fed78d1e29365bcecf8845e77df270a242f32d7f08fff966d52ed69"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 13508,
+      "sha256": "d6fc5419b32b330f9dfb6dabdbe551cfc240864ca67f555ca4619d2a3ed69eb4"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 48891,
+      "sha256": "8bc9dc56db4155d4a5a6c163f642c0c2fe17f821021a73d7b9dc3a5e765cbf25"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 28704,
+      "sha256": "8caacd00d29c8a476708f0af8a313247947aab2cf309ef97a7672b1cfbe37e23"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 11763,
+      "sha256": "99c449b5a362524866338c2ae49d227d379ca06ebcff024e8092f48b68b795e7"
+    },
+    "probes/nsh-validation/desktop-message-rows.test.mjs": {
+      "bytes": 6513,
+      "sha256": "6124d47f0fb221730ad7f9a35d85662c402237c2ebaee535d872e3a9bbe1f360"
+    },
+    "probes/nsh-validation/desktop-package.mjs": {
+      "bytes": 6050,
+      "sha256": "7e3f51bdbef9e6c5b203fe99fbd19f47dcaa5db20ed7f14622812f70a8b70ad3"
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "bytes": 13293,
+      "sha256": "c8aa048de120f31b379b3292ef861ddf8b0751ec3fddbade248c3db9b56ac2fa"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 17385,
+      "sha256": "1e818994ba0461eb2d0c8c4df87f1387a2d277980256f1ea5cb74fb4afb9be0e"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21152,
+      "sha256": "d4a537ffaf7a7d3f3cf1b4bce77a78a568f7b47aa1c7414208b6df21a052a5b4"
+    },
+    "services/agent/store.mjs": {
+      "bytes": 27439,
+      "sha256": "43b9dd7c7b9f9441a2306a0e9a019311f84f665a18762c372fb858a215ed0708"
+    },
+    "services/agent/store.test.mjs": {
+      "bytes": 21443,
+      "sha256": "27cdd5118c33b8b603be44004ed8e0f04da53bed78fcc1f16e5802c274f3dd92"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 8504,
+      "sha256": "0b935070cc8d0b37897962d5d8809d84a37332e62692447dc13e6385a1936d60"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 42569,
+      "sha256": "78258fa56e81a812b84cf5f3499b7ffa0ee211c642afc6e5cd809c99242c0fae"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 7646,
+      "sha256": "5a851f3d1f95ed6b61ecf6f7c512e9305ee02f198dc24e2e2c7933ec0d9b873b"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/DesktopGoalHistory.tsx": {
+      "bytes": 5256,
+      "sha256": "f2fcfd7e46b40d244c2f982c4b2c0d30267bd6144aa9c2c35a2c4ddd4c02044b"
+    },
+    "probes/nsh-validation/desktop-goal-events.mjs": {
+      "bytes": 2805,
+      "sha256": "af878b053dbaf8d7afdc7b107f043d27adc856d76e3c2f4ea9e951cf78726499"
+    },
+    "probes/nsh-validation/desktop-goal-events.test.mjs": {
+      "bytes": 2759,
+      "sha256": "16634c587dfe24c33c7854c5c62dc98a277c340462e2eab2f439a01dad60fdaf"
+    },
+    "probes/nsh-validation/desktop-goal-stream.test.mjs": {
+      "bytes": 3024,
+      "sha256": "9cc45d9b2fa70925ee39b4c1b4ec44cde12b9c01180df381609453bffe47b715"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 13313,
+      "sha256": "4a9d605f4123be8f0bce64192391ca5385163ee8f658dcea5b35ae0233f9f03b"
+    },
+    "probes/nsh-validation/desktop-session-controller.test.mjs": {
+      "bytes": 4585,
+      "sha256": "e445bb65a84ac6925f66ba80198fe8354f663e6a2433405842d59eb94c7b0368"
+    },
+    "tests/test_nsh_goal_mode.py": {
+      "bytes": 1537,
+      "sha256": "e0ceada179f8ca61f40ae8c2db5ac5ee819ae6686d93de648366c35f61d452f8"
+    }
+  },
+  "wire": {
+    "pageBytes": 65536,
+    "pageItems": 100,
+    "survivesHostRestart": true,
+    "schemaMigration": false
+  },
+  "viewport": {
+    "rows": 1024,
+    "textUnits": 1048576,
+    "usesIndependentDurableCursor": true
+  },
+  "tests": {
+    "firstCombined": {
+      "passed": 47,
+      "failed": 0
+    },
+    "finalFreeze": {
+      "passed": 49,
+      "failed": 0,
+      "log": "artifacts/goal-mode/durable-freeze.log"
+    },
+    "docs": {
+      "passed": 272,
+      "failed": 3,
+      "total": 275
+    },
+    "currentProductTypecheck": {
+      "passed": true,
+      "log": "artifacts/goal-mode/stream-typecheck-fixed.log",
+      "firstAttempt": "fixture App entry overwritten; preserved failure log"
+    }
+  },
+  "native": {
+    "lifecycleRerun": {
+      "passed": 22,
+      "failed": 0,
+      "directory": "artifacts/nsh-validation/desktop-theme/run-zFmsxI"
+    },
+    "streamSuite": {
+      "passed": 21,
+      "failed": 1,
+      "directory": "artifacts/nsh-validation/desktop-theme/run-4D4wz1"
+    },
+    "copyRecheck": {
+      "passed": 1,
+      "failed": 0,
+      "log": "artifacts/goal-mode/native-copy-recheck.log"
+    }
+  },
+  "installed": false,
+  "fullGoalComplete": false
+}
