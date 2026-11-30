@@ -1,0 +1,78 @@
+{
+  "base": "eaae0bfd60fd52237d36a5ddf659977b674cac01",
+  "scope": "N01-D3.G01 runtime unit only; desktop integration pending",
+  "previousInputs": {
+    "PLAN.md": "1bb49a7e1308193922e0810c8d43d0aebc299d311ebaa06a070750202bee8846",
+    "operatelog.md": "66f5382cfc31328b6216e5826332d13c3f89f559b8f8a745f336c6ecec7e2e26",
+    "tests/nsh_composer_provenance.py": "ef33d08e270266265297d121aea27fd8689200d0cde230ee4f56a6e6ceeca931",
+    "tests/test_nsh_desktop_appkit_chat.py": "0b9ed4331ee8445d933b6b05a73d0d862b1e069a31bb488f54aced6ea515b673",
+    "tests/test_nsh_desktop_appkit_package.py": "e26306c93f3e76bc6cdd296f831719c6883416bfa93478c2abafd575e1212c09"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 363804,
+      "sha256": "4f34e85d091b93e98fbcb47f0f8ebaafe51d3b7b190d450a87c96b3a645ad2ee"
+    },
+    "operatelog.md": {
+      "bytes": 1125317,
+      "sha256": "5989c450cb613914a041cb4a345fde7c74614855f9d875644bb7315da9b4fe75"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 8197,
+      "sha256": "dd3465a26e392f15d25ed1a951b291ef86789bfe1870ad0e54f5ac3f8b3baa93"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 41388,
+      "sha256": "fadf51c4b758fc8e1a40589d27ebe5af260e9f1ae4fd7fae89f3cf473eca578b"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 7398,
+      "sha256": "590067a38bbad7a3d2026b51defc731af317a6b599f203f5fe6710d693a2c164"
+    }
+  },
+  "addedInputs": {
+    "packages/pi-runtime/goal-runtime.mjs": {
+      "bytes": 7863,
+      "sha256": "55058477a233b9104cebffa48f6fce04bdc31ef6143ff562387e375564250cb2"
+    },
+    "packages/pi-runtime/goal-runtime.test.mjs": {
+      "bytes": 5740,
+      "sha256": "b96ae068ce0b08affff13d8b1289644a64a501e02db8a9427151ceeb4f1597d8"
+    },
+    "docs/superpowers/specs/2026-11-30-persistent-goal-mode-design.md": {
+      "bytes": 8232,
+      "sha256": "20a7ef3ebec6b38abb4ed4f24d56d1579e4da66718b83575556b3868eb78e919"
+    },
+    "docs/superpowers/plans/2026-11-30-persistent-goal-mode.md": {
+      "bytes": 3948,
+      "sha256": "78cbd30a1f0d9c0b401f660f517898467f62a375b8a48737daf169f645e2484e"
+    },
+    "packages/pi-runtime/goal-sdk.test.mjs": {
+      "bytes": 4214,
+      "sha256": "5100ab1a4c0e224c3ca11d9afd9564e305bb059e4f511dc2eacb92ff4f710a8b"
+    }
+  },
+  "unitTests": {
+    "passed": 6,
+    "failed": 0,
+    "injectedRunner": true,
+    "realPi": false,
+    "syntheticInputTokens": 36000000,
+    "rounds": 12
+  },
+  "installed": false,
+  "fullGoalComplete": false,
+  "realPiLoopback": {
+    "passed": 1,
+    "requests": 5,
+    "realFileTools": true,
+    "upstream": "local synthetic only",
+    "productionChanged": false
+  },
+  "docs": {
+    "total": 273,
+    "passed": 270,
+    "failed": 3
+  },
+  "core": "running; observed PI deadline failures; final result pending"
+}

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from nsh_composer_provenance import desktop_provider_errors_evidence, desktop_reconnect_evidence, desktop_workspace_registry_evidence, desktop_view_refresh_evidence, desktop_workspace_choice_evidence, desktop_chat_links_evidence, desktop_image_actions_permissions_evidence, desktop_chat_recovery_evidence, desktop_inline_attachment_evidence, desktop_chat_image_copy_evidence, desktop_workbench_workflows_evidence, desktop_image_generation_evidence, desktop_return_latest_evidence, desktop_reasoning_labels_evidence, desktop_usage_evidence, desktop_image_preview_evidence, desktop_composer_font_evidence, desktop_composer_layout_evidence, desktop_session_completion_evidence, desktop_analysis_caption_evidence, desktop_command_preview_evidence, desktop_archive_evidence, desktop_first_draft_evidence, desktop_session_switch_evidence, desktop_startup_splash_evidence, desktop_import_evidence, desktop_turn_layout_evidence, desktop_workspace_layout_evidence, desktop_workspace_migration_evidence, desktop_management_evidence, desktop_team_goal_evidence, idle_host_evidence, successor_input
+from nsh_composer_provenance import desktop_goal_runtime_evidence, desktop_provider_errors_evidence, desktop_reconnect_evidence, desktop_workspace_registry_evidence, desktop_view_refresh_evidence, desktop_workspace_choice_evidence, desktop_chat_links_evidence, desktop_image_actions_permissions_evidence, desktop_chat_recovery_evidence, desktop_inline_attachment_evidence, desktop_chat_image_copy_evidence, desktop_workbench_workflows_evidence, desktop_image_generation_evidence, desktop_return_latest_evidence, desktop_reasoning_labels_evidence, desktop_usage_evidence, desktop_image_preview_evidence, desktop_composer_font_evidence, desktop_composer_layout_evidence, desktop_session_completion_evidence, desktop_analysis_caption_evidence, desktop_command_preview_evidence, desktop_archive_evidence, desktop_first_draft_evidence, desktop_session_switch_evidence, desktop_startup_splash_evidence, desktop_import_evidence, desktop_turn_layout_evidence, desktop_workspace_layout_evidence, desktop_workspace_migration_evidence, desktop_management_evidence, desktop_team_goal_evidence, idle_host_evidence, successor_input
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,6 +105,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_workspace_registry_evidence(), name, current)
             current = successor_input(self, desktop_reconnect_evidence(), name, current)
             current = successor_input(self, desktop_provider_errors_evidence(), name, current)
+            current = successor_input(self, desktop_goal_runtime_evidence(), name, current)
             self.assertEqual(current, sha(ROOT / name), name)
         entry = 'probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx'
         entry_hash = successor_input(self, team_goal, entry, self.evidence['check']['entry'])
@@ -134,6 +135,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, json.loads((PROBE / 'desktop-workspace-install-handoff.json').read_text()), path, current)
             current = successor_input(self, desktop_reconnect_evidence(), path, current)
             current = successor_input(self, desktop_provider_errors_evidence(), path, current)
+            current = successor_input(self, desktop_goal_runtime_evidence(), path, current)
             self.assertEqual(current, sha(ROOT / path), path)
         self.assertEqual(evidence['native']['passed'], 18)
         self.assertTrue(evidence['native']['bridgeStubbed'])
@@ -160,6 +162,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             expected = successor_input(self, json.loads((PROBE / 'desktop-workspace-install-handoff.json').read_text()), path, expected)
             expected = successor_input(self, desktop_reconnect_evidence(), path, expected)
             expected = successor_input(self, desktop_provider_errors_evidence(), path, expected)
+            expected = successor_input(self, desktop_goal_runtime_evidence(), path, expected)
             self.assertEqual(expected, sha(ROOT / path), path)
         self.assertEqual(data['native'], {'pass': 19, 'fail': 0, 'chooserStubbed': True})
         pipe = data['privatePipe']
@@ -374,6 +377,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_workspace_registry_evidence(), name, current)
             current = successor_input(self, desktop_reconnect_evidence(), name, current)
             current = successor_input(self, desktop_provider_errors_evidence(), name, current)
+            current = successor_input(self, desktop_goal_runtime_evidence(), name, current)
             self.assertEqual(current['sha256'], sha(ROOT / name), name)
         for name, expected in {**data['localReceipts'], **data['archives']}.items():
             path = ROOT / name
@@ -471,6 +475,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             current = successor_input(self, desktop_workspace_registry_evidence(), name, current)
             current = successor_input(self, desktop_reconnect_evidence(), name, current)
             current = successor_input(self, desktop_provider_errors_evidence(), name, current)
+            current = successor_input(self, desktop_goal_runtime_evidence(), name, current)
             self.assertEqual(current['sha256'], sha(ROOT / name), name)
         self.assertTrue(data['localReceipts'])
         for name, expected in data['localReceipts'].items():
@@ -552,6 +557,7 @@ class AppKitChatEvidenceTests(unittest.TestCase):
             expected = successor_input(self, desktop_workspace_registry_evidence(), name, expected)
             expected = successor_input(self, desktop_reconnect_evidence(), name, expected)
             expected = successor_input(self, desktop_provider_errors_evidence(), name, expected)
+            expected = successor_input(self, desktop_goal_runtime_evidence(), name, expected)
             self.assertEqual(expected['sha256'], sha(ROOT / name), name)
         self.assertEqual(sum(p.endswith('/pruned-runtime.json') for p in data['localReceipts']), 2)
         for name, expected in data['localReceipts'].items():

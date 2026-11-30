@@ -1266,3 +1266,16 @@ M01 探针测试命令：`npm test`；构建：`npm run build:probe`；包内离
 - E124（P03.13 会话恢复子项）的证据文件 `artifacts/fork-recovery-restart/final/gui/recovery-gDj96a/report.json` 与 `restart-view.png` 于 2026-11-19 上午被外部磁盘清理（清理仓库 moos-maintenance 人工首轮）误删，不可恢复（无快照/备份/副本）。文档检查 `python3 -m unittest discover -s tests` 当前 195 项 194 通过、1 失败（test_fork_restart_recovery_evidence_and_plan_state），该项不得视为通过，亦不伪造替代证据。
 - **解除条件**：在本机重跑 fork-recovery-restart QA（`artifacts/fork-recovery-restart/validate.sh`/`gui.mjs` 为复跑入口）重新生成 report.json 与 restart-view.png；若新恢复目录名不同，同步更新 `docs/evidence/desktop/p03-fork-restart.json` 的 `evidence.directory`。重跑需模型与构建环境，属 Moos 工作流任务。
 - 防复发：外部清理脚本已改为 recovery-* 递归「删大保小」（清理仓库 maintenance 脚本 5/5 测试），并在 Moos AGENTS.md 新增「构建产物与验证快照即时清理」小节统一规则。
+
+
+## N01-D3.G 目标模式替换（2026-11-30，实施中）
+
+用户批准 `docs/superpowers/specs/2026-11-30-persistent-goal-mode-design.md`，执行计划见同名 plans 文件。完整目标不变，不限累计 Token、轮数与目标总时长，完成须实际验收。
+
+- [ ] G01 独立 PI 目标执行器：新增工作/验收循环、实时事件、成功工具证据与退避取消；注入式专项 6/6，真实 PI、Host 和窗口尚未接入，不能宣称已交付。
+- [ ] G02 会话持久化、目标总时限豁免、停止与删除竞态。
+- [ ] G03 持久过程分页和超过旧轮询/序号边界的增量界面。
+- [ ] G04 目标入口、详情、等待原因、图片及桌面工具兼容。
+- [ ] G05 全量测试、隔离原生验收、提交与 GitHub 核对；正式安装另待用户授权。
+
+基线问题：两处中途文字过滤、2800 事件工具截断、4096 序号/2400 轮询限制、两小时总超时及重复验收差距即结束。旧专项3/3不覆盖新语义。当前仅G01核心单元具备证据，整体未完成。

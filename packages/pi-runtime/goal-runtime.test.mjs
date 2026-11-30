@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runPiGoal } from './goal-runtime.mjs';
+import { TaskFailure } from '../../services/agent/errors.mjs';
+
+function fixture() {
+  const controller = new AbortController(), events = [];
+  const goal = { id: 'goal-1', objective: '实现并验证全部要求', round: 0 };
+  const options = { task: { id: 'task-1' }, conversation: { id: 'session-1' }, signal: controller.signal,
+    sessionPolicy: { allowedTools: ['read', 'write', 'bash'] }, emit: (type, payload) => events.push({ type, payload }) };
+  const updates = [];
+  return { controller, events, goal, options, updates, update(patch) { updates.push(patch); Object.assign(goal, patch); } };
+}
+async function verdict(options, { passed = true, evidence = true, failed = false, summary = '核实完整目标', wrongEvidence = false } = {}) {
+  if (evidence) options.emit('tool_end', { toolName: 'bash', toolCallId: 'check', isError: failed });
+  const report = options.sessionPolicy.customTools.find(t => t.name === 'goal_verdict');
+  await report.execute('report', { coversObjective: true, summary,
+    checks: [{ requirement: '完整目标的全部要求', passed, evidence: wrongEvidence ? ['foreign'] : evidence ? ['check'] : [] }] }, options.signal);
+  return { text: summary };
+}
+
+test('goal streams work and repeats the same gap until independent evidence passes, without token or round budgets', async () => {
+  const box = fixture(); let work = 0, audit = 0;
+  const run = async options => {
+    if (options.sessionPolicy.customTools?.some(t => t.name === 'goal_verdict')) {
+      audit++; return verdict(options, { passed: audit === 12, summary: '仍需补齐同一个验收条件' });
+    }
+    work++; assert.equal(options.conversation.id, 'session-1');
+    options.emit('text_delta', { delta: '本轮真实进展' });
+    options.emit('usage', { inputTokens: 3000000, outputTokens: 100 });
+    return { text: '实现结果，仅供独立核验' };
+  };
+  const answer = await runPiGoal(box.options, box.goal, box.update, { run });
+  assert.equal(work, 12); assert.equal(audit, 12);
+  assert.equal(box.goal.phase, 'verified'); assert.equal(box.goal.round, 12);
+  assert.ok(answer.text.includes('仍需补齐'));
+  assert.equal(box.events.filter(e => e.type === 'text_delta' && e.payload.phase === 'working').length, 12);
+  assert.equal(box.goal.usage.inputTokens, 36000000);
+  assert.equal(box.goal.usage.requests, 12);
+});
+
+test('success prose and a verdict without successful current audit evidence never complete a goal', async () => {
+  const box = fixture(); let audits = 0;
+  await assert.rejects(runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (!options.sessionPolicy.customTools?.length) return { text: '全部完成' };
+    audits++;
+    if (audits === 1) return { text: '没有调用验收工具但声称成功' };
+    if (audits === 2) { await assert.rejects(verdict(options, { evidence: false }), /evidence/); return { text: '缺少证据' }; }
+    if (audits === 3) { await assert.rejects(verdict(options, { wrongEvidence: true }), /evidence/); return { text: '外部工具 ID' }; }
+    box.controller.abort(); return { text: '停止' };
+  } }), /abort/i);
+  assert.equal(audits, 4); assert.notEqual(box.goal.phase, 'verified');
+});
+
+test('failed checks and work performed after a verdict invalidate completion', async () => {
+  const box = fixture(); let audits = 0;
+  const result = await runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (!options.sessionPolicy.customTools?.length) return { text: '产物' };
+    audits++;
+    if (audits === 1) { await assert.rejects(verdict(options, { failed: true }), /evidence/); return { text: '失败' }; }
+    const result = await verdict(options);
+    if (audits === 2) options.emit('tool_end', { toolName: 'write', toolCallId: 'late-edit', isError: false });
+    return result;
+  } });
+  assert.equal(audits, 3); assert.equal(box.goal.phase, 'verified'); assert.ok(result.text);
+});
+
+test('network recovery continues the same session with cancellable backoff and retains useful output', async () => {
+  const box = fixture(); let calls = 0; const delays = [];
+  const answer = await runPiGoal(box.options, box.goal, box.update, { delay: async ms => delays.push(ms), run: async options => {
+    if (options.sessionPolicy.customTools?.length) return verdict(options);
+    calls++;
+    if (calls <= 4) { options.emit('text_delta', { delta: '已观察现状' }); throw new TaskFailure('network'); }
+    assert.match(options.task.text, /已有/); return { text: '恢复成功' };
+  } });
+  assert.deepEqual(delays, [1000, 2000, 4000, 60000]);
+  assert.equal(calls, 5); assert.equal(box.goal.phase, 'verified'); assert.ok(answer.text);
+  assert.ok(box.updates.some(p => p.phase === 'waiting'));
+});
+
+test('manual stop cancels retry wait and rejects late events without more requests', async () => {
+  const box = fixture(); let calls = 0;
+  await assert.rejects(runPiGoal(box.options, box.goal, box.update, { delay: async (_ms, signal) => {
+    box.controller.abort(); signal.throwIfAborted();
+  }, run: async options => { calls++; throw new TaskFailure('rate_limit'); } }), /abort/i);
+  assert.equal(calls, 1); assert.notEqual(box.goal.phase, 'verified');
+});
+
+test('authentication failure records an actionable waiting state and does not blindly retry', async () => {
+  const box = fixture(); let calls = 0;
+  await assert.rejects(runPiGoal(box.options, box.goal, box.update, { run: async () => {
+    calls++; throw new TaskFailure('auth');
+  } }), e => e.code === 'auth');
+  assert.equal(calls, 1); assert.equal(box.goal.phase, 'waiting'); assert.equal(box.goal.errorCode, 'auth');
+});
