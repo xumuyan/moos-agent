@@ -1,0 +1,109 @@
+{
+  "base": "9f7b8b781e110dca3177f0f8d33f437714075042",
+  "previousInputs": {
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "99ce4cae08cbc37e9e2d330071179fd9968678b650af5d86593ede3e1214c60d",
+    "tests/nsh_composer_provenance.py": "dd63eb762d443024354d8938255dce5888de24d1420f610bb801e112cbe92893",
+    "tests/test_nsh_desktop_appkit_chat.py": "a1d534ff0ec379b1589d01a87fc9f5e1620b2a5994a421199de66af867d96312",
+    "tests/test_nsh_desktop_appkit_package.py": "1eaafee406efa13ad8087da2b01dff0c6ddde038bb411cb4d61c49c9aef85aff",
+    "tests/test_nsh_goal_mode.py": "e0ceada179f8ca61f40ae8c2db5ac5ee819ae6686d93de648366c35f61d452f8",
+    "PLAN.md": "d473938cf6276f3203678118829963d968ceb9b71c14d7afd7bc52c0fc0c8b96",
+    "operatelog.md": "41e6f0d83532ad7173ba369ea4d621aacc85413c3a31a9e0f8e08298641a8fca",
+    "docs/superpowers/plans/2026-11-30-persistent-goal-mode.md": "eab5183efa877a4f2dfec1d79f5d16f87078edc4ff39908d09cfaddcd4b0cb0f"
+  },
+  "inputs": {
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 18942,
+      "sha256": "7848b646e6c26defdbe919f657d636f1b9b5ec16fb72fb9f2eabda34d106e5e5"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 8984,
+      "sha256": "906cf513b89ecfd9c774c91c9cd841661be308d82aac0451258b0f7513fccea0"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 45303,
+      "sha256": "0333b3bdf1ad89b38b78d720281593747ac1c6ffa1cae285973e1a604560ea31"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8031,
+      "sha256": "21e497f4388923029dfae86c2b193e5703f6f9d159b20d47593cd324cd4aeb71"
+    },
+    "tests/test_nsh_goal_mode.py": {
+      "bytes": 2678,
+      "sha256": "e765ad74fe18f05f093a4ba6b5e32c5c7a78f537d07f5ec402d6dc0d1fc7dd78"
+    },
+    "PLAN.md": {
+      "bytes": 369910,
+      "sha256": "ede38db8b77d0c89899dd5f333a9b13c382d10589eeae552ef59b2740dbadc99"
+    },
+    "operatelog.md": {
+      "bytes": 1138563,
+      "sha256": "e844a4d72687c0e9b16b88310ded77ee67a79e0f78a2f95e12d3b1b00ec83b3b"
+    },
+    "docs/superpowers/plans/2026-11-30-persistent-goal-mode.md": {
+      "bytes": 4966,
+      "sha256": "17b36c12eb3d5153c5998466b62b740da948c15536115849e3d3fd73c867bf50"
+    }
+  },
+  "nativeSources": {
+    "DesktopPipe.swift": "0adef759b86d1144e2f2ba5e5fed23f63779fc5d3a3dcfba539ce9218373a994",
+    "appkit-hostcheck/AppKitPipe.swift": "5d27194a6b86a53aa8ac0afcdd39ed46078a745feb89b6ac63108e7657bfae3d",
+    "appkit-hostcheck/Package.swift": "02d85f0228efb82373715df585b4fdaf64b657db38691b88ad5de987125d2e9d"
+  },
+  "check": {
+    "nativePipeBuiltFromCurrentSource": true,
+    "nativeSources": {
+      "DesktopPipe.swift": "0adef759b86d1144e2f2ba5e5fed23f63779fc5d3a3dcfba539ce9218373a994",
+      "appkit-hostcheck/AppKitPipe.swift": "5d27194a6b86a53aa8ac0afcdd39ed46078a745feb89b6ac63108e7657bfae3d",
+      "appkit-hostcheck/Package.swift": "02d85f0228efb82373715df585b4fdaf64b657db38691b88ad5de987125d2e9d"
+    },
+    "signed": "ad-hoc deep strict",
+    "fixtureOnly": true,
+    "registeredToolGone": true
+  },
+  "candidate": {
+    "nativePipeBuiltFromCurrentSource": true,
+    "nativeSources": {
+      "DesktopPipe.swift": "0adef759b86d1144e2f2ba5e5fed23f63779fc5d3a3dcfba539ce9218373a994",
+      "appkit-hostcheck/AppKitPipe.swift": "5d27194a6b86a53aa8ac0afcdd39ed46078a745feb89b6ac63108e7657bfae3d",
+      "appkit-hostcheck/Package.swift": "02d85f0228efb82373715df585b4fdaf64b657db38691b88ad5de987125d2e9d"
+    },
+    "signed": "ad-hoc deep strict",
+    "fixtureOnly": false,
+    "sizes": {
+      "bundleKiB": 241172,
+      "nodeKiB": 92988,
+      "dependencyKiB": 106616,
+      "zipBytes": 81239035
+    }
+  },
+  "checkReport": "artifacts/nsh-validation/appkit-chat-check.0KGLX8/result.json",
+  "candidateReport": "artifacts/nsh-validation/appkit-chat-interactive.H4FU2m/result.json",
+  "candidateApp": "/private/tmp/n01-appkit-chat-interactive-NkVpnj/沐码.app",
+  "candidateZip": "artifacts/nsh-validation/appkit-chat-interactive.H4FU2m/MuMa-AppKit-Chat.zip",
+  "reconnectReport": "artifacts/nsh-validation/reconnect.RQELdo/result.json",
+  "reconnectPassed": true,
+  "preservedAssets": {
+    "oldClips": 3,
+    "newClips": 3,
+    "sameClipBytes": true,
+    "sameIcon": true
+  },
+  "installed": false,
+  "fullGoalComplete": false,
+  "tests": {
+    "core": {
+      "passed": 462,
+      "skipped": 1,
+      "failed": 0
+    },
+    "electron": {
+      "passed": 133,
+      "skipped": 10,
+      "failed": 0
+    },
+    "docsInitial": {
+      "passed": 276,
+      "failed": 0
+    }
+  }
+}

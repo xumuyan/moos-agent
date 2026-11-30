@@ -3832,3 +3832,13 @@
 - 遗留问题：未推送、未替换正式应用，候选构建与全部文档结论不提前声明完成。实际当前验证系统arm64/macOS27.2.1，不据此推断其他系统。证据对应e2e0d1f后工作区，见desktop-goal-release-evidence.json。
 - 对应 Git 提交：唯一说明 `test(N01-D3.G05): verify goal mode and recover audit evidence`；查询 `git log --oneline --grep='verify goal mode and recover audit evidence'`，提交前不虚构哈希。
 - 最终验收补记：文档首轮274/275，仅另一个历史open.out字节差异被原断言依次暴露；逐一核对只存在open.err/open.out两个不符项，新回执分别记录原/现摘要及不可作为当前验收依据，不放宽其他路径。随后文档275/275通过。Rust11/11、桥5/5、皮肤4/4通过。候选UXTkPr构建/解包/严格签名通过，fixtureOnly=false、artwork=true；三段开屏字节及图标与原包一致，未启动或替换正式应用。候选ZIP81238233字节，落盘bundle241156KiB。正式包脚本验收W91sOs首启/重开、目标恢复及PI子工具收尾通过。提交及GitHub推送在完成差异复核后执行，以本地HEAD与远程分支一致性为准，正式安装另待用户授权。
+
+
+## 2026-12-01 07:54:49 +08:00｜N01-D3.G06 原生通信库按当前源码打包
+
+- 修改或新增内容：打包入口不再复制缓存通信dylib，每次编译当前DesktopPipe/AppKitPipe/Package，记录源码摘要、核验C导出符号；新增后继回执及文档回归，实施计划按已有实际证据勾选完成项，正式安装保持未完成。
+- 遇到的难题：安装前只读预检发现JIAdtD缓存早于11月27日重连修改，旧候选可能带回断线问题；不能因TSX和Host最新而宣称整包最新。
+- 处理方式：仅复用UUID与已安装版一致的AppKitPI主程序，重建通信库后重签、解包并实际运行隔离检查与重连测试。旧候选UXTkPr回执不覆盖，本次候选H4FU2m。
+- 验证结果：`node probes/nsh-validation/verify-desktop-appkit-chat.mjs --check artifacts/nsh-validation/appkit-chat.JIAdtD` 实际首启6项、重开19项通过，工具进程收尾通过；`node probes/nsh-validation/verify-desktop-reconnect.mjs` 通过，Host两次启动且无提交重放。可交互构建/解包/严格签名通过、非fixture；图标和三段开屏字节与原包相同。`node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs` 463项462通过1跳过0失败；`npm run test:electron` 133通过10跳过0失败；文档初轮276/276，最终文档同步后重验。日志在artifacts/goal-mode/current-native-*.log及native-build-*.log。
+- 遗留问题：正式安装授权问题仍待回复，本次未退出/替换/重启正式应用，未写用户数据，不能声明正式版已更新。只读预检数据库完整、10项目14会话1931消息128任务，当时无活动任务；安装时仍需重新核对。新回执对应9f7b8b7后提交前工作区，旧回执保留；覆盖arm64/macOS27.2.1，不外推其他平台。
+- 对应 Git 提交：唯一说明 `fix(N01-D3.G06): rebuild current native pipe in goal packages`；查询 `git log --oneline --grep='rebuild current native pipe in goal packages'`，提交及推送核对在差异复核后执行，不虚构哈希。

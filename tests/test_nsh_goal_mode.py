@@ -2,7 +2,7 @@ import hashlib
 import unittest
 from pathlib import Path
 
-from nsh_composer_provenance import current_composer_input, desktop_goal_stream_evidence
+from nsh_composer_provenance import current_composer_input, desktop_goal_stream_evidence, desktop_goal_native_build_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,3 +26,22 @@ class GoalStreamEvidenceTests(unittest.TestCase):
         self.assertTrue(evidence['viewport']['usesIndependentDurableCursor'])
         self.assertEqual(evidence['native']['streamSuite']['passed'], 21)
         self.assertEqual(evidence['native']['copyRecheck']['passed'], 1)
+
+
+class GoalNativeBuildEvidenceTests(unittest.TestCase):
+    def test_current_native_sources_are_compiled_in_both_candidate_and_check(self):
+        evidence = desktop_goal_native_build_evidence()
+        self.assertFalse(evidence['installed'])
+        self.assertTrue(evidence['reconnectPassed'])
+        for name, digest in evidence['nativeSources'].items():
+            self.assertEqual(digest, hashlib.sha256((ROOT / 'probes/nsh-validation' / name).read_bytes()).hexdigest(), name)
+        for record in evidence['inputs'].items():
+            name, value = record
+            self.assertEqual(value['sha256'], hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), name)
+        for key in ('check', 'candidate'):
+            result = evidence[key]
+            self.assertTrue(result['nativePipeBuiltFromCurrentSource'])
+            self.assertEqual(result['nativeSources'], evidence['nativeSources'])
+            self.assertEqual(result['signed'], 'ad-hoc deep strict')
+        self.assertTrue(evidence['check']['registeredToolGone'])
+        self.assertFalse(evidence['candidate']['fixtureOnly'])

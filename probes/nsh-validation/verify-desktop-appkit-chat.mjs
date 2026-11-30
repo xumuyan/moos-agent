@@ -86,7 +86,20 @@ await mkdir(macos);
 for (const file of ['bundle.js', 'app.json', 'capabilities.json']) await copyFile(join(ui, 'build', file), join(resources, 'ui', file));
 await cp(join(ui, 'build/assets'), join(resources, 'ui/assets'), { recursive: true });
 await copyFile(join(ui, 'DSH-ICONS-LICENSE.txt'), join(resources, 'DSH-ICONS-LICENSE.txt'));
-for (const file of [executable, dylib]) await copyFile(join(build, file), join(macos, file));
+await copyFile(join(build, executable), join(macos, executable));
+// Cached executable is reusable; the pipe must always reflect current reconnect/permission code.
+const nativeSourceFiles = ['DesktopPipe.swift', 'appkit-hostcheck/AppKitPipe.swift', 'appkit-hostcheck/Package.swift'];
+const nativeSources = Object.fromEntries(await Promise.all(nativeSourceFiles.map(async file => [file, await record(join(probe, file))])));
+const chatPackage = join(dir, 'ChatPackage.swift');
+await writeFile(chatPackage, (await readFile(join(probe, 'appkit-hostcheck/Package.swift'), 'utf8'))
+  .replaceAll('dev.muma.probe.nsh.appkit.package.check', id) + '\n@_cdecl("n01_chat_is_check") public func scriptedCheck() -> Bool { Bundle.main.object(forInfoDictionaryKey: "N01ScriptedCheck") as? Bool == true }\n');
+run('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-Osize', '-D', 'PI_PERSISTENT', '-D', 'N01_APPKIT_CHAT',
+  '-parse-as-library', '-emit-library', '-module-name', 'N01AppKitPipe', '-framework', 'AppKit',
+  '-Xlinker', '-install_name', '-Xlinker', '@rpath/' + dylib,
+  join(probe, 'DesktopPipe.swift'), join(probe, 'appkit-hostcheck/AppKitPipe.swift'), chatPackage, '-o', join(macos, dylib)]);
+for (const file of nativeSourceFiles) assert.equal(await record(join(probe, file)), nativeSources[file], 'Native source changed while compiling');
+const exported = run('/usr/bin/nm', ['-gU', join(macos, dylib)]);
+for (const symbol of ['_n01_pipe_start', '_n01_pipe_call', '_n01_chat_is_check']) assert.ok(exported.includes(symbol), 'Required native entry missing: ' + symbol);
 const plist = join(contents, 'Info.plist');
 run('/usr/bin/plutil', ['-create', 'xml1', plist]);
 for (const [name, value] of Object.entries({ CFBundleExecutable: executable, CFBundleIdentifier: id,
@@ -177,7 +190,7 @@ const kib = path => Number(run('/usr/bin/du', ['-sk', path]).trim().split(/\s+/)
 const receipt = { builtAt: new Date().toISOString(), head: run('/usr/bin/git', ['rev-parse', 'HEAD']).trim(),
   platform: run('/usr/bin/sw_vers', ['-productVersion']).trim(), arch: process.arch, nsh: version, node: process.version,
   identity, mode, fixtureOnly: scripted, configuredModelsSupported: true, installed: false, signed: 'ad-hoc deep strict', foreground: false, artwork: !!artRoot, launches: [],
-  upstreamRequests: scripted ? 0 : null, nativeBuild: relative(process.cwd(), build), viewInputs, hostInputs: inputs, entry: await record(entry),
+  upstreamRequests: scripted ? 0 : null, nativeBuild: relative(process.cwd(), build), nativeSources, nativePipeBuiltFromCurrentSource: true, viewInputs, hostInputs: inputs, entry: await record(entry),
   runner: await record(binary), resources: config.capabilities, trimMaps, removedMaps, nodeSha256, nodeStrip,
   pruneRuntime, prunedFiles: pruned.length,
   sizes: { bundleKiB: kib(app), nodeKiB: kib(join(app, 'Contents/MacOS/moos-node')), dependencyKiB: kib(join(app, deps)),
