@@ -57,6 +57,7 @@ export class DesktopController {
   private revision = 0; private request = 0; private creating = false;
   private timers = new Map<Conversation, ReturnType<typeof setTimeout>>();
   private pending = new Set<() => void>();
+  private polling = new Set<Conversation>();
   private nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   private transport: DesktopCall; private changed: () => void; private delay: number;
   constructor(transport: DesktopCall, changed: () => void = () => {}, delay = 250) { this.transport = transport; this.changed = changed; this.delay = delay; }
@@ -115,6 +116,18 @@ export class DesktopController {
     } catch (e) { if (!this.disposed && revision === this.revision) this.error = errorCode(e); }
     finally { this.creating = false; if (revision === this.revision) this.loading = false; this.emit(); }
   }
+  attach(value: unknown, objective: string) {
+    const c = this.current;
+    if (this.disposed || !c || typeof objective !== 'string' || !objective.trim()) return false;
+    const task = checkedTask(value, c.scope);
+    if (isTerminal(task.status) || (c.busy && c.task?.id === task.id && !c.error) || (c.busy && c.task?.id !== task.id)) return false;
+    const same = c.task?.id === task.id;
+    const timer = this.timers.get(c); if (timer) clearTimeout(timer); this.timers.delete(c);
+    if (!same) { c.rows.push({ role: '你', body: objective }); c.cursor = null; c.sequence = 0; }
+    Object.assign(c, { task, busy: true, stopping: false, drained: false, error: '' });
+    this.emit(); if (!this.polling.has(c)) this.schedule(c, 0);
+    return true;
+  }
   async submit(text: string) {
     const c = this.current; if (this.disposed || !c || c.busy || c.error || !text.trim()) return false;
     if (new TextEncoder().encode(text).length > 4096 || text.includes('\0')) { c.error = 'invalid_request'; this.emit(); return false; }
@@ -143,7 +156,8 @@ export class DesktopController {
     c.droppedRows = (c.droppedRows ?? 0) + dropped;
   }
   private async poll(c: Conversation) {
-    if (this.disposed || !c.task || c.error) return;
+    if (this.disposed || !c.task || c.error || this.polling.has(c)) return;
+    this.polling.add(c);
     const ref: TaskRef = { ...c.scope, taskId: c.task.id };
     try {
       c.polls++;
@@ -163,11 +177,17 @@ export class DesktopController {
       if (c.drained) { c.busy = false; c.stopping = false; }
       this.trim(c); this.emit(); if (!c.drained) this.schedule(c, v.hasMore ? 0 : this.delay);
     } catch (e) { this.fail(c, e); }
+    finally { this.polling.delete(c); }
   }
   async stop() {
-    const c = this.current; if (this.disposed || !c?.task || !c.busy || c.stopping) return;
-    c.stopping = true; this.emit();
-    try { checkedTask(object(await this.call('tasks.cancel', { ...c.scope, taskId: c.task.id })).task, c.scope, c.task.id); this.emit(); }
+    const c = this.current; if (this.disposed || !c?.task || isTerminal(c.task.status) || c.stopping) return;
+    c.stopping = true; c.busy = true; this.emit();
+    try {
+      checkedTask(object(await this.call('tasks.cancel', { ...c.scope, taskId: c.task.id })).task, c.scope, c.task.id);
+      if (!this.disposed) { c.error = ''; this.emit();
+        if (!this.polling.has(c) && !this.timers.has(c)) this.schedule(c, 0);
+      }
+    }
     catch (e) { this.fail(c, e); }
   }
   dispose() {

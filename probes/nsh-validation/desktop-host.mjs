@@ -210,7 +210,12 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         return `.moos-uploads/${name}`;
       }));
     }
-    scheduler = new Scheduler({ store, concurrency: history ? 4 : 2, run: async options => {
+    scheduler = new Scheduler({ store, concurrency: history ? 4 : 2, canComplete(task, result) {
+      const active = journals.get(task.id)?.goal;
+      if (!active) return true;
+      const current = readDesktopGoal(store, task.conversationId);
+      return current?.id === active.id && (current.revision ?? 0) === result.goalRevision && current.phase === 'verified';
+    }, run: async options => {
       const journal = journals.get(options.task.id);
       const { modelId, reasoningEffort, goal, configured, policy } = journal;
       if (canAdopt) {
@@ -219,7 +224,8 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       }
       const input = journal.assets?.map(assetStore.payload) ?? [];
       const images = input.filter(item => item.type === 'image').map(({ name, ...item }) => item);
-      const paths = await addFiles(options.project.path, options.task.id, input.filter(item => item.type === 'file'));
+      const paths = journal.savedPaths ?? await addFiles(options.project.path, options.task.id, input.filter(item => item.type === 'file'));
+      journal.savedPaths = paths;
       const text = paths.length ? (journal.originalText ?? options.task.message) +
         '\n\n本轮附件已保存到工作区，请按任务需要读取以下路径：\n' + JSON.stringify(paths) :
         journal.originalText ?? options.task.message;
@@ -238,10 +244,14 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         ...(policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
         sessionPolicy: { allowedTools, allowDesktopTools: policy.desktopEnabled } };
       try {
-        const execute = () => !goal ? run(execution) : runGoal(execution, goal, patch => {
+        const execute = async () => {
+          if (!goal) return run(execution);
+          const answer = await runGoal(execution, goal, patch => {
           Object.assign(goal, patch);
           saveDesktopGoal(store, options.conversation.id, goal);
-        });
+          });
+          return { ...answer, goalRevision: answer.goalRevision ?? goal.revision ?? 0 };
+        };
         if (!history) return await execute();
         return await withWorkspaceChanges(options.project.path, options.signal, execute, changes => {
           journal.changes = { files: changes.files.slice(0, 100).filter(f => f.path.length <= 400),
@@ -253,7 +263,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         // Preserve only known, sanitized PI failure codes; never forward an upstream error body.
         if (error instanceof TaskFailure) throw new TaskFailure(error.code, error.providerMessage);
         throw new TaskFailure('internal');
-      } finally { journal.configured = undefined; }
+      } finally { if (!goal) journal.configured = undefined; }
     }, onEvent: event => {
       const journal = journals.get(event.taskId);
       if (event.type === 'task_state' && terminal.has(event.payload.status)) {
@@ -352,6 +362,34 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'sessions.manage': {
           if (!history) reject('unsupported_method');
+          if (p?.action === 'updateGoal') {
+            exact(p, ['action', 'projectId', 'sessionId', 'goalId', 'revision', 'text']);
+            session(p.projectId, p.sessionId);
+            if (!token(p.goalId) || !Number.isSafeInteger(p.revision) || p.revision < 0 ||
+                typeof p.text !== 'string' || !p.text.trim() || p.text.includes('\0') || Buffer.byteLength(p.text) > 4096) reject('invalid_request');
+            const current = readDesktopGoal(store, p.sessionId);
+            if (!current || current.id !== p.goalId) reject('not_found');
+            if ((current.revision ?? 0) !== p.revision || desktopGoalView(store, current).status === 'completed') reject('conflict');
+            if (current.objective === p.text) return { sessions: sessionList(p.projectId, project(p.projectId)),
+              goalUpdated: false, teamGoal: desktopGoalView(store, current) };
+            if (p.revision === Number.MAX_SAFE_INTEGER) reject('limit');
+            const next = { ...current, initialObjective: current.initialObjective ?? current.objective,
+              objective: p.text, revision: p.revision + 1, idleRounds: 0, checks: [],
+              lastGap: '目标已更新，当前轮次收尾后将按最新完整目标继续并重新验收。',
+              detailVersion: (current.detailVersion ?? 0) + 1 };
+            store.transaction(() => {
+              store.addMessage({ conversationId: p.sessionId, taskId: current.taskId, role: 'user', content: '更新目标：\n' + p.text });
+              saveDesktopGoal(store, p.sessionId, next);
+              const notice = { phase: next.phase, round: next.round, errorCode: 'goal_updated', message: next.lastGap };
+              store.appendEvent(current.taskId, 'goal_notice', notice);
+              if (store.getSetting('desktop.events-version.' + current.taskId) === '1') {
+                for (const item of goalPublicEvents('goal_notice', notice)) store.appendEvent(current.taskId, 'desktop_public', item);
+              }
+            });
+            const active = journals.get(current.taskId)?.goal;
+            if (active?.id === next.id) Object.assign(active, next);
+            return { sessions: sessionList(p.projectId, project(p.projectId)), goalUpdated: true, teamGoal: desktopGoalView(store, next) };
+          }
           if (p?.action === 'clearGoal') {
             exact(p, ['action', 'projectId', 'sessionId']); session(p.projectId, p.sessionId);
             const current = readDesktopGoal(store, p.sessionId);
@@ -662,7 +700,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           if (resume && (!['paused', 'blocked', 'waiting'].includes(status) || existing.objective !== p.text)) reject('conflict');
           if (p.teamGoal === 'start' && existing && status !== 'completed') reject('conflict');
           const goal = goalRequest ? {
-            ...(resume ? existing : { id: randomUUID(), objective: p.text, round: 0 }),
+            ...(resume ? existing : { id: randomUUID(), objective: p.text, initialObjective: p.text, revision: 0, round: 0 }),
             modelId, reasoningEffort, requestId: p.requestId, phase: 'planning', verifiedMembers: 0, toolPreviewLimited: false,
           } : undefined;
           if ((history ? store.countActiveTasks() : requests.size) >= 32) reject('limit');

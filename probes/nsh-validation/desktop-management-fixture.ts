@@ -3,7 +3,7 @@ import type { Calls, SavedService, Session, TeamGoal } from './desktop-contract'
 const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
   preview: { workspaceLabel: 'test-workspace', workspacePath: '/private/tmp/test-workspace', createdAt: '2026-11-21T02:00:00.000Z' } };
-export function managementFixture(switching = false, maintenance = false, directories = false) {
+export function managementFixture(switching = false, maintenance = false, directories = false, activeGoal = false) {
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
@@ -17,8 +17,9 @@ export function managementFixture(switching = false, maintenance = false, direct
   let execution = { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true };
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
   let permissionChecks = 0;
-  let goalSubmission = false;
-  let goal: TeamGoal | undefined;
+  let goalSubmission = activeGoal, cancelledGoal = false;
+  let goal: TeamGoal | undefined = activeGoal ? { id: 'goal', taskId: task.id, projectId: 'demo', sessionId: 'one',
+    objective: '原目标', revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
   return { handlers: {
     'projects.list': (p: { offset?: number }) => ok({ projects: p.offset === 2 && directories ? Array.from({ length: 7 }, (_, i) => ({
       id: `extra-${i}`, name: `已有目录 ${i + 3}`, path: `/private/tmp/extra-${i}`,
@@ -46,9 +47,15 @@ export function managementFixture(switching = false, maintenance = false, direct
         messages: [{ id: 'long', role: 'assistant', text: '历史消息片段', truncated: true },
           { id: 'links', role: 'assistant', truncated: false, text: '[中文报告](./资料/报告%20一.md#L3) / [缺失文件](missing.md)' }] });
       return ok({ projectId: p.projectId, sessionId: p.sessionId,
+        ...(goal?.projectId === p.projectId && goal.sessionId === p.sessionId && { teamGoal: goal }),
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
     'sessions.manage': (p: Calls['sessions.manage']['params']) => {
+      if (p.action === 'updateGoal') {
+        if (!goal || goal.id !== p.goalId || (goal.revision ?? 0) !== p.revision) throw Error('conflict');
+        goal = { ...goal, objective: p.text, revision: p.revision + 1, checks: [], detailVersion: (goal.detailVersion ?? 0) + 1 };
+        return ok({ sessions, teamGoal: goal, goalUpdated: true });
+      }
       if (p.action === 'clearGoal') { goal = undefined; return ok({ sessions }); }
       if (p.action === 'backgroundTasks') return ok({ sessions: [], background: [{
         ...task, status: 'running', projectName: '候选验收', sessionTitle: session.title, createdAt: '2026-11-22T00:00:00Z',
@@ -130,7 +137,17 @@ export function managementFixture(switching = false, maintenance = false, direct
       if (first) sessions = [...sessions, first];
       return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' }, ...(goal && { teamGoal: goal }), replayed: false, ...(first && { session: first }) });
     },
+    'tasks.cancel': (p: Calls['tasks.cancel']['params']) => {
+      cancelledGoal = true;
+      return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' } });
+    },
     'tasks.events': async (p: Calls['tasks.events']['params']) => {
+      if (activeGoal) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+        if (goal && cancelledGoal) goal = { ...goal, status: 'paused' };
+        return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: cancelledGoal ? 'cancelled' : 'running' },
+          ...(goal && { teamGoal: goal }), events: [], hasMore: false, terminal: cancelledGoal, cursor: 'task:0', eventProtocol: 'durable-v1' });
+      }
       if (goalSubmission) await new Promise(resolve => setTimeout(resolve, 1500));
       if (goalSubmission && goal) goal = { ...goal, status: 'completed', phase: 'verified', verifiedMembers: 1 };
       const failed = p.sessionId === 'fast';

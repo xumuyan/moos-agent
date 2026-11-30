@@ -530,3 +530,24 @@ test('provider errors show Chinese explanation and expandable original text', as
   await app.press('id:turn-process');
   await app.waitUntil(() => app.texts().some(text => text.includes('HTTP 429: Rate limit reached')));
 });
+
+test('reattached active goal edits the full objective, stops and deletes without a second task submission', async () => {
+  const app = await open('./GoalActive.tsx', { width: 1240, height: 820, reducedMotion: true });
+  await app.waitFor('id:team-goal-status');
+  await app.waitFor('id:icon-stop');
+  expect(records(app).some(call => call.name === 'tasks.submit')).toBe(false);
+  await app.press('id:goal-edit');
+  await app.waitFor('id:goal-editor');
+  await app.type('id:goal-objective', '；新增要求');
+  await app.press('id:goal-editor-save');
+  await app.waitUntil(() => !app.shows('id:goal-editor'));
+  expect(records(app).some(call => call.name === 'sessions.manage' && (call.data as { action?: string; text?: string }).action === 'updateGoal' &&
+    (call.data as { text: string }).text.includes('新增要求'))).toBe(true);
+  await app.screenshot('goal-updated-running.png');
+  await app.press('id:primary-action');
+  await app.waitFor('id:clear-goal');
+  expect(records(app).filter(call => call.name === 'tasks.cancel').length).toBe(1);
+  await app.press('id:clear-goal');
+  await app.waitUntil(() => !app.shows('id:team-goal-status'));
+  expect(records(app).some(call => call.name === 'tasks.submit')).toBe(false);
+});

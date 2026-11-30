@@ -158,7 +158,7 @@ test('running tasks persist heartbeat and stage without fabricating model output
     return { text: 'done' };
   }, { heartbeatMs: 5 });
   const task = scheduler.submit({ conversationId: c.id, message: 'go', timeoutMs: 7200000 });
-  await until(() => store.listEvents(task.id).some(event => event.type === 'task_heartbeat'));
+  await until(() => store.listEvents(task.id).some(event => event.type === 'task_heartbeat'), () => delay(5));
   const running = store.getTask(task.id);
   assert.equal(running.timeoutMs, 7200000);
   assert.equal(running.stage, 'tool');
@@ -297,4 +297,15 @@ test('explicit persistent goal has no total deadline while ordinary tasks still 
   await until(() => store.getTask(goal.id).status === 'cancelled');
   assert.equal(store.listMessages(a.id).filter(m => m.role === 'assistant').length, 0);
   assert.throws(() => scheduler.submit({ conversationId: a.id, message: 'bad', persistentGoal: 'yes' }), /persistent goal/);
+});
+
+test('completion guard rejects an obsolete goal result before committing and reruns under the same lease', async t => {
+  let calls = 0, revision = 0, guards = 0;
+  const { store, scheduler, conversations: [a] } = await fixture(t, async () => {
+    calls++; return { text: revision ? 'latest objective delivered' : 'obsolete answer', revision };
+  }, { canComplete: (_task, result) => { if (++guards === 1) revision = 1; return result.revision === revision; } });
+  const task = scheduler.submit({ conversationId: a.id, message: 'goal', persistentGoal: true });
+  await until(() => store.getTask(task.id).status === 'succeeded');
+  assert.equal(calls, 2);
+  assert.deepEqual(store.listMessages(a.id).filter(m => m.role === 'assistant').map(m => m.content), ['latest objective delivered']);
 });

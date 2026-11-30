@@ -14,13 +14,14 @@ export class Scheduler {
   #scheduled = false;
   #heartbeatMs;
   #clock;
+  #canComplete;
 
-  constructor({ store, run, concurrency = 4, onEvent = () => {}, heartbeatMs = 15000, clock = () => Date.now() }) {
+  constructor({ store, run, concurrency = 4, onEvent = () => {}, heartbeatMs = 15000, clock = () => Date.now(), canComplete = () => true }) {
     if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error('Invalid concurrency');
-    if (typeof run !== 'function' || typeof onEvent !== 'function') throw new Error('Invalid scheduler callback');
+    if (typeof run !== 'function' || typeof onEvent !== 'function' || typeof canComplete !== 'function') throw new Error('Invalid scheduler callback');
     if (!Number.isSafeInteger(heartbeatMs) || heartbeatMs < 1) throw new Error('Invalid heartbeat interval');
     if (typeof clock !== 'function') throw new Error('Invalid scheduler clock');
-    this.#store = store; this.#run = run; this.#concurrency = concurrency; this.#onEvent = onEvent; this.#heartbeatMs = heartbeatMs; this.#clock = clock;
+    this.#store = store; this.#run = run; this.#concurrency = concurrency; this.#onEvent = onEvent; this.#heartbeatMs = heartbeatMs; this.#clock = clock; this.#canComplete = canComplete;
   }
   #publish(event) {
     try { Promise.resolve(this.#onEvent(event)).catch(() => {}); } catch { /* Observers cannot change task execution. */ }
@@ -104,32 +105,38 @@ export class Scheduler {
         this.#publish(event);
       }, this.#heartbeatMs);
       heartbeat.unref?.();
-      const result = await this.#run({
-        task: this.#store.getTask(task.id), project, conversation, signal,
-        emit: (type, payload) => {
-          if (!open || signal.aborted) return;
-          if (type === 'task_state') throw new Error('Task state events are reserved');
-          stage = type.startsWith('tool_') ? 'tool' : type === 'text_delta' || type === 'usage' ? 'model' : stage;
-          this.#store.heartbeatTask(task.id, stage);
-          const event = this.#store.appendEvent(task.id, type, payload);
-          this.#publish(event);
-          return event;
-        },
-      });
-      open = false;
-      if (signal.aborted) {
-        if (timedOut) this.#state(task.id, 'failed', { errorCode: 'timeout', error: timeoutMessage, stage: 'failed' });
-        else this.#state(task.id, 'cancelled', { errorCode: 'cancelled', stage: 'cancelled' });
-        return;
+      while (true) {
+        const result = await this.#run({
+          task: this.#store.getTask(task.id), project, conversation, signal,
+          emit: (type, payload) => {
+            if (!open || signal.aborted) return;
+            if (type === 'task_state') throw new Error('Task state events are reserved');
+            stage = type.startsWith('tool_') ? 'tool' : type === 'text_delta' || type === 'usage' ? 'model' : stage;
+            this.#store.heartbeatTask(task.id, stage);
+            const event = this.#store.appendEvent(task.id, type, payload);
+            this.#publish(event);
+            return event;
+          },
+        });
+        if (signal.aborted) {
+          if (timedOut) this.#state(task.id, 'failed', { errorCode: 'timeout', error: timeoutMessage, stage: 'failed' });
+          else this.#state(task.id, 'cancelled', { errorCode: 'cancelled', stage: 'cancelled' });
+          return;
+        }
+        if (!result || typeof result.text !== 'string') throw new Error('Invalid runner result');
+        let event;
+        const committed = this.#store.transaction(() => {
+          const allowed = this.#canComplete(this.#store.getTask(task.id), result);
+          if (typeof allowed !== 'boolean') throw new Error('Invalid completion guard result');
+          if (!allowed) return false;
+          this.#store.addMessage({ conversationId: conversation.id, taskId: task.id, role: 'assistant', content: result.text });
+          this.#store.updateTask(task.id, { status: 'succeeded', stage: 'completed' });
+          event = this.#store.appendEvent(task.id, 'task_state', { status: 'succeeded' });
+          return true;
+        });
+        if (!committed) continue;
+        open = false; this.#publish(event); return;
       }
-      if (!result || typeof result.text !== 'string') throw new Error('Invalid runner result');
-      let event;
-      this.#store.transaction(() => {
-        this.#store.addMessage({ conversationId: conversation.id, taskId: task.id, role: 'assistant', content: result.text });
-        this.#store.updateTask(task.id, { status: 'succeeded', stage: 'completed' });
-        event = this.#store.appendEvent(task.id, 'task_state', { status: 'succeeded' });
-      });
-      this.#publish(event);
     } catch (error) {
       open = false;
       if (signal.aborted) {

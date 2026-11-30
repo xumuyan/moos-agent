@@ -8,6 +8,7 @@ import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
 import { copyImageBytes, DesktopChatAttachment, DesktopImportedHistory, type HistoryImage } from './DesktopImportedHistory';
+import { DesktopGoalEditor } from './DesktopGoalEditor';
 import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
@@ -67,7 +68,7 @@ type Attachment = { file: File; url: string; image: boolean };
 const isImage = (mime: string) => ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime);
 type HistoryPage = Calls['sessions.history']['result'];
 const completionStorageKey = 'sidebar.session-completions.v1';
-const teamGoalStatuses = { queued: '排队中', running: '进行中', paused: '已暂停', blocked: '待处理', waiting: '等待恢复', completed: '已完成' };
+const teamGoalStatuses = { queued: '排队中', running: '进行中', paused: '已停止', blocked: '待处理', waiting: '等待恢复', completed: '已完成' };
 const teamGoalPhases = { planning: '准备执行', working: '执行目标', checking: '独立验收', continuing: '补齐验收差距', verified: '验收通过', recovering: '正在恢复', waiting: '等待恢复' };
 function goalSnapshot(value: unknown, scope: Scope, taskId?: string): TeamGoal | undefined {
   if (!value || typeof value !== 'object') return;
@@ -144,7 +145,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const queueChanged = () => queueRevision.set(queueRevision() + 1);
   const editTurn = signal<{ id: number; text: string } | null>(null);
   const outboundChoices = new Map<string, { choice?: ModelChoice; teamGoal?: TeamGoalAction; imageBatch?: string; retryOf?: string; draft?: true }>();
-  const goalHistory = signal<TaskRef | null>(null);
+  const goalHistory = signal<TaskRef | null>(null), goalEditor = signal<TeamGoal | null>(null);
   const goalAvailable = signal(false), goalSelected = signal(false), goalDetailsOpen = signal(false);
   const teamGoals = signal(new Map<string, TeamGoal>());
   function rememberGoal(scope: Scope, value: unknown, taskId?: string) {
@@ -152,7 +153,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (!goal) return;
     const key = scopeKey(scope), before = teamGoals().get(key);
     if (before?.taskId === goal.taskId && before.round === goal.round && before.phase === goal.phase &&
-        before.status === goal.status && before.verifiedMembers === goal.verifiedMembers &&
+        before.status === goal.status && before.objective === goal.objective && before.revision === goal.revision && before.verifiedMembers === goal.verifiedMembers &&
         before.detailVersion === goal.detailVersion && before.toolPreviewLimited === goal.toolPreviewLimited && before.errorCode === goal.errorCode) return;
     teamGoals.set(new Map(teamGoals()).set(key, goal));
   }
@@ -434,7 +435,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       cacheHistory(page);
       batch(() => {
         historyPage.set(page);
-        if (goalAvailable()) rememberGoal(scope, page.teamGoal);
+        if (goalAvailable()) {
+          rememberGoal(scope, page.teamGoal);
+          const goal = goalSnapshot(page.teamGoal, scope);
+          if (goal && ['queued', 'running'].includes(goal.status)) controller.attach({ id: goal.taskId, ...scope, status: goal.status, errorCode: null }, goal.objective);
+        }
         historyState.set('ready');
         // Quiesce the queue until the selected history is available.
         refresh();
@@ -687,9 +692,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     !(validTurnText(draft()) || (files().length > 0 && !draft().trim())) || (hasImage() && !modelCanSee());
   const canStop = () => {
     const { current, sessionId } = snapshot();
-    return !blocked() && !!current?.busy && !!current.task && !isTerminal(current.task.status) &&
+    return !!current?.task && !isTerminal(current.task.status) &&
       !current.stopping && !submitting.has(sessionId) && !cancelling.has(sessionId);
   };
+  const stopMode = () => busy() || canStop();
   const pickerDisabled = () => switchingSession() !== 'idle' || blocked() || busy() || uploading() || !catalog();
   const queueHeld = () => queue.paused(pickerScope()) || !nextTurnReady(snapshot().current);
   const canResume = () => !blocked() && !historyPending() && !busy() && !editTurn() && queuedRows().length > 0 && queueHeld() && nextTurnReady(snapshot().current, true);
@@ -787,6 +793,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const goal = teamGoal();
     if (goal && !settingsOpen() && canResumeGoal()) submitTurn(goal.objective, undefined, 'resume');
   }
+  async function saveGoalUpdate(text: string, goal: TeamGoal) {
+    const scope = { projectId: goal.projectId, sessionId: goal.sessionId };
+    try {
+      const response = await transport('sessions.manage', { ...scope, action: 'updateGoal', goalId: goal.id, revision: goal.revision ?? 0, text });
+      if (disposed || !response.teamGoal) return false;
+      rememberGoal(scope, response.teamGoal);
+      const c = controller.conversations.get(scope.sessionId);
+      if (response.goalUpdated && c?.task?.id === goal.taskId) c.rows.push({ role: '你', body: '更新目标：\n' + text });
+      refresh(); return true;
+    } catch { return false; }
+  }
   async function clearGoal() {
     const current = controller.current;
     if (!current || busy() || !['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()?.status ?? '')) return;
@@ -794,7 +811,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     try {
       await transport('sessions.manage', { ...scope, action: 'clearGoal' });
       const next = new Map(teamGoals()); next.delete(key); teamGoals.set(next);
-      goalDetailsOpen.set(false);
+      goalDetailsOpen.set(false); goalEditor.set(null);
     } catch { sessionError.set('目标仍在收尾或连接不可用，请稍后再删除。'); }
   }
   function toggleGoal() {
@@ -814,7 +831,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const resetEditor = () => {
     cancelSessionSwitch();
     awayFromLatest.set(false);
-    goalDetailsOpen.set(false);
+    goalDetailsOpen.set(false); goalEditor.set(null);
     const previous = pendingDraft();
     if (previous) {
       pendingDraft.set(null);
@@ -1473,8 +1490,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </Button>}
               {goalDetailsOpen() && !!teamGoal()!.members?.length && <Scroll style={{ maxHeight: 170 }} contentStyle={{ gap: 8 }}>
                 {teamGoal()!.members!.map(member => <View style={{ gap: 3 }}>
-                  <Text style={{ ...menuLabel(), color: ink() }}>{`${member.role === 'verifier' ? '独立验收' : '执行'} · ${member.id} · ${{
-                    queued: '排队中', running: '进行中', completed: '已结束', blocked: '验收受阻',
+                  <Text style={{ ...menuLabel(), color: ink() }}>{`${member.role === 'verifier' ? '独立验收' : '执行'} · ${member.id} · ${teamGoal()!.status === 'paused' && ['queued', 'running'].includes(member.state) ? '已停止' : {
+                    queued: '排队中', running: '进行中', completed: '已结束', blocked: '待恢复',
                   }[member.state]}`}</Text>
                   <Text style={{ ...menuLabel(), color: muted(), fontSize: 12 }}>{`${member.requests} 次用量记录 · 输入 ${member.inputTokens.toLocaleString('zh-CN')} · 输出 ${member.outputTokens.toLocaleString('zh-CN')}`}</Text>
                   {member.outcome && <Text style={menuLabel()}>{`工具成功 ${member.outcome.toolsSucceeded} · 失败 ${member.outcome.toolsFailed} · 验收证据 ${member.outcome.evidenceCount}`}
@@ -1489,6 +1506,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </Text>}
               {teamGoal()!.lastGap && teamGoal()!.status === 'running' && <Text style={menuLabel()} class={goalDetailsOpen() ? '' : 'line-clamp-2'}>{teamGoal()!.lastGap}</Text>}
               {goalDetailsOpen() && teamGoal()!.checks?.map(check => <Text style={menuLabel()}>{`${check.passed ? '✓' : '○'} ${check.requirement}`}</Text>)}
+              {teamGoal()!.status !== 'completed' && <Button testID="goal-edit" onPress={() => goalEditor.set({ ...teamGoal()! })} style={menuItem} hoverStyle={controlHover}>
+                <Text style={menuLabel()}>修改目标</Text>
+              </Button>}
               <Button testID="goal-process-open" onPress={() => goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: teamGoal()!.taskId })} style={menuItem} hoverStyle={controlHover}>
                 <Text style={menuLabel()}>查看完整执行记录</Text>
               </Button>
@@ -1550,7 +1570,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                     <DesktopIcon name="plus" size={16} color={goalSelected() ? '#fffaf0' : '#25395e'} />
                   </Button>}>
                   {backgroundAvailable() && <MenuItem testID="choose-attachments" onSelect={() => void chooseAttachments()}
-                    disabled={uploading() || goalSelected() || files().length >= 8} style={menuItem} hoverStyle={controlHover}>
+                    disabled={uploading() || files().length >= 8} style={menuItem} hoverStyle={controlHover}>
                     <Text style={menuLabel()}>添加文件</Text>
                   </MenuItem>}
                   <MenuItem testID="team-goal-toggle" onLayout={measured('team-goal-toggle')} checked={goalSelected()} disabled={!canSelectGoal()}
@@ -1579,7 +1599,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 <DesktopModelPicker scope={pickerScope()} models={catalog()?.options ?? []} choice={modelChoice(pickerScope())}
                   disabled={pickerDisabled()} dark={dark()} art={artAvailable} onLayout={measured('model-picker')} onPopupLayout={measured('model-popup')}
                   onChange={chooseModel} />
-                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={busy() ? goalInFlight() ? '暂停目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={busy() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => busy() ? stop() : send()}><DesktopIcon name={busy() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={busy() ? 'icon-stop' : 'icon-send'} /></Button>
+                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={stopMode() ? goalInFlight() ? '停止目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={stopMode() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => stopMode() ? stop() : send()}><DesktopIcon name={stopMode() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={stopMode() ? 'icon-stop' : 'icon-send'} /></Button>
               </View>
             </View>
           </View>
@@ -1603,6 +1623,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         style={{ ...controlSurface, position: 'absolute', top: 0, left: navigationLeft(), width: 32, height: navigationHeight(), zIndex: 9, alignItems: 'center', justifyContent: 'center' }}>
         <DesktopIcon name="panel" color={navigation() ? t.sidebarInk : artAvailable ? t.brand : ink()} testID="icon-navigation" />
       </Button>
+      {goalEditor() && <DesktopGoalEditor goal={goalEditor()!} save={text => saveGoalUpdate(text, goalEditor()!)} close={() => goalEditor.set(null)} dark={dark()} />}
       {goalHistory() && <DesktopGoalHistory scope={goalHistory()!} call={transport} close={() => goalHistory.set(null)} dark={dark()} />}
       {workspaceChoice() && <Dialog testID="new-session-directory" accessibilityLabel="选择新会话的目录" animation="none"
         onOpenChange={e => { if (!e.open) closeWorkspaceChoice(); }}

@@ -145,3 +145,24 @@ test('only a stopped scoped goal can be cleared; history and files survive delet
   assert.equal(await readFile(join(box.profileDir, 'workspace-0/keep.txt'), 'utf8'), beforeFile);
   assert.equal(reopened.call('tasks.submit', { ...a, text: 'N01_GOAL_PAUSE', requestId: 'resume-deleted', teamGoal: 'resume' }).error.code, 'invalid_request');
 });
+
+test('editing a stopped goal checks its version and scope, preserves history and resumes only the latest objective', { timeout: 45000 }, async t => {
+  const box = await isolated(t);
+  const { ok, call, scopes: [a, b] } = await box.open();
+  const first = ok('tasks.submit', { ...a, text: 'N01_GOAL_PAUSE', requestId: 'edit-in-flight', teamGoal: 'start' });
+  await observe(ok, a, first.task.id, (_p, events) => events.some(e => e.type === 'tool_start'));
+  const edit = { ...a, action: 'updateGoal', goalId: first.teamGoal.id, revision: 0, text: 'N01_GOAL_PAUSE 新增完整目标要求' };
+  assert.equal(call('sessions.manage', { ...edit, projectId: b.projectId }).error.code, 'not_found');
+  const changed = ok('sessions.manage', edit);
+  assert.equal(changed.teamGoal.revision, 1); assert.equal(changed.teamGoal.objective, edit.text);
+  assert.equal(call('sessions.manage', edit).error.code, 'conflict');
+  ok('tasks.cancel', { ...a, taskId: first.task.id });
+  await observe(ok, a, first.task.id);
+  const reopened = await box.open();
+  const saved = reopened.ok('sessions.history', { ...a, before: null });
+  assert.equal(saved.teamGoal.objective, edit.text); assert.equal(saved.teamGoal.revision, 1);
+  assert.ok(saved.messages.some(m => m.text === '更新目标：\n' + edit.text));
+  assert.equal(reopened.call('tasks.submit', { ...a, requestId: 'stale-resume', teamGoal: 'resume', text: 'N01_GOAL_PAUSE' }).error.code, 'conflict');
+  const next = reopened.ok('tasks.submit', { ...a, requestId: 'latest-resume', teamGoal: 'resume', text: edit.text });
+  assert.equal((await observe(reopened.ok, a, next.task.id)).teamGoal.status, 'completed');
+});

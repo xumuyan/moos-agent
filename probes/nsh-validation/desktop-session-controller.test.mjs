@@ -70,3 +70,27 @@ test('a foreign task page cannot enter the selected conversation', async t => {
   assert.equal(controller.current.error, 'invalid_response'); assert.equal(controller.current.cursor, null);
   assert.equal(count().submits, 1);
 });
+
+test('reattaching a running goal is read-only and stop still works after an observation error', async t => {
+  const scope = { projectId: 'project', sessionId: 'chat' };
+  let reads = 0, submits = 0, cancels = 0, cancelled = false;
+  const task = { id: 'existing-task', ...scope, status: 'running', errorCode: null };
+  const controller = new DesktopController(async (method) => {
+    if (method === 'projects.list') return { projects: [{ id: 'project', name: 'project' }] };
+    if (method === 'sessions.list') return { sessions: [{ id: 'chat', projectId: 'project', title: 'chat' }] };
+    if (method === 'tasks.submit') { submits++; throw Error('must not submit'); }
+    if (method === 'tasks.cancel') { cancels++; cancelled = true; return { task: { ...task, status: 'running' } }; }
+    if (++reads === 1) throw Error('closed');
+    return { task: { ...task, status: cancelled ? 'cancelled' : 'running' }, events: [], hasMore: false,
+      terminal: cancelled, cursor: 'existing-task:0', eventProtocol: 'durable-v1' };
+  }, () => {}, 0);
+  t.after(() => controller.dispose());
+  await controller.start();
+  assert.equal(controller.attach(task, '原目标'), true);
+  await until(() => !!controller.current.error);
+  assert.equal(controller.current.busy, false);
+  await controller.stop();
+  await until(() => controller.current.drained || !!controller.current.error);
+  assert.equal(controller.current.error, ''); assert.equal(controller.current.task.status, 'cancelled');
+  assert.equal(submits, 0); assert.equal(cancels, 1);
+});

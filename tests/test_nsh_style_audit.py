@@ -80,7 +80,7 @@ class NSHStyleAuditTests(unittest.TestCase):
         for token in baseline_ids:
             if token != 'search-unavailable':
                 self.assertIn('testID="' + token + '"', view + layers + picker + statistics)
-        self.assertIn("testID={busy() ? 'icon-stop' : 'icon-send'}", view)
+        self.assertIn("testID={stopMode() ? 'icon-stop' : 'icon-send'}", view)
         self.assertNotIn('testID="stop"', view)
         self.assertNotIn('testID="send"', view)
         contract = (NSH / 'desktop-contract.ts').read_text()

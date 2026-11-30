@@ -20,7 +20,7 @@ export function desktopGoalView(store, goal) {
   }[task.status];
   return {
     id: goal.id, taskId: goal.taskId, projectId: task.projectId, sessionId: task.conversationId,
-    objective: goal.objective, round: goal.round, status, phase: goal.phase,
+    objective: goal.objective, revision: goal.revision ?? 0, round: goal.round, status, phase: goal.phase,
     verifiedMembers: goal.verifiedMembers, members: goal.members, detailVersion: goal.detailVersion, toolPreviewLimited: goal.toolPreviewLimited === true, errorCode: goal.errorCode ?? task.errorCode,
     lastGap: goal.lastGap ?? null, checks: goal.checks ?? [], usage: goal.usage,
   };
@@ -30,6 +30,7 @@ export function desktopGoalView(store, goal) {
 export async function runDesktopTeamGoal(options, goal, update) {
   const { runPiGoal } = await import('../../packages/pi-runtime/goal-runtime.mjs');
   let version = goal.detailVersion ?? 0;
+  const nextVersion = () => (version = Math.max(version, goal.detailVersion ?? 0) + 1);
   const members = new Map(), counters = new Map(), pendingFiles = new Map();
   const patch = change => {
     options.signal.throwIfAborted();
@@ -41,13 +42,22 @@ export async function runDesktopTeamGoal(options, goal, update) {
       members.set(role, { id: role, role, inputTokens: 0, outputTokens: 0,
         requests: 0, files: [], ...prior, state: 'running' });
     }
+    if (change.phase === 'checking' && members.has('implementer')) {
+      members.set('implementer', { ...members.get('implementer'), state: 'completed' });
+    }
+    if (change.phase === 'continuing' && members.has('verifier')) {
+      members.set('verifier', { ...members.get('verifier'), state: 'blocked', outcome: { code: 'rejected', ...counters.get('verifier') } });
+    }
+    if (['waiting', 'recovering'].includes(change.phase)) {
+      for (const [id, member] of members) if (member.state === 'running') members.set(id, { ...member, state: 'blocked' });
+    }
     if (phase === 'verified') {
       for (const [id, member] of members) members.set(id, { ...member, state: 'completed',
         ...(id === 'verifier' && { outcome: { code: 'verified', ...counters.get(id) } }) });
     }
     Object.assign(goal, change);
     update({ ...change, members: [...members.values()], verifiedMembers: phase === 'verified' ? 1 : 0,
-      detailVersion: ++version, toolPreviewLimited: false });
+      detailVersion: nextVersion(), toolPreviewLimited: false });
   };
   return runPiGoal({ ...options, emit(type, payload) {
     const role = payload.phase === 'checking' ? 'verifier' : 'implementer';
@@ -65,7 +75,7 @@ export async function runDesktopTeamGoal(options, goal, update) {
       const member = members.get(role);
       if (path && !failed && member && !member.files.includes(path) && member.files.length < 20) {
         members.set(role, { ...member, files: [...member.files, path] });
-        update({ members: [...members.values()], detailVersion: ++version });
+        update({ members: [...members.values()], detailVersion: nextVersion() });
       }
     }
     if (type === 'usage') {
@@ -74,7 +84,7 @@ export async function runDesktopTeamGoal(options, goal, update) {
       if (member) {
         members.set(role, { ...member, inputTokens: member.inputTokens + (payload.inputTokens ?? 0),
           outputTokens: member.outputTokens + (payload.outputTokens ?? 0), requests: member.requests + 1 });
-        update({ members: [...members.values()], detailVersion: ++version });
+        update({ members: [...members.values()], detailVersion: nextVersion() });
       }
     }
     options.emit(type, payload);

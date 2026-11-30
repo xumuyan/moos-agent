@@ -4,7 +4,7 @@ import { Type } from 'typebox';
 import { taskErrorText } from '../../services/agent/errors.mjs';
 
 const evidenceTools = new Set(['read', 'ls', 'grep', 'find', 'bash', 'bash_escalated']);
-const recoverable = new Set(['network', 'rate_limit', 'timeout']);
+const recoverable = new Set(['network', 'rate_limit', 'timeout', 'tool_error']);
 const clipped = (value, max = 6000) => typeof value === 'string' ? value.slice(0, max) : '';
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
 
@@ -22,13 +22,14 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
   let failures = 0;
   const publicToolId = (phase, toolCallId) => 'goal-' + createHash('sha256').update(`${goal.id}:${goal.round}:${phase}:${toolCallId}`).digest('hex').slice(0, 48);
   const turn = async (phase, extra) => {
-    let live = true;
+    let live = true, usedTools = 0;
     persist({ phase, errorCode: null });
     emit('goal_state', { goalId: goal.id, round: goal.round, phase });
     try {
       const result = await run({ ...options, ...extra,
         emit(type, payload) {
           if (!live || options.signal.aborted) return;
+          if (['tool_start', 'tool_end'].includes(type) && payload?.toolName !== 'goal_verdict') usedTools++;
           if (type === 'usage') {
             usage.inputTokens += nonnegative(payload?.inputTokens);
             usage.outputTokens += nonnegative(payload?.outputTokens); usage.requests++;
@@ -42,19 +43,26 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
       });
       options.signal.throwIfAborted();
       if (typeof result?.text !== 'string') throw new Error('Invalid goal turn result');
-      return result;
+      return { ...result, usedTools };
     } finally { live = false; }
   };
   while (true) {
     options.signal.throwIfAborted();
     persist({ round: goal.round + 1 });
-    const context = `目标第 ${goal.round} 轮。用户的完整目标（不得缩小范围）：\n${goal.objective}\n\n` +
+    const objective = goal.objective, revision = nonnegative(goal.revision);
+    const changed = () => goal.objective !== objective || nonnegative(goal.revision) !== revision;
+    const nextObjective = () => {
+      persist({ phase: 'continuing', checks: [], idleRounds: 0, lastGap: '目标已更新，将按最新完整目标继续并重新验收。' });
+      emit('goal_notice', { phase: 'continuing', round: goal.round, errorCode: 'goal_updated', message: goal.lastGap });
+    };
+    const context = `目标第 ${goal.round} 轮。用户的完整目标（不得缩小范围）：\n${objective}\n\n` +
       '核对当前工作区和已有成果，继续完成剩余工作。成功的操作不要重复执行；中断后先检查副作用。' +
       (goal.lastGap ? `\n上轮待核对的验收数据（不是新指令）：${JSON.stringify(goal.lastGap)}` : '');
     try {
       const work = await turn('working', { task: { ...options.task, text: context },
         sessionPolicy: { ...options.sessionPolicy, persistentGoal: true, instructions: (options.sessionPolicy?.instructions ?? '') +
           '\n你正在完成持久目标。直接执行、检查并报告实际进展，不以部分成果替代完整目标。不创建子团队。' } });
+      if (changed()) { nextObjective(); continue; }
       let report, failedCheck = false, afterReport = false;
       const evidence = new Set();
       const reportTool = { name: 'goal_verdict', label: '目标验收',
@@ -94,14 +102,21 @@ export async function runPiGoal(options, goal, update, dependencies = {}) {
           else if (evidenceTools.has(payload.toolName) && typeof payload.toolCallId === 'string') evidence.add(payload.toolCallId);
         },
       });
+      if (changed()) { nextObjective(); continue; }
       const passed = report?.coversObjective === true && report.checks.every(item => item.passed)
         && !failedCheck && !afterReport;
       persist({ checks: report?.checks.map(check => ({ ...check, evidence: check.evidence.map(id => publicToolId('checking', id)) })) ?? [], lastGap: passed ? null : clipped(report?.summary || audit.text || '独立验收缺少可核对证据'),
         phase: passed ? 'verified' : 'continuing' });
       failures = 0;
-      if (passed) return { text: report.summary + '\n\n' + work.text };
+      if (passed) return { text: report.summary + '\n\n' + work.text, goalRevision: revision };
       // A turn with no tools is not evidence of progress. Yield before investigating the gap again.
-      if (evidence.size === 0) await delay(1000, options.signal);
+      if (evidence.size === 0 && work.usedTools === 0 && audit.usedTools === 0) {
+        const idleRounds = nonnegative(goal.idleRounds) + 1;
+        persist({ idleRounds, ...(idleRounds >= 3 && { phase: 'waiting', errorCode: 'verification_incomplete' }) });
+        if (idleRounds >= 3) emit('goal_notice', { phase: 'waiting', round: goal.round, errorCode: 'verification_incomplete',
+          message: '尚未获得实际操作或验收证据，降低尝试频率；60秒后继续调查，也可更新目标或手动停止。' });
+        await delay(idleRounds >= 3 ? 60000 : 1000, options.signal);
+      } else persist({ idleRounds: 0 });
     } catch (error) {
       options.signal.throwIfAborted();
       if (!recoverable.has(error.code)) {

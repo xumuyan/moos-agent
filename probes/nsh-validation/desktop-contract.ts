@@ -15,7 +15,7 @@ export type TeamGoalMember = { id: string; role: 'implementer' | 'verifier'; sta
   inputTokens: number; outputTokens: number; requests: number; files: string[];
   outcome?: { code: string; toolsSucceeded: number; toolsFailed: number; evidenceCount: number } };
 export type TeamGoal = Scope & {
-  id: string; taskId: string; objective: string; round: number;
+  id: string; taskId: string; objective: string; revision?: number; round: number;
   status: 'queued' | 'running' | 'paused' | 'blocked' | 'waiting' | 'completed';
   phase: 'planning' | 'working' | 'checking' | 'continuing' | 'verified' | 'recovering' | 'waiting';
   lastGap?: string | null; checks?: { requirement: string; passed: boolean; evidence: string[] }[];
@@ -94,8 +94,9 @@ export type Calls = {
     (TaskRef & { action: 'taskAsset'; assetId: number; offset: number; reveal: boolean }) |
     (Scope & { action: 'messageText'; messageId: string; offset: number }) |
     (Scope & { action: 'clearGoal' }) |
+    (Scope & { action: 'updateGoal'; goalId: string; revision: number; text: string }) |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
-    result: { sessions: Session[]; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
+    result: { sessions: Session[]; teamGoal?: TeamGoal; goalUpdated?: boolean; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
   'models.manage': { params: ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest | ExecutionSettingsRequest | { action: 'execution-permissions' };
     result: ModelSettingsResult | { usage: DesktopUsageSummary } | ImageSettingsResult | { execution: ExecutionSettings } | { desktopPermissions: DesktopPermissionStatus } };
   'images.stage': { params: Scope & { batchId: string; draft?: true; index: number; offset: number; data: string; mime: string; name?: string };

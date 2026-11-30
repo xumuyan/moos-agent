@@ -3810,3 +3810,14 @@
 - 遗留问题：G04停止/重连边界、目标补充要求与最终验收未完成；完整核心及Electron未对最终实现全绿，历史文档三项仍待处理。未构建安装正式包，未推送。当前证据对应1871fec之后提交前工作区，见desktop-goal-stream-evidence.json；新结果继续补记，不能记整目标完成。
 - 对应 Git 提交：唯一说明 `feat(N01-D3.G03): persist complete goal streams and bound the live view`，查询 `git log --oneline --grep='persist complete goal streams'`；未生成前不虚构哈希。
 - 冻结复验补记：`artifacts/goal-mode/durable-freeze.log` 49/49，源码冻结期间只更新文档与证据，覆盖当前全部目标/持久流/控制器/消息呈现/Store/包清单相关专项。隔离类型检查首次误用原探针App.tsx覆盖生成夹具入口而缺失./model，恢复原生成入口后同一当前产品模块类型检查通过（stream-typecheck-fixed.log），未改产品代码掩盖夹具错误。文档275项272通过3项历史失败，新增目标过程证据检查2项通过。原生G03首轮21/22与图片复制单项1/1均保留，尚不声称最终原生全套通过或安装。
+
+
+## 2026-12-01 07:27:00 +08:00｜N01-D3.G04 目标修订和完成事务防护
+
+- 修改或新增内容：新增完整目标编辑、修订CAS与用户历史，运行中及验收中的变更使旧验收失效；提交成功状态前在同一SQLite事务核验修订，失败则保持目录锁重跑，旧答复不入库。文件附件路径复用避免重跑EEXIST，目标凭据快照保留至终态。重连目标只读接入，观察错误后仍能停止并排空；空转退避可取消，本地工具失败可恢复。
+- 遇到的难题：用户暂停中断后先核对真实文件和已结束测试；另外存在验收后工作区收尾等待期间接受新目标的竞态。心跳测试连续两次失败，100次setImmediate在当前快机器上不足5ms，生产计时器未获得触发时间。
+- 处理方式：目标核心与最终提交两层修订检查；调度器完成守卫在事务中校验，不另建任务、不释放项目锁。心跳测试显式等待真实5ms，不抬高生产时限。七份未跟踪探针文件未改，正式应用及数据未操作。
+- 验证结果：先写反例复现旧目标误完成、观察错误不能停止、空转以及旧答复直接落库；修复后goal-runtime/session-controller/team-goal/scheduler冻结专项37/37（boundaries-frozen.log）。Host编辑/作用域/重开保留/仅按最新目标恢复5/5；新原生管理23/23（native-boundaries.log），包括不提交新任务而恢复观察、编辑、停止和删除。此前心跳失败日志保留。
+- 遗留问题：G05全量测试、正式隔离包、历史文档三项缺口和GitHub推送仍未完成，不能宣称整目标完成。未更新正式应用。证据对应92793ea后提交前工作区，见desktop-goal-boundaries-evidence.json。
+- 对应 Git 提交：唯一说明 `fix(N01-D3.G04): honor goal edits through atomic completion`；查询 `git log --oneline --grep='honor goal edits through atomic completion'`，提交前不虚构哈希。
+- 收尾补记：文档初轮275项271通过4失败；其中新增失败只是旧静态断言绑定busy谓词，已改为stopMode而保留原icon-stop/icon-send标识，实际停止恢复行为由控制器和原生用例验证。复验275项272通过3项历史失败。最终全量核心已启动，日志artifacts/goal-mode/core-final.log（本对话句柄92053），尚在运行；不重启已有测试，不提前记通过。

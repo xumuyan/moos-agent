@@ -119,3 +119,46 @@ test('a runner that returns success after manual stop cannot start verification 
   assert.equal(calls, 1); assert.notEqual(box.goal.phase, 'verified');
   assert.ok(!box.events.some(e => e.payload.delta === '停止后的成功声明'));
 });
+
+test('updated objective after work is applied before verification rather than completing the old goal', async () => {
+  const box = fixture(); let workers = 0, audits = 0;
+  await runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (options.sessionPolicy.customTools?.length) { audits++; return verdict(options); }
+    workers++;
+    if (workers === 1) { box.goal.objective += '，并完成新增要求'; box.goal.revision = 1; }
+    else assert.match(options.task.text, /新增要求/);
+    return { text: '本轮成果' };
+  } });
+  assert.equal(workers, 2); assert.equal(audits, 1); assert.equal(box.goal.phase, 'verified');
+});
+
+test('objective changes during an audit invalidate its success and require a fresh complete audit', async () => {
+  const box = fixture(); let audits = 0;
+  await runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (!options.sessionPolicy.customTools?.length) return { text: '本轮成果' };
+    const answer = await verdict(options);
+    if (++audits === 1) { box.goal.objective += '，新增验收条件'; box.goal.revision = 1; }
+    return answer;
+  } });
+  assert.equal(audits, 2); assert.equal(box.goal.round, 2);
+  assert.ok(box.events.some(e => e.type === 'goal_notice' && e.payload.errorCode === 'goal_updated'));
+});
+
+test('a local tool failure can recover without stopping the goal or replaying completed work blindly', async () => {
+  const box = fixture(); let workers = 0;
+  await runPiGoal(box.options, box.goal, box.update, { delay: async () => {}, run: async options => {
+    if (options.sessionPolicy.customTools?.length) return verdict(options);
+    if (++workers === 1) throw new TaskFailure('tool_error');
+    assert.match(options.task.text, /副作用/); return { text: '已修复并继续' };
+  } });
+  assert.equal(workers, 2); assert.equal(box.goal.phase, 'verified');
+});
+
+test('turns with no actual work back off without a total round cap and remain manually stoppable', async () => {
+  const box = fixture(); const waits = [];
+  await assert.rejects(runPiGoal(box.options, box.goal, box.update, { run: async () => ({ text: '只有说明，没有实际检查' }),
+    delay: async (ms, signal) => { waits.push(ms); if (ms === 60000 || waits.length === 5) box.controller.abort(); signal.throwIfAborted(); },
+  }), /abort/i);
+  assert.deepEqual(waits, [1000, 1000, 60000]);
+  assert.equal(box.goal.phase, 'waiting'); assert.notEqual(box.goal.phase, 'verified');
+});
