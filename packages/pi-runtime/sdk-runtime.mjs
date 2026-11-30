@@ -106,6 +106,7 @@ function validate({ task, project, conversation, dataDir, apiKey }) {
 
 /** Run a PI task in the existing Node host through the official SDK; no per-task Node process. */
 export async function runPiSdk({ task, project, conversation, signal, emit = () => {}, provider, dataDir, apiKey, permissions, routing, retry, fork, captureCheckpoint, images, imageGen, desktop, sessionPolicy }) {
+  if (sessionPolicy?.persistentGoal !== undefined && typeof sessionPolicy.persistentGoal !== 'boolean') throw new Error('Invalid persistent goal flag');
   const upstream = checkedProvider(provider);
   const { message, duration } = validate({ task, project, conversation, dataDir, apiKey });
   if (images?.length && !provider.imageInput) throw new TaskFailure('model_capability');
@@ -118,7 +119,8 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) abort();
   let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; abort(); }, duration);
+  // Persistent goals have no whole-turn deadline. HTTP idle/request and tool deadlines remain in force.
+  const timer = sessionPolicy?.persistentGoal === true ? undefined : setTimeout(() => { timedOut = true; abort(); }, duration);
   const aborted = () => new TaskFailure(timedOut ? 'timeout' : 'cancelled');
   const routes = new Map();
   let session; let unsubscribe; let desktopTools;

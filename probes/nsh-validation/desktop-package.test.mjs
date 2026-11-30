@@ -19,6 +19,7 @@ test('candidate uses the formal brand bytes but never the formal app identity', 
   assert.equal(new Set(hostFiles).size, hostFiles.length);
   assert.ok(hostFiles.includes('probes/nsh-validation/desktop-package-stdio.mjs'));
   assert.ok(hostFiles.includes('packages/pi-runtime/sdk-runtime.mjs'));
+  assert.ok(hostFiles.includes('packages/pi-runtime/goal-runtime.mjs'));
   assert.ok(hostFiles.includes('package-lock.json'));
   for (const file of hostFiles) {
     assert.doesNotMatch(file, /private|credential|profile\.json|providers\.json|live-stdio|node_modules|\.test\./);

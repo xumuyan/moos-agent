@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -62,7 +62,7 @@ test('team goal continues on verified gap, completes only after independent evid
   assert.equal(page.teamGoal.round, 2);
   assert.equal(page.teamGoal.status, 'completed');
   assert.equal(page.teamGoal.verifiedMembers, 1);
-  assert.match(page.events.filter(e => e.type === 'text_delta').map(e => e.payload.delta).join(''), /团队已独立验证/);
+  assert.match(page.events.filter(e => e.type === 'text_delta').map(e => e.payload.delta).join(''), /目标已独立验证/);
   assert.equal(await readFile(join(box.profileDir, 'workspace-0/team-goal-result.txt'), 'utf8'), 'goal-complete\n');
   await box.host.close();
   const stored = new Store({ dbPath: join(box.profileDir, 'data/desktop.sqlite') });
@@ -108,13 +108,40 @@ test('team goal pause drains the owned tool, preserves another project, and resu
   assert.deepEqual(stored.members, result.teamGoal.members);
 });
 
-test('the same independent rejection blocks a goal instead of repeatedly executing', { timeout: 30000 }, async t => {
+test('the same independent rejection continues working until the full objective is verified', { timeout: 45000 }, async t => {
   const box = await isolated(t);
   const { ok, scopes: [a] } = await box.open();
-  const start = ok('tasks.submit', { ...a, text: 'N01_GOAL_BLOCK', requestId: 'blocked', teamGoal: 'start' });
+  const start = ok('tasks.submit', { ...a, text: 'N01_GOAL_BLOCK', requestId: 'repeated-gap', teamGoal: 'start' });
   const result = await observe(ok, a, start.task.id);
-  assert.equal(result.teamGoal.status, 'blocked');
-  assert.equal(result.teamGoal.round, 2);
-  assert.equal(result.teamGoal.errorCode, 'verification_rejected');
-  assert.ok(!result.events.some(e => e.type === 'text_delta'));
+  assert.equal(result.teamGoal.status, 'completed');
+  assert.equal(result.teamGoal.round, 4);
+  assert.equal(result.teamGoal.errorCode, null);
+  assert.ok(result.events.some(e => e.type === 'text_delta'));
+});
+
+test('only a stopped scoped goal can be cleared; history and files survive deletion and restart', { timeout: 45000 }, async t => {
+  const box = await isolated(t);
+  const { ok, call, scopes: [a, b] } = await box.open();
+  await writeFile(join(box.profileDir, 'workspace-0/keep.txt'), 'existing-project-file\n');
+  const start = ok('tasks.submit', { ...a, text: 'N01_GOAL_PAUSE', requestId: 'delete-goal', teamGoal: 'start' });
+  await observe(ok, a, start.task.id, (_page, events) => events.some(e => e.type === 'tool_start'));
+  assert.equal(call('sessions.manage', { ...a, action: 'clearGoal' }).error.code, 'conflict');
+  assert.equal(call('sessions.manage', { projectId: b.projectId, sessionId: a.sessionId, action: 'clearGoal' }).error.code, 'not_found');
+  ok('tasks.cancel', { ...a, taskId: start.task.id });
+  await observe(ok, a, start.task.id);
+  await delay(20);
+  const before = ok('sessions.history', { ...a, before: null });
+  assert.equal(before.teamGoal.status, 'paused');
+  const storedBefore = new Store({ dbPath: join(box.profileDir, 'data/desktop.sqlite') });
+  const beforeRows = storedBefore.listMessages(a.sessionId); storedBefore.close();
+  const beforeFile = await readFile(join(box.profileDir, 'workspace-0/keep.txt'), 'utf8');
+  ok('sessions.manage', { ...a, action: 'clearGoal' });
+  assert.equal(ok('sessions.history', { ...a, before: null }).teamGoal, undefined);
+  const reopened = await box.open();
+  const after = reopened.ok('sessions.history', { ...a, before: null });
+  assert.equal(after.teamGoal, undefined);
+  const storedAfter = new Store({ dbPath: join(box.profileDir, 'data/desktop.sqlite') });
+  try { assert.deepEqual(storedAfter.listMessages(a.sessionId), beforeRows); } finally { storedAfter.close(); }
+  assert.equal(await readFile(join(box.profileDir, 'workspace-0/keep.txt'), 'utf8'), beforeFile);
+  assert.equal(reopened.call('tasks.submit', { ...a, text: 'N01_GOAL_PAUSE', requestId: 'resume-deleted', teamGoal: 'resume' }).error.code, 'invalid_request');
 });

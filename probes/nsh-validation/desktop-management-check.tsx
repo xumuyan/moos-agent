@@ -102,6 +102,10 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   await app.scroll('id:messages', 600);
   await app.waitFor('text:last.txt');
   await app.screenshot('chat-disclosures.png');
+  await app.waitFor('id:clear-goal');
+  await app.press('id:clear-goal');
+  await app.waitUntil(() => !app.shows('id:team-goal-status'));
+  expect(records(app).some(call => call.name === 'sessions.manage' && (call.data as { action?: string }).action === 'clearGoal')).toBe(true);
 });
 
 test('slow session switching keeps the current conversation visible and ignores superseded loads', async () => {

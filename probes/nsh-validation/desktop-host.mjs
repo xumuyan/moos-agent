@@ -16,7 +16,7 @@ import { desktopTaskStatistics } from './desktop-statistics.mjs';
 import { workspaceAttachment, workspaceDirectory, workspaceLink, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
 import { openDesktopHistory } from './desktop-history.mjs';
 import { leaseDesktopProfile, verifyProfileEntry } from './desktop-profile.mjs';
-import { readDesktopGoal, saveDesktopGoal, desktopGoalView, runDesktopTeamGoal } from './desktop-team-goal.mjs';
+import { readDesktopGoal, saveDesktopGoal, desktopGoalView, runDesktopTeamGoal, clearDesktopGoal } from './desktop-team-goal.mjs';
 
 import { desktopModelServices } from './desktop-model-services.mjs';
 import { openImportedHistory } from './desktop-imported-history.mjs';
@@ -225,7 +225,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       const entry = configured ?? (liveModels ? liveModels.routes.get(modelId) : { apiKey: fixture.apiKey,
         provider: { id: 'n01-desktop-fixture', name: 'Desktop local fixture', baseUrl: fixture.baseUrl,
           model: modelId, api: 'openai-completions', contextWindow: 64000, maxTokens: 2048, imageInput: modelId === 'fixture-alternate' } });
-      const imageGen = goal ? null : modelServices?.imageConfig() ?? null;
+      const imageGen = modelServices?.imageConfig() ?? null;
       const allowedTools = liveModels ? ['read', 'write', 'edit', 'ls', 'bash'] : ['read', 'write', 'bash'];
       if (imageGen) allowedTools.push('generate_image');
       const execution = { ...options, task: { ...options.task, text }, retry: !!journal.originalText,
@@ -234,8 +234,8 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           .filter(m => m.taskId === null && ['user', 'assistant'].includes(m.role))
           .map(m => ({ role: m.role, text: m.content, timestamp: Date.parse(m.createdAt) })) } : undefined,
         permissions: { getMode: () => policy.mode },
-        ...(!goal && policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
-        sessionPolicy: { allowedTools, allowDesktopTools: !goal && policy.desktopEnabled } };
+        ...(policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
+        sessionPolicy: { allowedTools, allowDesktopTools: policy.desktopEnabled } };
       try {
         const execute = () => !goal ? run(execution) : runDesktopTeamGoal(execution, goal, patch => {
           Object.assign(goal, patch);
@@ -352,6 +352,13 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'sessions.manage': {
           if (!history) reject('unsupported_method');
+          if (p?.action === 'clearGoal') {
+            exact(p, ['action', 'projectId', 'sessionId']); session(p.projectId, p.sessionId);
+            const current = readDesktopGoal(store, p.sessionId);
+            if (current && (['queued', 'running'].includes(store.getTask(current.taskId).status) || scheduler.isTaskDraining(current.taskId))) reject('conflict');
+            clearDesktopGoal(store, p.sessionId);
+            return { sessions: sessionList(p.projectId, project(p.projectId)) };
+          }
           if (p?.action === 'importedPage') {
             exact(p, ['action', 'projectId', 'sessionId', 'before']);
             if (!imported) reject('unsupported_method');
@@ -612,7 +619,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           if (!token(p.requestId) || typeof p.text !== 'string' || !p.text.trim() || Buffer.byteLength(p.text) > 4096 || p.text.includes('\x00')) reject('invalid_request');
           if (goalRequest && (!history || !['start', 'resume'].includes(p.teamGoal))) reject('invalid_request');
           if (metadata(p.sessionId).archived) reject('not_found');
-          if (withImages && (!history || goalRequest || !token(p.imageBatch))) reject('invalid_request');
+          if (withImages && (!history || !token(p.imageBatch))) reject('invalid_request');
           if (retrying && (!history || opening || explicit || explicitEffort || goalRequest || withImages ||
               !token(p.retryOf) || p.text !== '继续上次任务')) reject('invalid_request');
           const retryTarget = retrying ? task({ ...p, taskId: p.retryOf }) : undefined;
@@ -652,7 +659,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           }
           const status = desktopGoalView(store, existing)?.status;
           if (existing?.requestId === p.requestId || status === 'queued' || status === 'running') reject('conflict');
-          if (resume && (!['paused', 'blocked'].includes(status) || existing.objective !== p.text)) reject('conflict');
+          if (resume && (!['paused', 'blocked', 'waiting'].includes(status) || existing.objective !== p.text)) reject('conflict');
           if (p.teamGoal === 'start' && existing && status !== 'completed') reject('conflict');
           const goal = goalRequest ? {
             ...(resume ? existing : { id: randomUUID(), objective: p.text, round: 0 }),
@@ -673,7 +680,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           const configured = modelServices && modelServices.route(modelId);
           if (migrated && !configured) reject('invalid_request');
           if (migrated || canAdopt) requireWorkspace(trusted.path);
-          const created = scheduler.submit({ conversationId: p.sessionId, message: p.text,
+          const created = scheduler.submit({ conversationId: p.sessionId, message: p.text, persistentGoal: !!goal,
             ...(draftTitle && { prepare: () => store.createConversation(p.projectId, draftTitle, p.sessionId) }),
             onCreate: t => {
               if (goal) saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));

@@ -42,6 +42,25 @@ function teamReply(text, names, calls, results) {
   return { content: '团队已独立验证目标结果。' };
 }
 
+function goalReply(text, names, calls, results) {
+  const round = Number(/^目标第 (\d+) 轮/.exec(text)?.[1]);
+  if (!round) return undefined;
+  const tool = (name, args) => ({ name, args });
+  if (names.has('goal_verdict')) {
+    if (!calls.length) return tool('read', { path: 'team-goal-result.txt' });
+    if (calls.length > 1) return { content: '目标已独立验证，验收已登记。' };
+    const passed = JSON.stringify(results.at(-1)).includes('goal-complete') && (!text.includes('N01_GOAL_BLOCK') || round >= 4);
+    return tool('goal_verdict', { coversObjective: true, summary: passed ? '目标已独立验证全部要求。' : '结果文件尚未满足目标',
+      checks: [{ requirement: '目标结果文件完整正确', passed, evidence: [results.at(-1).tool_call_id] }] });
+  }
+  if (!calls.length && text.includes('N01_GOAL_PAUSE') && round === 1) {
+    return tool('bash', { command: 'printf "%s" "$$" > fixture-goal-hold.pid && exec /bin/sleep 25', timeout: 30 });
+  }
+  if (!calls.length) return tool('write', { path: 'team-goal-result.txt',
+    content: text.includes('N01_GOAL_REPAIR') && round === 1 ? 'repair-needed\n' : 'goal-complete\n' });
+  return { content: '执行会话已写入本轮真实结果。' };
+}
+
 export async function startDesktopModelFixture({ restartCheck = false } = {}) {
   const apiKey = randomBytes(32).toString('hex');
   const textOf = content => typeof content === 'string' ? content : (Array.isArray(content)
@@ -67,7 +86,8 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
       const hold = text === 'MOOS_FIXTURE_HOLD';
       const calls = input.messages.slice(index + 1).filter(m => m.role === 'assistant').flatMap(m => m.tool_calls ?? []);
       const results = input.messages.slice(index + 1).filter(m => m.role === 'tool');
-      const team = teamReply(text, new Set((input.tools ?? []).map(tool => tool.function?.name)), calls, results);
+      const toolNames = new Set((input.tools ?? []).map(tool => tool.function?.name));
+      const team = goalReply(text, toolNames, calls, results) ?? teamReply(text, toolNames, calls, results);
       const generate = text === 'N01_GENERATE_IMAGE';
       const imageTool = (input.tools ?? []).some(tool => tool.function?.name === 'generate_image');
       const sequence = hold ? ['bash'] : marker ? ['write', 'read'] : generate && imageTool ? ['generate_image'] : [];
@@ -85,7 +105,7 @@ export async function startDesktopModelFixture({ restartCheck = false } = {}) {
           chunk({}, 'tool_calls');
         } else {
           chunk({ content: team.content });
-          const inputTokens = text.startsWith('目标：') ? 2100000 : 20;
+          const inputTokens = (text.startsWith('目标：') || toolNames.has('goal_verdict')) ? 2100000 : 20;
           chunk({}, 'stop', { prompt_tokens: inputTokens, completion_tokens: 5, total_tokens: inputTokens + 5 });
         }
       } else if (calls.length < sequence.length) {

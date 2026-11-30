@@ -16,8 +16,10 @@ export type TeamGoalMember = { id: string; role: 'implementer' | 'verifier'; sta
   outcome?: { code: string; toolsSucceeded: number; toolsFailed: number; evidenceCount: number } };
 export type TeamGoal = Scope & {
   id: string; taskId: string; objective: string; round: number;
-  status: 'queued' | 'running' | 'paused' | 'blocked' | 'completed';
-  phase: 'planning' | 'working' | 'checking' | 'continuing' | 'verified';
+  status: 'queued' | 'running' | 'paused' | 'blocked' | 'waiting' | 'completed';
+  phase: 'planning' | 'working' | 'checking' | 'continuing' | 'verified' | 'recovering' | 'waiting';
+  lastGap?: string | null; checks?: { requirement: string; passed: boolean; evidence: string[] }[];
+  usage?: { inputTokens: number; outputTokens: number; requests: number };
   verifiedMembers: number; members?: TeamGoalMember[]; detailVersion?: number; toolPreviewLimited: boolean; errorCode: string | null;
 };
 export type TeamGoalAction = 'start' | 'resume';
@@ -90,6 +92,7 @@ export type Calls = {
       { action: 'exportLog' } | { action: 'trajectoryTasks' } | { action: 'trajectoryEvents'; taskId: string; after: number })) |
     (TaskRef & { action: 'taskAsset'; assetId: number; offset: number; reveal: boolean }) |
     (Scope & { action: 'messageText'; messageId: string; offset: number }) |
+    (Scope & { action: 'clearGoal' }) |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
     result: { sessions: Session[]; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
   'models.manage': { params: ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest | ExecutionSettingsRequest | { action: 'execution-permissions' };

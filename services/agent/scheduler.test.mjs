@@ -276,3 +276,25 @@ test('invalid scheduler clock is rejected', async t => {
   const { store, conversations: [c] } = await fixture(t, async () => ({ text: 'ok' }));
   assert.throws(() => new Scheduler({ store, run: async () => ({ text: 'x' }), clock: 123 }), /Invalid scheduler clock/);
 });
+
+test('explicit persistent goal has no total deadline while ordinary tasks still time out and cancellation remains isolated', async t => {
+  let simulated = 1000;
+  const signals = new Map();
+  const { store, scheduler, conversations: [a, b] } = await fixture(t, async context => {
+    signals.set(context.task.id, context.signal);
+    await new Promise(resolve => context.signal.addEventListener('abort', resolve, { once: true }));
+    return { text: 'cancelled work must not be stored' };
+  }, { heartbeatMs: 5, clock: () => simulated });
+  const goal = scheduler.submit({ conversationId: a.id, message: 'keep working', persistentGoal: true });
+  const ordinary = scheduler.submit({ conversationId: b.id, message: 'bounded task', timeoutMs: 600000 });
+  await until(() => signals.size === 2);
+  simulated += 86400000 * 20;
+  await until(() => store.getTask(ordinary.id).status === 'failed', () => delay(5));
+  assert.equal(store.getTask(ordinary.id).errorCode, 'timeout');
+  assert.equal(store.getTask(goal.id).status, 'running');
+  assert.equal(signals.get(goal.id).aborted, false);
+  scheduler.cancel(goal.id);
+  await until(() => store.getTask(goal.id).status === 'cancelled');
+  assert.equal(store.listMessages(a.id).filter(m => m.role === 'assistant').length, 0);
+  assert.throws(() => scheduler.submit({ conversationId: a.id, message: 'bad', persistentGoal: 'yes' }), /persistent goal/);
+});

@@ -3788,3 +3788,14 @@
 - 遗留问题：Host、持久事件、无总时限、界面停止删除尚未接入；历史文档失败及GitHub推送尚未解决，未打包安装，不能交付为完成。证据对应eaae0bf后提交前工作区，见desktop-goal-runtime-evidence.json。
 - 对应 Git 提交：待完成本项检查后以唯一说明 `feat(N01-D3.G01): add evidence-driven persistent goal runner` 提交；查询 `git log --oneline --grep='evidence-driven persistent goal runner'`，当前不虚构哈希。
 - 本项补充验收：`node --test packages/pi-runtime/goal-sdk.test.mjs` 1/1，使用真实PI SDK、真实本地write/read和新验收工具，从写入到独立读取核验后完成共5次本地模型请求；不调用外部服务、不消费真实密钥。文档检查273项270通过3项既有失败（历史open.err、E124回执缺失、旧时间格式），本轮后继摘要检查通过。全量核心仍在运行且已有既有PI超时，当前提交只保存已通过专项的执行器，不表示整体交付或全量通过，暂不推送。
+
+
+## 2026-11-30 17:11:48 +08:00｜N01-D3.G02 目标生命周期与桌面接入（未完整交付）
+
+- 修改或新增内容：NSH Host改接新目标执行器，同一PI工作会话连续推进，独立验收。目标任务显式登记无总执行期限，SDK仅取消整个会话期限，HTTP/工具故障期限保留。新增作用域clearGoal操作，活动或收尾时拒绝，删除仅写目标墓碑。界面入口、等待状态、验收条件、停止后删除和图片/桌面能力接入；包清单加入goal-runtime。工具ID按目标/轮次/阶段隔离，详情用实际用量和工具事件计数，不编造成员输出。
+- 遇到的难题：删除后重开历史列表会恢复刚结束的用户消息，不能用界面当页数组相同断言持久内容丢失；取消可早于子进程写PID文件。全量原生管理22例累计超过240秒，虽18例已通过但套件整体超时。
+- 处理方式：删除验收比较SQLite原消息行和预先存在的项目文件；保留独立子进程排空测试。管理全套期限提高到600秒重跑，不把18例当作22例通过。不操作正式应用或数据。七份未跟踪输入未修改。
+- 验证结果：先测新无期限用例确认原代码将目标超时失败，再修改；`node --test --test-concurrency=1 packages/pi-runtime/goal-runtime.test.mjs packages/pi-runtime/goal-sdk.test.mjs probes/nsh-validation/desktop-team-goal.test.mjs services/agent/scheduler.test.mjs probes/nsh-validation/desktop-package.test.mjs` 29/29。真实PI写/读/验收、连续同差距到第4轮、暂停重开继续、跨项目隔离、删除后历史文件保留均覆盖；虚拟时钟推进20天。原生管理源的类型检查通过，第一轮18/22后整体超时，包含新目标清除案例已通过；重跑句柄由本对话继续跟踪。
+- 遗留问题：完整核心428通过8失败3取消1跳过（含PI、原生权限/采样及旧目标用例超时），运行期间有后续接入，不是最终提交全量验收。Electron132通过1失败10跳过，其Host超时专项复跑1/1。历史文档三项失败仍在。长过程截断/轮询上限及完整原生验收待G03/G04，未打包正式安装，未推送。证据对应719b473后本次提交前工作区，见desktop-goal-lifecycle-evidence.json。
+- 对应 Git 提交：唯一说明 `feat(N01-D3.G02): wire persistent goals and safe goal deletion`，查询 `git log --oneline --grep='wire persistent goals and safe goal deletion'`；提交前不虚构哈希。
+- 文档复验补记：本项后继证据接入后 `python3 -m unittest discover -s tests -v` 273项270通过、3项失败，仍为历史open.err摘要、E124缺失回执及旧日志时间格式；新增生命周期源码摘要检查通过。原生全套重跑仍在实际NSH进程中，不重复启动，结果见artifacts/goal-mode/native-management-final.log与run-zFmsxI，尚不计最终通过。

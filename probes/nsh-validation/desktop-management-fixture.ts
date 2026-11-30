@@ -1,4 +1,4 @@
-import type { Calls, SavedService, Session } from './desktop-contract';
+import type { Calls, SavedService, Session, TeamGoal } from './desktop-contract';
 
 const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
@@ -18,6 +18,7 @@ export function managementFixture(switching = false, maintenance = false, direct
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
   let permissionChecks = 0;
   let goalSubmission = false;
+  let goal: TeamGoal | undefined;
   return { handlers: {
     'projects.list': (p: { offset?: number }) => ok({ projects: p.offset === 2 && directories ? Array.from({ length: 7 }, (_, i) => ({
       id: `extra-${i}`, name: `已有目录 ${i + 3}`, path: `/private/tmp/extra-${i}`,
@@ -48,6 +49,7 @@ export function managementFixture(switching = false, maintenance = false, direct
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
     'sessions.manage': (p: Calls['sessions.manage']['params']) => {
+      if (p.action === 'clearGoal') { goal = undefined; return ok({ sessions }); }
       if (p.action === 'backgroundTasks') return ok({ sessions: [], background: [{
         ...task, status: 'running', projectName: '候选验收', sessionTitle: session.title, createdAt: '2026-11-22T00:00:00Z',
       }] });
@@ -121,15 +123,20 @@ export function managementFixture(switching = false, maintenance = false, direct
     'images.stage': () => ok({}),
     'tasks.submit': (p: Calls['tasks.submit']['params']) => {
       goalSubmission = p.teamGoal === 'start';
+      if (goalSubmission) goal = { id: 'goal', taskId: task.id, projectId: p.projectId, sessionId: p.sessionId,
+        objective: p.text, round: 1, status: 'running', phase: 'working', verifiedMembers: 0,
+        members: [], toolPreviewLimited: false, errorCode: null };
       const first = p.draft ? { id: p.sessionId, projectId: p.projectId, title: `新会话 ${sessions.length + 1}` } : undefined;
       if (first) sessions = [...sessions, first];
-      return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' }, replayed: false, ...(first && { session: first }) });
+      return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' }, ...(goal && { teamGoal: goal }), replayed: false, ...(first && { session: first }) });
     },
     'tasks.events': async (p: Calls['tasks.events']['params']) => {
       if (goalSubmission) await new Promise(resolve => setTimeout(resolve, 1500));
+      if (goalSubmission && goal) goal = { ...goal, status: 'completed', phase: 'verified', verifiedMembers: 1 };
       const failed = p.sessionId === 'fast';
       const result = { status: failed ? 'failed' : 'succeeded', errorCode: failed ? 'fixture_failure' : null };
       return ok({
+      ...(goal && { teamGoal: goal }),
       task: { ...task, projectId: p.projectId, sessionId: p.sessionId, ...result }, terminal: true, hasMore: false, cursor: 'task:7',
       events: [
         { sequence: 1, type: 'text_delta', payload: { delta: '先读取再修改', truncated: false } },

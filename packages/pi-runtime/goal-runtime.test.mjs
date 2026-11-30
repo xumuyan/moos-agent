@@ -22,6 +22,7 @@ async function verdict(options, { passed = true, evidence = true, failed = false
 test('goal streams work and repeats the same gap until independent evidence passes, without token or round budgets', async () => {
   const box = fixture(); let work = 0, audit = 0;
   const run = async options => {
+    assert.equal(options.sessionPolicy.persistentGoal, true);
     if (options.sessionPolicy.customTools?.some(t => t.name === 'goal_verdict')) {
       audit++; return verdict(options, { passed: audit === 12, summary: '仍需补齐同一个验收条件' });
     }
@@ -92,4 +93,25 @@ test('authentication failure records an actionable waiting state and does not bl
     calls++; throw new TaskFailure('auth');
   } }), e => e.code === 'auth');
   assert.equal(calls, 1); assert.equal(box.goal.phase, 'waiting'); assert.equal(box.goal.errorCode, 'auth');
+});
+
+test('late output from a finished turn cannot enter the next audit or the completed goal', async () => {
+  const box = fixture(); let stale;
+  await runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (!options.sessionPolicy.customTools?.length) { stale = options.emit; return { text: '实际成果' }; }
+    stale('text_delta', { delta: '迟到旧消息' });
+    return verdict(options);
+  } });
+  stale('text_delta', { delta: '迟到旧消息' });
+  assert.ok(!box.events.some(e => e.payload.delta === '迟到旧消息'));
+});
+
+test('a runner that returns success after manual stop cannot start verification or mark completion', async () => {
+  const box = fixture(); let calls = 0;
+  await assert.rejects(runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    calls++; box.controller.abort(); options.emit('text_delta', { delta: '停止后的成功声明' });
+    return { text: '成功' };
+  } }), /abort/i);
+  assert.equal(calls, 1); assert.notEqual(box.goal.phase, 'verified');
+  assert.ok(!box.events.some(e => e.payload.delta === '停止后的成功声明'));
 });

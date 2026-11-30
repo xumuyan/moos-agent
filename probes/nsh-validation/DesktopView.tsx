@@ -66,8 +66,8 @@ type Attachment = { file: File; url: string; image: boolean };
 const isImage = (mime: string) => ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime);
 type HistoryPage = Calls['sessions.history']['result'];
 const completionStorageKey = 'sidebar.session-completions.v1';
-const teamGoalStatuses = { queued: '排队中', running: '进行中', paused: '已暂停', blocked: '待处理', completed: '已完成' };
-const teamGoalPhases = { planning: '队长拆分', working: '成员执行', checking: '独立验收', continuing: '补齐验收差距', verified: '验收通过' };
+const teamGoalStatuses = { queued: '排队中', running: '进行中', paused: '已暂停', blocked: '待处理', waiting: '等待恢复', completed: '已完成' };
+const teamGoalPhases = { planning: '准备执行', working: '执行目标', checking: '独立验收', continuing: '补齐验收差距', verified: '验收通过', recovering: '正在恢复', waiting: '等待恢复' };
 function goalSnapshot(value: unknown, scope: Scope, taskId?: string): TeamGoal | undefined {
   if (!value || typeof value !== 'object') return;
   const goal = value as TeamGoal;
@@ -492,7 +492,6 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   function attachImages(incoming: File[]) {
     if (!managed() || !controller.current || !incoming.length) return;
-    if (goalSelected()) { attachmentError.set('请取消团队目标，再附加图片。'); return; }
     const next = incoming.filter(file => file.size > 0 && file.size <= 5 * 1024 * 1024 &&
       (backgroundAvailable() || isImage(file.type)));
     const room = Math.max(0, 8 - files().length);
@@ -501,7 +500,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   async function dropAttachments(uris: string[]) {
     const scope = controller.current?.scope, version = editorVersion, key = pickerScope();
-    if (!scope || !backgroundAvailable() || uploading() || goalSelected()) return;
+    if (!scope || !backgroundAvailable() || uploading()) return;
     const root = sessionDetails().find(item => item.id === scope.sessionId)?.preview?.workspacePath ??
       sessionDetails().find(item => item.projectId === scope.projectId)?.preview?.workspacePath;
     if (!root) { attachmentError.set('请用「添加文件」选择附件。'); return; }
@@ -675,10 +674,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const pickerScope = () => { const c = snapshot().current; return c ? scopeKey(c.scope) : ''; };
   const teamGoal = () => teamGoals().get(pickerScope());
   const goalInFlight = () => ['queued', 'running'].includes(teamGoal()?.status ?? '') || !!outboundChoices.get(pickerScope())?.teamGoal;
-  const canSelectGoal = () => goalAvailable() && !blocked() && !historyPending() && !busy() && !uploading() && !files().length &&
+  const canSelectGoal = () => goalAvailable() && !blocked() && !historyPending() && !busy() && !uploading() &&
     !queuedRows().length && (!teamGoal() || teamGoal()?.status === 'completed');
   const canResumeGoal = () => !blocked() && !historyPending() && !busy() &&
-    !queuedRows().length && ['paused', 'blocked'].includes(teamGoal()?.status ?? '');
+    !queuedRows().length && ['paused', 'blocked', 'waiting'].includes(teamGoal()?.status ?? '');
   const queuedRows = computed(() => { queueRevision(); return queue.rows(pickerScope()); });
   const hasQueuedRows = computed(() => queuedRows().length > 0);
   const canEnqueue = () => { queueRevision(); return !blocked() && !historyPending() && busy() && !goalInFlight() && !files().length && !queue.full(pickerScope()) && validTurnText(draft()); };
@@ -773,7 +772,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   const retryTask = () => {
     if (!backgroundAvailable() || blocked() || busy() || uploading() || pendingDraft() || queuedRows().length ||
-        ['paused', 'blocked'].includes(teamGoal()?.status ?? '')) return;
+        ['paused', 'blocked', 'waiting'].includes(teamGoal()?.status ?? '')) return;
     const active = snapshot().current?.task;
     return active ? ['failed', 'cancelled', 'interrupted'].includes(active.status) && active.id :
       selectedHistory()?.retryTaskId;
@@ -785,6 +784,16 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   function resumeGoal() {
     const goal = teamGoal();
     if (goal && !settingsOpen() && canResumeGoal()) submitTurn(goal.objective, undefined, 'resume');
+  }
+  async function clearGoal() {
+    const current = controller.current;
+    if (!current || busy() || !['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()?.status ?? '')) return;
+    const scope = { ...current.scope }, key = scopeKey(scope);
+    try {
+      await transport('sessions.manage', { ...scope, action: 'clearGoal' });
+      const next = new Map(teamGoals()); next.delete(key); teamGoals.set(next);
+      goalDetailsOpen.set(false);
+    } catch { sessionError.set('目标仍在收尾或连接不可用，请稍后再删除。'); }
   }
   function toggleGoal() {
     if (canSelectGoal()) goalSelected.set(!goalSelected());
@@ -1451,12 +1460,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             {teamGoal() && <View testID="team-goal-status" onLayout={measured('team-goal-status')} style={{ flexShrink: 0, padding: 8, marginBottom: 10, gap: 4,
               borderRadius: 8, backgroundColor: dark() ? t.dark.glass : t.glass }}>
               <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>
-                {`团队目标 · ${teamGoalStatuses[teamGoal()!.status]}${teamGoal()!.round ? ` · 第 ${teamGoal()!.round} 轮` : ''}${teamGoal()!.status === 'running' ? ` · ${teamGoalPhases[teamGoal()!.phase]}` : ''}`}
+                {`目标模式 · ${teamGoalStatuses[teamGoal()!.status]}${teamGoal()!.round ? ` · 第 ${teamGoal()!.round} 轮` : ''}${teamGoal()!.status === 'running' ? ` · ${teamGoalPhases[teamGoal()!.phase]}` : ''}`}
               </Text>
               <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12, numberOfLines: 2 }}>{teamGoal()!.objective}</Text>
               {!!teamGoal()!.members?.length && <Button testID="team-member-details" style={menuItem}
                 hoverStyle={controlHover} onPress={() => goalDetailsOpen.set(!goalDetailsOpen())}>
-                <Text style={menuLabel()}>{goalDetailsOpen() ? '收起成员详情' : `查看 ${teamGoal()!.members!.length} 位成员`}</Text>
+                <Text style={menuLabel()}>{goalDetailsOpen() ? '收起执行详情' : '查看执行与验收详情'}</Text>
               </Button>}
               {goalDetailsOpen() && !!teamGoal()!.members?.length && <Scroll style={{ maxHeight: 170 }} contentStyle={{ gap: 8 }}>
                 {teamGoal()!.members!.map(member => <View style={{ gap: 3 }}>
@@ -1471,9 +1480,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 </View>)}
               </Scroll>}
               {teamGoal()!.toolPreviewLimited && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>聊天仅显示部分工具事件，完整事件已存入任务记录。</Text>}
-              {teamGoal()!.status === 'blocked' && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>
-                {teamGoal()!.errorCode === 'timeout' ? '已达到本次执行时限，可继续目标。' : '完整目标尚未通过独立验收，可根据现有成果继续。'}
+              {['blocked', 'waiting'].includes(teamGoal()!.status) && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>
+                {teamGoal()!.lastGap || '目标尚未完成，请处理错误后继续。'}
               </Text>}
+              {teamGoal()!.lastGap && teamGoal()!.status === 'running' && <Text style={menuLabel()} class={goalDetailsOpen() ? '' : 'line-clamp-2'}>{teamGoal()!.lastGap}</Text>}
+              {goalDetailsOpen() && teamGoal()!.checks?.map(check => <Text style={menuLabel()}>{`${check.passed ? '✓' : '○'} ${check.requirement}`}</Text>)}
+              {!busy() && ['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" onPress={() => void clearGoal()} style={menuItem} hoverStyle={controlHover}>
+                <Text style={menuLabel()}>删除目标（保留聊天与文件）</Text>
+              </Button>}
             </View>}
             <View testID="composer" onLayout={measured('composer')}
               onFileDrop={event => void dropAttachments(event.uris)} style={{ flexShrink: 0,
@@ -1533,17 +1547,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   </MenuItem>}
                   <MenuItem testID="team-goal-toggle" onLayout={measured('team-goal-toggle')} checked={goalSelected()} disabled={!canSelectGoal()}
                     onSelect={toggleGoal} style={menuItem} hoverStyle={controlHover}>
-                    <Text style={menuLabel()}>团队目标</Text>
+                    <Text style={menuLabel()}>目标模式</Text>
                   </MenuItem>
                   {canResumeGoal() && <MenuItem testID="team-goal-resume-menu" onSelect={resumeGoal} style={menuItem} hoverStyle={controlHover}>
-                    <Text style={menuLabel()}>继续团队目标</Text>
+                    <Text style={menuLabel()}>继续目标模式</Text>
                   </MenuItem>}
                 </Menu>}
-                {goalSelected() && <Text testID="team-goal-selected" style={{ fontFamily: t.fontFamily, color: t.goldSoft, fontSize: 12 }}>团队目标</Text>}
+                {goalSelected() && <Text testID="team-goal-selected" style={{ fontFamily: t.fontFamily, color: t.goldSoft, fontSize: 12 }}>目标模式</Text>}
                 <View style={{ flex: 1, minWidth: 0 }} />
                 {!!retryTask() && <Button testID="retry-task" onPress={resumeTask}
                   style={{ ...controlSurface, padding: 7 }} hoverStyle={controlHover}><Text style={{ ...menuLabel(), color: t.composerInk }}>继续上次任务</Text></Button>}
-                {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续团队目标" onPress={resumeGoal}
+                {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续目标模式" onPress={resumeGoal}
                   onLayout={measured('team-goal-resume')}
                   hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}
                   style={{ ...controlSurface, flexShrink: 0, paddingHorizontal: 8, height: 32, alignItems: 'center', justifyContent: 'center' }}>
@@ -1557,7 +1571,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 <DesktopModelPicker scope={pickerScope()} models={catalog()?.options ?? []} choice={modelChoice(pickerScope())}
                   disabled={pickerDisabled()} dark={dark()} art={artAvailable} onLayout={measured('model-picker')} onPopupLayout={measured('model-popup')}
                   onChange={chooseModel} />
-                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={busy() ? goalInFlight() ? '暂停团队目标' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={busy() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => busy() ? stop() : send()}><DesktopIcon name={busy() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={busy() ? 'icon-stop' : 'icon-send'} /></Button>
+                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={busy() ? goalInFlight() ? '暂停目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={busy() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => busy() ? stop() : send()}><DesktopIcon name={busy() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={busy() ? 'icon-stop' : 'icon-send'} /></Button>
               </View>
             </View>
           </View>

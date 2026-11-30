@@ -33,12 +33,15 @@ export class Scheduler {
     });
     this.#publish(event);
   }
-  submit({ conversationId, message, timeoutMs, prepare, onCreate }) {
+  isTaskDraining(taskId) { return this.#active.has(taskId); }
+  submit({ conversationId, message, timeoutMs, prepare, onCreate, persistentGoal = false }) {
     if (this.#stopped) throw new Error('Scheduler is shut down');
+    if (typeof persistentGoal !== 'boolean') throw new Error('Invalid persistent goal flag');
     let event;
     const task = this.#store.transaction(() => {
       prepare?.();
       const task = this.#store.createTask({ conversationId, message, timeoutMs: taskTimeout(timeoutMs) });
+      if (persistentGoal) this.#store.setSetting(`scheduler.persistent-goal.${task.id}`, 'true');
       this.#store.addMessage({ conversationId, taskId: task.id, role: 'user', content: message });
       event = this.#store.appendEvent(task.id, 'task_state', { status: 'queued' });
       onCreate?.(task);
@@ -83,6 +86,7 @@ export class Scheduler {
     let open = true; let stage = 'running'; let heartbeat;
     // 超时从实际开始执行起算（排队等待不计入）；检查粒度受心跳间隔限制，最大滞后为一个心跳周期。
     const startedAt = this.#clock();
+    const persistentGoal = this.#store.getSetting(`scheduler.persistent-goal.${task.id}`) === 'true';
     let timedOut = false;
     const timeoutMessage = `任务执行超过设定上限（${Math.round(task.timeoutMs / 60000)} 分钟），已按设置停止`;
     try {
@@ -90,7 +94,7 @@ export class Scheduler {
       this.#state(task.id, 'running');
       heartbeat = setInterval(() => {
         if (!open || signal.aborted) return;
-        if (this.#clock() - startedAt >= task.timeoutMs) {
+        if (!persistentGoal && this.#clock() - startedAt >= task.timeoutMs) {
           timedOut = true;
           entry.controller.abort();
           return;
