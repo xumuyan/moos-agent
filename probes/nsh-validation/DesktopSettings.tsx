@@ -135,6 +135,7 @@ const newModel = (): ModelConfig => ({ id: null, label: '', model: '', contextWi
 
 function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: NonNullable<SettingsProps['onModels']> }) {
   const services = signal<SavedService[]>([]);
+  const globalDefault = signal('');
   const selectedId = signal<string | null>(null), loading = signal(true), editing = signal(false);
   const detail = () => {
     const group = services().find(service => service.models.some(model => model.id === selectedId()));
@@ -142,7 +143,8 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
     return group && model ? { service: group, model } : null;
   };
   const form = signal({ service: newService(), model: newModel() });
-  const key = signal(''), saving = signal(false), message = signal('');
+  const key = signal(''), saving = signal(false), message = signal(''), defaultLevel = signal('off');
+  effect(() => { defaultLevel.set(detail()?.model.defaultEffort ?? 'off'); });
   const textColor = () => props.dark ? '#e7edfa' : '#172b50';
   const surface = () => props.dark ? '#122144' : '#edf2fc';
   const text = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: textColor() });
@@ -166,7 +168,7 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
     void props.onModels({ action: 'list' }).then(value => {
       const models = value.services.flatMap(service => service.models);
       selectedId.set(models.find(model => model.id === value.models.defaultId)?.id ?? models[0]?.id ?? null);
-      services.set(value.services);
+      services.set(value.services); globalDefault.set(value.models.defaultId);
     }).catch(() => message.set('读取模型服务失败')).finally(() => loading.set(false));
   });
   async function save() {
@@ -184,10 +186,21 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
       const savedService = result.services.find(item => service.id ? item.id === service.id :
         !services().some(previous => previous.id === item.id));
       const savedModel = savedService?.models.find(item => model.id ? item.id === model.id : item.model === model.model.trim());
-      services.set(result.services);
+      services.set(result.services); globalDefault.set(result.models.defaultId);
       selectedId.set(savedModel?.id ?? selectedId());
       finish(); message.set('模型已保存，可以在输入框中选择。');
     } catch { message.set('保存失败。请检查 HTTPS 地址、模型参数和服务支持的推理档位。'); }
+    finally { saving.set(false); }
+  }
+  async function setDefault() {
+    const selected = detail(), level = defaultLevel();
+    if (!selected?.model.id || saving() || !selected.model.efforts.includes(level)) return;
+    saving.set(true); message.set('');
+    try {
+      const result = await props.onModels({ action: 'setDefault', modelId: selected.model.id, reasoningEffort: level });
+      services.set(result.services); globalDefault.set(result.models.defaultId);
+      message.set(`已设为新会话默认：${selected.model.label} · ${effortName(level)}。`);
+    } catch { message.set('默认组合保存失败，请刷新后重试。'); }
     finally { saving.set(false); }
   }
   const action = (id: string, label: string, onPress: () => void, disabled = false, selected = false) =>
@@ -231,6 +244,7 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
     <Text style={{ ...text(), opacity: .75, fontSize: 12 }}>{label}</Text>
     <View selectable><Text style={text()}>{value}</Text></View>
   </View>;
+  const alreadyDefault = () => globalDefault() === detail()?.model.id && defaultLevel() === detail()?.model.defaultEffort;
   const effortName = (id: string) => efforts.find(option => option[0] === id)?.[1] ?? id;
   return <View testID="model-services" style={{ flexDirection: 'row', flex: 1, minHeight: 0 }}>
     <View style={{ width: Math.min(220, Math.max(148, windowSize().width * .24)), borderRightWidth: 1,
@@ -261,6 +275,12 @@ function ModelServices(props: { dark: boolean; defaultModel?: string; onModels: 
       {item('图片输入', detail()!.model.imageInput ? '已开启' : '关闭')}
       {item('可选推理强度', detail()!.model.efforts.map(effortName).join(' · '))}
       {item('默认推理强度', effortName(detail()!.model.defaultEffort))}
+      <Text style={text()}>选择新会话的默认档位</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {detail()!.model.efforts.map(level => action(`settings-default-effort-${level}`, effortName(level), () => defaultLevel.set(level), saving(), defaultLevel() === level))}
+      </View>
+      {action('settings-set-default-combination', alreadyDefault() ? '已是新会话默认' : '设为新会话默认', () => void setDefault(), saving() || alreadyDefault())}
+      <Text style={{ ...text(), opacity: .75, fontSize: 12 }}>新会话使用此模型和档位；保留已打开会话的选择，不更改正在执行的任务。</Text>
       {action('settings-edit-model', '编辑模型', () => {
         const selected = detail();
         if (selected) edit(selected.service, selected.model);

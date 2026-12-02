@@ -653,3 +653,26 @@ test('workspace archive pagination follows the visible registry and corrupt flag
  assert.equal(code(host,'sessions.manage',{action:'restoreProject',projectId:all[0].id}),'internal');
  assert.equal(db.prepare('SELECT value FROM settings WHERE key=?').get('desktop.workspace.archive.'+all[0].id).value,'{broken');
 });
+
+test('model defaults persist an exact service/model and effort without exposing or changing keys', async t => {
+ let release;const gate=new Promise(r=>{release=r});t.after(()=>release());const observed=[];
+ const {root,launch}=await profile(t,{run:async input=>{observed.push({model:input.provider.id,level:input.provider.thinkingLevel});if(observed.length===1)await gate;return {text:'default-route-checked'};}});let host=await launch();
+ const first=result(host,'models.manage',{action:'save',service,model});const a=first.services[0].models[0];
+ const added=result(host,'models.manage',{action:'save',service:{...service,name:'Second relay'},model:{...model,label:'Same ID on second relay'}});const b=added.services[1].models[0];assert.notEqual(a.id,b.id);
+ const file=join(root,'private/credentials.json');const before=JSON.parse(await readFile(file,'utf8'));
+ const activeScope=scopeFor(host),active=result(host,'tasks.submit',{...activeScope,text:'active-default-before',requestId:'active-before-default',modelId:a.id,reasoningEffort:'high'}).task;
+ for(let n=0;n<200&&!observed.length;n++)await delay(5);assert.equal(observed[0]?.level,'high');
+ assert.equal(result(host,'tasks.events',{...activeScope,taskId:active.id,cursor:null,limit:1}).task.status,'running');
+ const chosen=result(host,'models.manage',{action:'setDefault',modelId:b.id,reasoningEffort:'low'});
+ assert.equal(chosen.models.defaultId,b.id);assert.equal(chosen.models.options.find(m=>m.id===b.id).reasoning.defaultId,'low');
+ assert.equal(chosen.services[1].models[0].defaultEffort,'low');assert.ok(!JSON.stringify(chosen).includes(service.apiKey));
+ const nextScope=scopeFor(host,1),next=result(host,'tasks.submit',{...nextScope,text:'use-new-default',requestId:'next-after-default'}).task;
+ assert.equal((await drain(host,nextScope,next.id)).task.status,'succeeded');assert.deepEqual(observed,[{model:a.id,level:'high'},{model:b.id,level:'low'}]);
+ release();assert.equal((await drain(host,activeScope,active.id)).task.status,'succeeded');
+ const after=JSON.parse(await readFile(file,'utf8'));assert.deepEqual(after.groups.map(g=>g.apiKey),before.groups.map(g=>g.apiKey));assert.deepEqual(after.groups[0],before.groups[0]);
+ const frozen=await readFile(file,'utf8');
+ for(const params of [{modelId:'foreign',reasoningEffort:'low'},{modelId:b.id,reasoningEffort:'max'},{modelId:b.id,reasoningEffort:'low',global:'yes'}])assert.ok(code(host,'models.manage',{action:'setDefault',...params}));
+ assert.equal(await readFile(file,'utf8'),frozen);
+ await host.close();host=await launch();const reopened=result(host,'models.manage',{action:'list'});assert.equal(reopened.models.defaultId,b.id);assert.equal(reopened.services[1].models[0].defaultEffort,'low');
+ assert.equal(reopened.services[0].models[0].defaultEffort,a.defaultEffort);
+});

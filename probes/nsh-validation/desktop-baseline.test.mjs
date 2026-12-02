@@ -91,7 +91,7 @@ test('desktop management adds scoped actions without arbitrary renderer paths or
   assert.doesNotMatch(block, /projects\.adopt/);
   assert.match(block, /'sessions.history': \{ params: Scope & \{ before: string \| null \}/);
   assert.match(block, /'models.manage': \{ params: ExtensionRequest \| ModelSettingsRequest \| \{ action: 'usage' \} \| ImageSettingsRequest \| ExecutionSettingsRequest \| \{ action: 'execution-permissions' \};\s+result: ExtensionResult \| ModelSettingsResult \| \{ usage: DesktopUsageSummary \} \| ImageSettingsResult \| \{ execution: ExecutionSettings \} \| \{ desktopPermissions: DesktopPermissionStatus \}/);
-  assert.match(text, /ModelSettingsRequest = \{ action: 'list' \} \|\s+\{ action: 'save'; service: ServiceConfig & \{ apiKey: string \}/);
+  assert.match(text, /ModelSettingsRequest = \{ action: 'list' \} \|\s+\{ action: 'setDefault'; modelId: string; reasoningEffort: string \} \|\s+\{ action: 'save'; service: ServiceConfig & \{ apiKey: string \}/);
   assert.match(text, /ModelSettingsResult = \{ services: SavedService\[\]; models: DesktopModelCatalog \}/);
   assert.doesNotMatch(block,/credentials|provider|shell|absolutePath|filePath/);
   assert.match(text, /ExtensionRequest = \(SkillsRequest & \{ projectId: string \}\) \| ComputerRequest/);

@@ -1,0 +1,107 @@
+{
+  "base": "e84a41cee62c5f1f7d0a46d714ded0d77aa5fbc6",
+  "previousInputs": {
+    "PLAN.md": "2b3fea357d31412217553c94ff083716093208fd5f3910ec82e2f4301a861cda",
+    "operatelog.md": "471e40f9553d372f4150b6b95591e3f892cfc259dc7f8072e6875c25824951de",
+    "probes/nsh-validation/DesktopSettings.tsx": "ce65084c287cf454a51193a3f17ba70828a1ccc65e7ae165a88a9c1226ba65d5",
+    "probes/nsh-validation/DesktopView.tsx": "470d257d3add3167f6af9a6fbc21cdd3472b299d0a269321ea1e0031f2a8afad",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "a4433e36e96ce7721b61b6eed2bf32d6ef1881d1c324be1bafcd385df4c51ec3",
+    "probes/nsh-validation/desktop-contract.ts": "e78d993b211a0ef2fddbf8436f50e8fe0f855ad16bfc37121aaff16af9000e66",
+    "probes/nsh-validation/desktop-host.mjs": "c6f8b13540282e6c6b846f13ec6de0cfef8ab7f20212b28a3d6bca90de011af9",
+    "probes/nsh-validation/desktop-management-check.tsx": "bfd5d9adc8985e8eceef1fe9adda25d60e389ad4c9ceb92e88d22cb10246b8e4",
+    "probes/nsh-validation/desktop-management-fixture.ts": "7b08b525f52e7fbc9b1e093345cf2d8b7434e7eb5650c715e0b03381c574d15a",
+    "probes/nsh-validation/desktop-management.test.mjs": "27af149ef2053f0ac9bfa1f31c641314e155337cc84c880c6b1ccfe7aae04bd2",
+    "probes/nsh-validation/desktop-model-services.mjs": "6f41c61d0c022138f40b9d6e9d34e74b2cebb7ea0588ec57f68e93329e5955b3",
+    "tests/nsh_composer_provenance.py": "1c6ea6dd6bf7de4994a3f06679a7eb9d9320c580b036d9ec66f2420801a01b10",
+    "tests/test_nsh_desktop_appkit_chat.py": "3debcda94a9cccb3b1510e88b8398c4de0b52013c56c2fb2fdacef69c7668b73",
+    "tests/test_nsh_desktop_appkit_package.py": "cb4dba1f8de47e45a0af15c65ea2ef59d8b7b1d5f76f60292cba9aa437382fdd"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 385652,
+      "sha256": "f44859b35ff35ffb5e6e87e32d0387f39966da6096c2c53225ac6ab900479fa4"
+    },
+    "operatelog.md": {
+      "bytes": 1164274,
+      "sha256": "39f05f3ed3f236f662cfbcd4347008fdb454c1b8b9678696dee03f8c398e873e"
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "bytes": 45668,
+      "sha256": "8af3c598494bf2d71049edb9173d1c182b21d9cc1d1072db6303149681519039"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 138401,
+      "sha256": "58cc246d9a45133577648fc903c3614ed20a003d1652d4a4a6770e578e01413b"
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "bytes": 8795,
+      "sha256": "f5f752690b45bb767d9cde79775f4fe6174e3a46296164ead4fcb8132ed1435a"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 15251,
+      "sha256": "d2e4609b3779ff63b8e919412c3fa622cd7e65b216c4286d4bf39e8599413f3f"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 54861,
+      "sha256": "cc6f5af3f29166e483c75bb2166e68f4ffd4c7e62a8573c2fc80b4ce0567bdf0"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 40066,
+      "sha256": "87685917a26edda4d891bda2853c359f241d2b67e75797834e29d24dc09cb7c5"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 18303,
+      "sha256": "a1ad4bb5749e9942360a5f063ee3135c0440f6342d51671deeab7c8c7870cbff"
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "bytes": 46511,
+      "sha256": "27d347d12ffef6b13f4bdcc785851622c3088b59ca79cd62becabff240d55d83"
+    },
+    "probes/nsh-validation/desktop-model-services.mjs": {
+      "bytes": 10381,
+      "sha256": "dcd76fc9631c59b79a4e10f0cc827c3f715a05349703726fed630e7686553f1e"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10234,
+      "sha256": "ddfc29f9a9e664a5a2fc96a0f74706899f0f076de7d0f487857396315d1ff645"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 49671,
+      "sha256": "f292fc20074456d122750d477cadc5057b9e4978ed10ae718a8ca0e0c589fa1a"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8966,
+      "sha256": "1d84f8a0839ac13d0bdd43060f9244e1b7020210705a019648a9388eb818bfc0"
+    }
+  },
+  "addedInputs": {
+    "docs/superpowers/plans/2026-12-03-model-default-combination.md": {
+      "bytes": 862,
+      "sha256": "036b77e42072893bc42bdcbcaf05244cf9cfe65f03cf21e102feb04101bf77ce"
+    },
+    "docs/superpowers/specs/2026-12-03-model-default-combination-design.md": {
+      "bytes": 1438,
+      "sha256": "3548d780d45181a1c26755a6b09e2b7fc15d880ed01607399844c4e5b2e02f0b"
+    }
+  },
+  "validation": {
+    "management": 18,
+    "core": {
+      "tests": 487,
+      "pass": 486,
+      "fail": 0,
+      "skip": 1
+    },
+    "native": {
+      "pass": 32,
+      "fail": 0,
+      "syntheticBridge": true
+    },
+    "candidate": "artifacts/nsh-validation/appkit-chat-interactive.zkseCy/result.json",
+    "docs": "276/276, model-default-docs.log; final log append rechecked separately",
+    "whitespace": "git diff --check passed"
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "feat(N01-D10): configure default model and effort for new NSH conversations"
+}

@@ -255,7 +255,7 @@ test('settings adds a model with site-specific protocol and selectable reasoning
   await app.waitFor('id:settings-model-detail');
   expect(app.shows('id:model-form')).toBe(false);
   await app.screenshot('model-services.png');
-  await app.scroll('id:settings-model-details-scroll', 800);
+  if (!app.shows('id:settings-edit-model')) await app.scroll('id:settings-model-details-scroll', 800);
   await app.press('id:settings-edit-model');
   await app.waitFor('id:model-form');
   expect(app.shows('id:settings-model-new-model')).toBe(true);
@@ -645,4 +645,20 @@ test('running goal exposes the model menu with a lock explanation without submit
  await app.waitFor('id:model-trigger');expect(app.enabled('id:model-trigger')).toBe(true);
  await app.press('id:model-trigger');await app.waitFor('id:model-picker-locked');await app.press('id:model-menu-models');expect(app.enabled('id:model-vision')).toBe(false);
  expect(records(app).filter(r=>r.name==='tasks.submit'||r.name==='tasks.cancel')).toHaveLength(0);
+});
+
+
+test('settings set an exact model and effort as the new conversation default while preserving the existing selection',async()=>{
+ const app=await open('./App.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:settings-trigger');await app.press('id:settings-trigger');await app.waitFor('id:settings-add-model');await app.press('id:settings-add-model');
+ await app.type('id:model-service-name','默认组合站点');await app.type('id:model-service-url','https://example.invalid/v1');await app.type('id:model-api-key','public-fixture-only');await app.type('id:model-id','default-pair-sol');
+ await app.scroll('id:settings-model-details-scroll',1100);await app.press('id:model-effort-high');await app.press('id:settings-save-model');await app.waitFor('id:settings-model-new-model');
+ await app.press('id:settings-model-new-model');if(!app.shows('id:settings-default-effort-high'))await app.scroll('id:settings-model-details-scroll',700);await app.waitFor('id:settings-default-effort-high');await app.press('id:settings-default-effort-high');await app.press('id:settings-set-default-combination');
+ await app.waitFor('text:已是新会话默认');expect(app.enabled('id:settings-set-default-combination')).toBe(false);
+ const request=records(app).filter(r=>r.name==='models.manage'&&(r.data as {action?:string}).action==='setDefault').at(-1)!.data;
+ expect(request).toEqual({action:'setDefault',modelId:'new-model',reasoningEffort:'high'});
+ await app.press('id:settings-close');await app.waitFor('text:测试视觉模型');
+ await app.press('id:create-session');await app.waitFor('text:default-pair-sol');await app.waitFor('text:· 高');
+ expect(records(app).filter(r=>r.name==='tasks.submit'||r.name==='tasks.cancel')).toHaveLength(0);
+ await app.screenshot('model-default-combination.png');
 });

@@ -50,6 +50,7 @@ export type ServiceConfig = { id: string | null; name: string; baseUrl: string; 
   service: 'openai' | 'glm' };
 export type SavedService = Omit<ServiceConfig, 'id'> & { id: string; hasKey: boolean; models: ModelConfig[] };
 export type ModelSettingsRequest = { action: 'list' } |
+  { action: 'setDefault'; modelId: string; reasoningEffort: string } |
   { action: 'save'; service: ServiceConfig & { apiKey: string }; model: ModelConfig };
 export type ModelSettingsResult = { services: SavedService[]; models: DesktopModelCatalog };
 export type DesktopImageSettings = { enabled: boolean; baseUrl: string; model: string; keyConfigured: boolean };

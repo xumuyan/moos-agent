@@ -619,6 +619,11 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             exact(p, ['action']);
             return { services: modelServices.list(), models: directory() };
           }
+          if (p?.action === 'setDefault') {
+            exact(p, ['action', 'modelId', 'reasoningEffort']);
+            try { return modelServices.setDefault(p); }
+            catch (error) { reject(error.message === 'not_found' ? 'not_found' : 'invalid_request'); }
+          }
           if (p?.action !== 'save') reject('invalid_request');
           exact(p, ['action', 'service', 'model']);
           try { return modelServices.save(p); }

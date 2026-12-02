@@ -58,7 +58,7 @@ export function desktopModelServices(root, fixtureOptions) {
   if (!folderInfo.isDirectory() || folderInfo.uid !== process.getuid() || (folderInfo.mode & 0o777) !== 0o700) {
     throw Error('Unsafe model service directory');
   }
-  let groups = [], image;
+  let groups = [], image, defaultModelId;
   try {
     const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     try {
@@ -79,11 +79,15 @@ export function desktopModelServices(root, fixtureOptions) {
         if (!Array.isArray(input.models) || input.models.length < 1 || input.models.length > 7) throw Error('Invalid service models');
         return { ...group, models: input.models.map(m => checkedModel(group, m, unique(m.id))) };
       });
+      if (data.defaultModelId !== undefined) {
+        if (!validId(data.defaultModelId) || !groups.some(g => g.models.some(m => m.id === data.defaultModelId))) throw Error('Invalid default model');
+        defaultModelId = data.defaultModelId;
+      }
     } finally { closeSync(fd); }
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
-  function persisted(next, nextImage = image) {
-    const value = JSON.stringify({ version: 1, groups: next, ...(nextImage && { imageGeneration: nextImage }) });
+  function persisted(next, nextImage = image, nextDefault = defaultModelId) {
+    const value = JSON.stringify({ version: 1, groups: next, ...(nextDefault && { defaultModelId: nextDefault }), ...(nextImage && { imageGeneration: nextImage }) });
     if (Buffer.byteLength(value) > limit) throw Error('limit');
     const stage = join(folder, randomUUID());
     try {
@@ -92,6 +96,7 @@ export function desktopModelServices(root, fixtureOptions) {
       renameSync(stage, file);
       groups = next;
       image = nextImage;
+      defaultModelId = nextDefault;
     } finally { rmSync(stage, { force: true }); }
   }
 
@@ -104,7 +109,7 @@ export function desktopModelServices(root, fixtureOptions) {
     })));
     const options = [...fixtureOptions.map(m => m.id === 'fixture-alternate' ? { ...m, imageInput: true } : m), ...configured];
     if (!options.length) return { defaultId: 'configure-model', options: [{ id: 'configure-model', label: '请先添加模型' }] };
-    return { defaultId: options[0].id, options };
+    return { defaultId: defaultModelId ?? options[0].id, options };
   }
 
   function list() {
@@ -148,6 +153,17 @@ export function desktopModelServices(root, fixtureOptions) {
         if (model) return { apiKey: group.apiKey, provider: { ...model, name: model.label, id: model.id,
           baseUrl: group.baseUrl, api: group.api, ...(group.service === 'glm' && { service: 'glm' }) } };
       }
+    },
+    setDefault({ modelId, reasoningEffort }) {
+      if (!validId(modelId) || !desktopEfforts.includes(reasoningEffort)) throw Error('invalid_request');
+      const group = groups.find(g => g.models.some(m => m.id === modelId));
+      const model = group?.models.find(m => m.id === modelId);
+      if (!model) throw Error('not_found');
+      if (!model.efforts.includes(reasoningEffort)) throw Error('invalid_request');
+      const entry = checkedModel(group, { ...model, defaultEffort: reasoningEffort }, model.id);
+      const next = groups.map(g => g.id === group.id ? { ...g, models: g.models.map(m => m.id === model.id ? entry : m) } : g);
+      persisted(next, image, model.id);
+      return { services: list(), models: catalog() };
     },
     save({ service, model }) {
       if (!service || !model || service.id !== null && !validId(service.id) || model.id !== null && !validId(model.id) ||

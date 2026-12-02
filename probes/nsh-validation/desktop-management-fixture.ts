@@ -1,9 +1,10 @@
-import type { Calls, SavedService, Session, TeamGoal } from './desktop-contract';
+import type { Calls, SavedService, Session, TeamGoal, DesktopModelCatalog } from './desktop-contract';
 
-const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
+const baseModels = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
   preview: { workspaceLabel: 'test-workspace', workspacePath: '/private/tmp/test-workspace', createdAt: '2026-11-21T02:00:00.000Z' } };
 export function managementFixture(switching = false, maintenance = false, directories = false, activeGoal = false, conversationFlow = false, plugins = false) {
+  let models: DesktopModelCatalog = { defaultId: baseModels.defaultId, options: [...baseModels.options] };
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
@@ -146,6 +147,14 @@ export function managementFixture(switching = false, maintenance = false, direct
       if (p.action === 'save') {
         const { apiKey, ...metadata } = p.service;
         services = [{ ...metadata, id: 'new-relay', hasKey: !!apiKey, models: [{ ...p.model, id: 'new-model' }] }];
+      }
+      if (p.action === 'setDefault') {
+        services = services.map(g => ({ ...g, models: g.models.map(m => m.id === p.modelId ? { ...m, defaultEffort: p.reasoningEffort } : m) }));
+      }
+      if (p.action === 'save' || p.action === 'setDefault') {
+        models = { defaultId: p.action === 'setDefault' ? p.modelId : models.defaultId, options: [...baseModels.options,
+          ...services.flatMap(g => g.models.map(m => ({ id: m.id!, label: m.label, group: { id: g.id, label: g.name },
+            ...(m.efforts.some(e => e !== 'off') && { reasoning: { defaultId: m.defaultEffort, levels: m.efforts.map(id => ({ id, label: id === 'high' ? '高' : id === 'off' ? '关闭' : id })) } }) }))) ] };
       }
       return ok({ services, models });
     },

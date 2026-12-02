@@ -139,7 +139,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const catalog = signal<DesktopModelCatalog | undefined>(undefined);
   const defaultModelLabel = () => {
     const directory = catalog();
-    return directory?.options.find(model => model.id === directory.defaultId)?.label;
+    const model = directory?.options.find(model => model.id === directory.defaultId);
+    const effort = model?.reasoning?.levels.find(level => level.id === model.reasoning?.defaultId)?.label ?? '关闭';
+    return model ? `${model.label} · ${effort}` : undefined;
   };
   const choices = signal(new Map<string, ModelChoice>());
   const scopeKey = (scope: { projectId: string; sessionId: string }) => JSON.stringify([scope.projectId, scope.sessionId]);
@@ -656,6 +658,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (!('models' in result)) throw Error('invalid_response');
     if (!disposed) {
       const next = modelCatalog(result.models);
+      if (params.action === 'setDefault') {
+        const saved = new Map(choices());
+        for (const c of controller.conversations.values()) {
+          const key = scopeKey(c.scope), previous = modelChoice(key);
+          if (!saved.has(key) && previous) saved.set(key, previous);
+        }
+        choices.set(saved);
+      }
       catalog.set(next);
       const valid = new Map([...choices()].flatMap(([key, choice]) => {
         const model = next.options.find(m => m.id === choice.modelId);
