@@ -258,6 +258,10 @@ def desktop_editor_drafts_evidence():
     return json.loads((PROBE / 'desktop-editor-drafts-evidence.json').read_text())
 
 
+def desktop_followup_queue_evidence():
+    return json.loads((PROBE / 'desktop-followup-queue-evidence.json').read_text())
+
+
 def current_composer_input(test, path, previous, *, after=None):
     evidence_chain = (controls_evidence, picker_evidence, hover_evidence, session_preview_evidence,
                       turn_queue_evidence, statistics_evidence, statistics_split_evidence, sidebar_jewel_evidence,
@@ -266,7 +270,7 @@ def current_composer_input(test, path, previous, *, after=None):
                       desktop_team_goal_evidence, desktop_management_evidence, desktop_archive_evidence, desktop_import_evidence,
                       desktop_workspace_layout_evidence, desktop_workspace_migration_evidence, desktop_turn_layout_evidence, desktop_first_draft_evidence,
                       desktop_session_switch_evidence, desktop_startup_splash_evidence, desktop_command_preview_evidence,
-                      desktop_analysis_caption_evidence, desktop_session_completion_evidence, desktop_composer_layout_evidence, desktop_composer_font_evidence, desktop_image_preview_evidence, desktop_usage_evidence, desktop_reasoning_labels_evidence, desktop_return_latest_evidence, desktop_image_generation_evidence, desktop_workbench_workflows_evidence, desktop_chat_image_copy_evidence, desktop_inline_attachment_evidence, desktop_chat_recovery_evidence, desktop_image_actions_permissions_evidence, desktop_chat_links_evidence, desktop_workspace_choice_evidence, desktop_view_refresh_evidence, desktop_workspace_registry_evidence, desktop_reconnect_evidence, desktop_provider_errors_evidence, desktop_goal_runtime_evidence, desktop_goal_lifecycle_evidence, desktop_goal_stream_evidence, desktop_goal_boundaries_evidence, desktop_goal_release_evidence, desktop_goal_native_build_evidence, desktop_conversation_flow_evidence, desktop_background_skills_evidence, desktop_background_skills_fixes_evidence, desktop_history_paragraphs_evidence, desktop_workspace_archive_evidence, desktop_model_picker_hit_evidence, desktop_model_default_evidence, desktop_editor_drafts_evidence)
+                      desktop_analysis_caption_evidence, desktop_session_completion_evidence, desktop_composer_layout_evidence, desktop_composer_font_evidence, desktop_image_preview_evidence, desktop_usage_evidence, desktop_reasoning_labels_evidence, desktop_return_latest_evidence, desktop_image_generation_evidence, desktop_workbench_workflows_evidence, desktop_chat_image_copy_evidence, desktop_inline_attachment_evidence, desktop_chat_recovery_evidence, desktop_image_actions_permissions_evidence, desktop_chat_links_evidence, desktop_workspace_choice_evidence, desktop_view_refresh_evidence, desktop_workspace_registry_evidence, desktop_reconnect_evidence, desktop_provider_errors_evidence, desktop_goal_runtime_evidence, desktop_goal_lifecycle_evidence, desktop_goal_stream_evidence, desktop_goal_boundaries_evidence, desktop_goal_release_evidence, desktop_goal_native_build_evidence, desktop_conversation_flow_evidence, desktop_background_skills_evidence, desktop_background_skills_fixes_evidence, desktop_history_paragraphs_evidence, desktop_workspace_archive_evidence, desktop_model_picker_hit_evidence, desktop_model_default_evidence, desktop_editor_drafts_evidence, desktop_followup_queue_evidence)
     start = evidence_chain.index(after) + 1 if after is not None else 0
     for evidence in evidence_chain[start:]:
         previous = successor_input(test, evidence(), path, previous)

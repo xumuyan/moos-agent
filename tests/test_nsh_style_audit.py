@@ -84,7 +84,10 @@ class NSHStyleAuditTests(unittest.TestCase):
         for token in baseline_ids:
             if token != 'search-unavailable':
                 self.assertIn('testID="' + token + '"', view + layers + picker + statistics)
-        self.assertIn("testID={stopMode() ? 'icon-stop' : 'icon-send'}", view)
+        # N01-D12: the existing send/stop ids stay stable; queued sends get a distinct third state.
+        self.assertIn("testID={queueIntent() ? 'icon-queue' : stopMode() ? 'icon-stop' : 'icon-send'}", view)
+        self.assertIn('testID="stop-current-task" accessibilityLabel="停止当前任务" onPress={stop}', view)
+        self.assertIn('onPress={() => queueIntent() ? enqueue() : stopMode() ? stop() : send()}', view)
         self.assertNotIn('testID="stop"', view)
         self.assertNotIn('testID="send"', view)
         contract = (NSH / 'desktop-contract.ts').read_text()

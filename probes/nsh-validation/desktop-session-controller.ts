@@ -143,8 +143,10 @@ export class DesktopController {
     this.emit(); if (!this.polling.has(c)) this.schedule(c, 0);
     return true;
   }
-  async submit(text: string) {
-    const c = this.current; if (this.disposed || !c || c.busy || c.error || !text.trim()) return false;
+  async submit(text: string, scope?: Scope) {
+    const c = scope ? this.conversations.get(scope.sessionId) : this.current;
+    if (scope && (!c || c.scope.projectId !== scope.projectId || c.scope.sessionId !== scope.sessionId)) return false;
+    if (this.disposed || !c || c.busy || c.error || !text.trim()) return false;
     if (new TextEncoder().encode(text).length > 4096 || text.includes('\0')) { c.error = 'invalid_request'; this.emit(); return false; }
     Object.assign(c, { busy: true, drained: false, sequence: 0, cursor: null, polls: 0, stopping: false });
     c.rows.push({ role: '你', body: text, key: `user:${this.nonce}:${this.request + 1}` }); this.emit();

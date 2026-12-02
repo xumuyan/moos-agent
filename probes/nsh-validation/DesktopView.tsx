@@ -775,7 +775,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     !queuedRows().length && ['paused', 'blocked', 'waiting'].includes(teamGoal()?.status ?? '');
   const queuedRows = computed(() => { queueRevision(); return queue.rows(pickerScope()); });
   const hasQueuedRows = computed(() => queuedRows().length > 0);
-  const canEnqueue = () => { queueRevision(); return !blocked() && !historyPending() && busy() && !goalInFlight() && !files().length && !queue.full(pickerScope()) && validTurnText(draft()); };
+  const canEnqueue = () => { queueRevision(); return !blocked() && !historyPending() && !pendingDraft() && !uploading() && switchingSession() === 'idle' && (busy() || hasQueuedRows()) && catalog()?.defaultId !== 'configure-model' && !files().length && !queue.full(pickerScope()) && validTurnText(draft()); };
   const disabled = () => switchingSession() !== 'idle' || catalog()?.defaultId === 'configure-model' || blocked() || historyPending() || busy() || uploading() || !!queuedRows().length ||
     !(validTurnText(draft()) || (files().length > 0 && !draft().trim())) || (hasImage() && !modelCanSee());
   const canStop = () => {
@@ -784,6 +784,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       !current.stopping && !submitting.has(sessionId) && !cancelling.has(sessionId);
   };
   const stopMode = () => busy() || canStop();
+  const queueIntent = () => (busy() || hasQueuedRows()) && !!draft().trim();
   const pickerDisabled = () => switchingSession() !== 'idle' || blocked() || uploading() || !catalog();
   const queueHeld = () => queue.paused(pickerScope()) || !nextTurnReady(snapshot().current);
   const canResume = () => !blocked() && !historyPending() && !busy() && !editTurn() && queuedRows().length > 0 && queueHeld() && nextTurnReady(snapshot().current, true);
@@ -791,14 +792,16 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (snapshot().error || snapshot().current?.error) return '发送状态未确认 · 队列暂停';
     if (canResume()) return '队列已暂停';
     if (editTurn()) return '编辑完成后继续';
-    return '';
+    if (queue.full(pickerScope())) return '排队已满 · 每个会话最多 4 条';
+    return '待发送 · 当前任务完成后自动继续';
   });
-  function submitTurn(text: string, choice?: ModelChoice, teamGoal?: TeamGoalAction, imageBatch?: string, opening = false, retryOf?: string) {
-    const sessionId = controller.sessionId, key = pickerScope();
-    const conversation = controller.current;
+  function submitTurn(text: string, choice?: ModelChoice, teamGoal?: TeamGoalAction, imageBatch?: string, opening = false, retryOf?: string, target = controller.current?.scope) {
+    const conversation = target && controller.conversations.get(target.sessionId);
+    if (!target || !conversation || conversation.scope.projectId !== target.projectId || disposed) return Promise.resolve(false);
+    const sessionId = conversation.scope.sessionId, key = scopeKey(conversation.scope);
     submitting.add(sessionId);
     outboundChoices.set(key, { choice, teamGoal, imageBatch, retryOf, ...(opening && { draft: true }) });
-    return controller.submit(text).then(accepted => {
+    return controller.submit(text, conversation.scope).then(accepted => {
       if (!accepted && opening && conversation) {
         if (imageBatch && !disposed) {
           void transport('images.stage', { ...conversation.scope, draft: true, batchId: imageBatch, index: 0, offset: 0, data: '', mime: 'image/png' }).catch(() => {});
@@ -821,9 +824,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     });
   }
   function pumpQueue(resume: boolean) {
-    if (disposed || blocked() || historyPending() || busy() || editTurn() || (resume && !canResume())) return;
-    const row = queue.take(pickerScope(), controller.current, resume);
-    if (row) { submitTurn(row.text, row.choice); queueChanged(); }
+    if (disposed || connectionLost() || (resume && !canResume())) return;
+    const conversations = resume ? [controller.current] : [...controller.conversations.values()];
+    for (const conversation of conversations) {
+      if (!conversation) continue;
+      const key = scopeKey(conversation.scope);
+      if (submitting.has(conversation.scope.sessionId) || cancelling.has(conversation.scope.sessionId)) continue;
+      const goal = teamGoals().get(key);
+      if (!resume && goal && goal.taskId === conversation.task?.id && goal.status !== 'completed') continue;
+      const row = queue.take(key, conversation, resume);
+      if (row) { void submitTurn(row.text, row.choice, undefined, undefined, false, undefined, conversation.scope); queueChanged(); }
+    }
   }
   function enqueue() {
     if (disposed || !canEnqueue()) return;
@@ -835,7 +846,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     refresh();
   }
   async function send() {
-    if (settingsOpen() || pluginsOpen() || selectedImported() || archiveProject() || workspaceChoice() || disposed || disabled()) return;
+    if (settingsOpen() || pluginsOpen() || selectedImported() || archiveProject() || workspaceChoice() || disposed) return;
+    if (busy() || hasQueuedRows()) { enqueue(); return; }
+    if (disabled()) return;
     if (goalSelected() && !canSelectGoal()) return;
     const images = files().map(asset => asset.file), scope = controller.current!.scope, version = editorVersion;
     const opening = pendingDraft()?.sessionId === scope.sessionId;
@@ -914,6 +927,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   const setEdit = (edit: { id: number; text: string } | null) => {
     if (edit && !queue.rows(pickerScope()).some(row => row.id === edit.id)) return;
+    queue.setEditing(pickerScope(), !!edit);
     editTurn.set(edit); if (!edit) refresh();
   };
   function restoreEditor(scope = controller.current?.scope, freshDraft = false) {
@@ -1732,15 +1746,15 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   style={{ ...controlSurface, flexShrink: 0, paddingHorizontal: 8, height: 32, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontFamily: t.fontFamily, color: t.composerInk, fontSize: 12 }}>继续目标</Text>
                 </Button>}
-                {busy() && <Button testID="queue-submit" accessibilityLabel="排队发送" onPress={enqueue} disabled={!canEnqueue()}
+                {stopMode() && queueIntent() && <Button testID="stop-current-task" accessibilityLabel="停止当前任务" onPress={stop} disabled={!canStop()}
                   hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus} disabledStyle={{ opacity: .48 }}
-                  style={{ ...controlSurface, flexShrink: 0, height: 32, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: t.fontFamily, color: t.composerInk, fontSize: 12 }}>排队发送</Text>
+                  style={{ ...controlSurface, flexShrink: 0, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                  <DesktopIcon name="stop" size={14} color={t.composerInk} />
                 </Button>}
                 <DesktopModelPicker scope={pickerScope()} models={catalog()?.options ?? []} choice={modelChoice(pickerScope())}
                   disabled={pickerDisabled()} locked={busy()} dark={dark()} art={artAvailable} onLayout={measured('model-picker')} onPopupLayout={measured('model-popup')}
                   onChange={chooseModel} />
-                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={stopMode() ? goalInFlight() ? '停止目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={stopMode() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => stopMode() ? stop() : send()}><DesktopIcon name={stopMode() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={stopMode() ? 'icon-stop' : 'icon-send'} /></Button>
+                <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={queueIntent() ? '排队发送' : stopMode() ? goalInFlight() ? '停止目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={queueIntent() ? !canEnqueue() : stopMode() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => queueIntent() ? enqueue() : stopMode() ? stop() : send()}><DesktopIcon name={queueIntent() ? 'queue' : stopMode() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={queueIntent() ? 'icon-queue' : stopMode() ? 'icon-stop' : 'icon-send'} /></Button>
               </View>
             </View>
           </View>

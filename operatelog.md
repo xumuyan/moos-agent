@@ -3957,3 +3957,16 @@
 - N01-D11收尾补记：针对刚粘贴文件尚未读完就切换的边界，将受限文件读取纳入准备中状态；新增1200ms合成延迟，实际原生测试确认提示拦截切换、读完后附件可恢复/移除。最终源码完整原生35/35（editor-drafts-native-complete.log）、核心491项490通过0失败1跳过（editor-drafts-core-complete.log，跳过非本机架构的pruning分支）、NSH check通过；文档276/276（editor-drafts-docs-final.log），git diff --check通过。截图editor-drafts-image.png与editor-drafts-file.png为隔离macOS窗口的合成数据，已查看确认恢复文件标签与放大图片。前两轮原生35/35和中间核心490通过1跳过作为阶段证据保留，不替代最终源码复验。日志/计划及摘要同步后再次执行文档检查再提交；源码已具备，未构建/安装本次正式包，用户当前应用尚无本轮修复。此处收尾随本轮唯一说明提交并推送，以远程HEAD一致确认。
 
 - N01-D11文档收尾更正：editor-drafts-docs-close.log有1项失败，原因是新增阶段的勾选行触发既有“MVP勾选必须关联E编号证据表”约束；没有伪造MVP证据编号，改为普通的源码阶段验证记录，保留正式安装未完成项。运行时/原生结果不变，文档重新全量检查见editor-drafts-docs-close-fixed.log。
+
+## 2026-12-03 02:18:20 +08:00｜N01-D12 后续文字排队入口与后台续发
+
+- 修改或新增内容：按用户明确要求补全NSH现有队列。Enter/主发送按钮在运行中统一文字入队，支持普通/目标任务，多条默认在输入框上方显示，可收起、编辑、移除；有输入时停止使用独立按钮。自动调度已注册会话的队列，切换后仍发到原会话，不改变页面选择；入队保存模型/档位快照。
+- 遇到的难题：旧代码busy时send直接返回，目标任务禁止入队，多条默认折叠；自动派发仅选中会话。未保存的编辑在切换后若简单解除UI编辑状态，后台可能发送未改内容。
+- 处理方式：复用原队列/Host协议，主输入提交先路由入队，新增按精确已注册scope提交的控制器入口并验证projectId/sessionId。队列独立编辑锁跨切换保留，保存/取消编辑才解除；成功且事件排空后派发，目标还须完成快照；失败/取消/断连不自动重试。每会话4条/窗口32条/4096字节/仅内存/文字边界沿用原规则，不支持附件队列，原附件草稿保留逻辑不变。
+- 验证结果：队列与控制器定向单元10/10（queue-core-focused.log）。首轮NSH check抓到goal可为空的访问（queue-check.log），已显式判空后通过（queue-check-fixed.log）。无窗口首轮触及原生window检查失败（queue-headless-goal.log）；仅隔离无窗口副本移除截图/窗口检查。含竖线的filter并非正则，实际0项未当作通过；改合法子串filter后3/3（queue-headless-selected.log，状态不明暂停、目标Enter/发送与跨项目FIFO、满队列保留草稿）。完整核心、原生41项、旧Electron兼容和文档收尾仍在执行，不提前宣称全部完成。
+- 遗留问题：正式应用/真实任务/模型配置未动；未构建安装本轮正式包。队列不跨重启、不自动恢复未确认提交，附件不能排队。原生合成桥不是实际远程模型或真PI+GUI结论，待测边界继续保留。
+- 对应 Git 提交：唯一说明 `feat(N01-D12): queue NSH follow-up messages and continue across chats`；查询 `git log --oneline --grep='queue NSH follow-up messages and continue across chats'`，通过收尾后提交推送并核对远端，不虚构提前哈希。
+
+- N01-D12中间复验：完整核心493项492通过0失败1跳过（queue-core-all.log），旧Electron兼容133通过10跳过（queue-electron.log）；原生仍在运行。文档首轮1项失败（queue-docs.log），历史审计断言只认识“停止/发送”两态图标，未覆盖用户本次要求的排队第三态；更新严格三态断言并额外检查独立停止入口及主按钮先入队分支，保留原icon-stop/icon-send标识及旧失败记录，不放宽为任意图标存在。
+
+- N01-D12最终源码验收：NSH原生41/41（queue-native-all.log，35项现有管理回归+6项队列验收），完整核心493项492通过0失败1跳过（非本机架构pruning分支，queue-core-all.log），定向单元10/10，NSH check通过；旧Electron兼容133通过10跳过；文档276/276（queue-docs-fixed.log）。原生浅/深色680/1240窗完成编辑切换保留、停止后编辑/手动继续、状态不明暂停、目标Enter/主发送、切换项目后台FIFO并保持当前选择、满队列不误停止且保留新输入。已查看goal-two-queued-above-editor.png核对逐条文字位于输入区域上方，队列模型/档位快照与调用记录一致；均为隔离合成任务，不使用真实凭据。截图复制到artifacts/computer-skills-recheck/queue-goal.png、queue-dark-edit.png、queue-full.png。最终计划/日志/摘要同步后以queue-docs-final.log复查，随后按唯一说明提交推送并核对远端。正式应用尚未更新；图片/文件仍不支持排队，维持独立草稿保留，未新增跨重启队列或撤回已发送任务功能。

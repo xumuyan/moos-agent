@@ -16,13 +16,13 @@ export function nextTurnReady(activity: TurnActivity | undefined, resume = false
 // Unsent text lives only in this view. Queue rows never write files, submit or replay by themselves.
 export function turnQueue() {
   const scopes = new Map<string, readonly QueuedTurn[]>();
-  const paused = new Set<string>();
+  const paused = new Set<string>(), editing = new Set<string>();
   let nextID = 0, total = 0;
   const rows = (key: string) => scopes.get(key) ?? empty;
   const set = (key: string, list: readonly QueuedTurn[]) => {
     total += list.length - rows(key).length;
     if (list.length) scopes.set(key, list);
-    else { scopes.delete(key); paused.delete(key); }
+    else { scopes.delete(key); paused.delete(key); editing.delete(key); }
   };
   return {
     rows,
@@ -40,13 +40,14 @@ export function turnQueue() {
     remove(key: string, id: number) { set(key, rows(key).filter(row => row.id !== id)); },
     pause(key: string) { if (rows(key).length) paused.add(key); },
     paused: (key: string) => paused.has(key),
+    setEditing(key: string, active: boolean) { if (active && rows(key).length) editing.add(key); else editing.delete(key); },
     take(key: string, activity: TurnActivity | undefined, resume: boolean) {
       const head = rows(key)[0];
-      if (!head || !nextTurnReady(activity, resume) || (paused.has(key) && !resume)) return undefined;
+      if (!head || editing.has(key) || !nextTurnReady(activity, resume) || (paused.has(key) && !resume)) return undefined;
       paused.delete(key);
       set(key, rows(key).slice(1));
       return head;
     },
-    clear() { scopes.clear(); paused.clear(); total = 0; },
+    clear() { scopes.clear(); paused.clear(); editing.clear(); total = 0; },
   };
 }

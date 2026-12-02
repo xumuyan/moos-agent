@@ -1,0 +1,154 @@
+{
+  "base": "00e2b3a0a28e9256c90ffa38efd7291bd4ae1f8c",
+  "previousInputs": {
+    "PLAN.md": "37055de916c31ef0c07cba55fb602a916f205f300afc5cf6557e748ae9df893d",
+    "operatelog.md": "fe8910af03bac2744153196eb911ba3164c15fe1b1a3c7a273ee60d37e551869",
+    "probes/nsh-validation/DESKTOP-TURN-QUEUE.md": "2acdf36f429b4b96c7777bcd2beddd2de696a934ffd10c7e5c502c984d14b281",
+    "probes/nsh-validation/DesktopTurnQueue.tsx": "9f042277e9c06a3769a870974c9be43f29666dda28a8f38d130422a581272e06",
+    "probes/nsh-validation/DesktopView.tsx": "a7a7f7cbe9fef95714bd7240ae212f356f25881ef79be38b1514046a37a50f32",
+    "probes/nsh-validation/desktop-session-controller.test.mjs": "a0c47a4da4aaf925ab611b40651bd497a618dca8e450b4da9f730c24a1a14758",
+    "probes/nsh-validation/desktop-session-controller.ts": "e604de9888e4436c8471810c886f506be99263976159e30d16abff61efbd18e7",
+    "probes/nsh-validation/desktop-turn-queue-check.tsx": "c77cb886544fcd3b671c0adcd73b34da168aa3218d309fc8f96e401f0029d802",
+    "probes/nsh-validation/desktop-turn-queue.test.mjs": "99c25dc2a4147051fa7da6e5155e064bb29df01a8431bdf736d076d4af5d9b85",
+    "probes/nsh-validation/desktop-turn-queue.ts": "b6a0ccffb7ef6b4bf2f1590cc66da98443a6975cb5c26d25b1834a2f24eef8e5",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "beb4f3428aa4e97c95cf05c4c34379faf458bf4e9e125c0c27ffd5accb22c515",
+    "tests/nsh_composer_provenance.py": "6c5c0c82aa895db90150a427dc4b6092db428963df4afe51a18da06751ba0cfb",
+    "tests/test_nsh_desktop_appkit_chat.py": "b67a2c99c5b780681f33f8bd14e9b74e474d4507a23c88fcbce35b1b61f5c64e",
+    "tests/test_nsh_desktop_appkit_package.py": "eada60fdcb1b8f7a755c46c86a9a65e2a9b738a4438de879997659939a1c4219",
+    "tests/test_nsh_style_audit.py": "fc437f6969125104023a65b2ba19e7346b2fac3ae888a3a4f4b62f91dd831c82"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 389122,
+      "sha256": "7bf8756fc827c5224b1f1ea7354001ac8e6c42be8130d38978f3dbac61b4648e"
+    },
+    "operatelog.md": {
+      "bytes": 1172472,
+      "sha256": "e177a72fd2c90591c33208f9a6eb223ab149e6085fecd9ef25397d203fc36983"
+    },
+    "probes/nsh-validation/DESKTOP-TURN-QUEUE.md": {
+      "bytes": 4496,
+      "sha256": "eb86256ce282072b0a60a340427fbce315be59291fcf27af72d6ae6bc8e15aae"
+    },
+    "probes/nsh-validation/DesktopTurnQueue.tsx": {
+      "bytes": 5487,
+      "sha256": "04d923d7920e4b7a2d22489f4fc92e2376df78a2de059a86032cac3233596c92"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 142479,
+      "sha256": "2dbd2aa60004fa1799cc4cfe9231fb7e7e43faf8fe3f3fc547a33a692258d3fb"
+    },
+    "probes/nsh-validation/desktop-session-controller.test.mjs": {
+      "bytes": 7861,
+      "sha256": "269ebd055b16b89cd3d1dd0cc6e314763fd9bf014ff9138e7620ff1397f52a5e"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 15468,
+      "sha256": "5f930d537a7ae4ba56199c33035693b799b1d4d952a238dbb1252c8af2bba26a"
+    },
+    "probes/nsh-validation/desktop-turn-queue-check.tsx": {
+      "bytes": 9570,
+      "sha256": "0a635814000fb3edff877240573f785883113f833b19d97d325b9b6fc7a22354"
+    },
+    "probes/nsh-validation/desktop-turn-queue.test.mjs": {
+      "bytes": 4046,
+      "sha256": "0acba0ada8f6cb1ff861f5f28c02616d7b683754192644a297253a55f98d8674"
+    },
+    "probes/nsh-validation/desktop-turn-queue.ts": {
+      "bytes": 2789,
+      "sha256": "e201591044cf469f6c4e1fe1304efab9133411a1ad11bf71704e53e849f366ef"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21831,
+      "sha256": "dae97e9e65de5de8957d79c9d26810b5636211a4ef0d19794f5e0f8a6d193bba"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10547,
+      "sha256": "6cb1862f451ca2db09e8a84ac15eb87ffae28b82c8be12314b610647bfa8c84b"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 50866,
+      "sha256": "2c5f18099702cfd0f8b747828fa33480d5526f6b7839839348732e61d3fba816"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9218,
+      "sha256": "db000aad8ee5f1a161ed0a368835c0e1dacf5484163d11420fd0824386b7c94e"
+    },
+    "tests/test_nsh_style_audit.py": {
+      "bytes": 7429,
+      "sha256": "c5920000722ddfe70714646dd7f20ed13d37433b0c2e5bb0367a3791f8b0adb2"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/ThemeGoalQueue.tsx": {
+      "bytes": 4182,
+      "sha256": "1e0cfb4013ff12c1186f6743d0bb05c904b470babac2eafd1f4980e71f1e5acc"
+    }
+  },
+  "validation": {
+    "focusedUnit": {
+      "pass": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/queue-core-focused.log"
+    },
+    "core": {
+      "tests": 493,
+      "pass": 492,
+      "fail": 0,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/queue-core-all.log"
+    },
+    "native": {
+      "tests": 41,
+      "pass": 41,
+      "fail": 0,
+      "syntheticBridge": true,
+      "log": "artifacts/computer-skills-recheck/queue-native-all.log",
+      "managementRegression": 35,
+      "queueScenarios": 6
+    },
+    "headless": {
+      "tests": 3,
+      "pass": 3,
+      "log": "artifacts/computer-skills-recheck/queue-headless-selected.log",
+      "screenshotAndWindowChecksOmittedInIsolatedCopyOnly": true
+    },
+    "electronCompatibility": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/queue-electron.log"
+    },
+    "docs": {
+      "pass": 276,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/queue-docs-fixed.log",
+      "finalLogAndPlanAppendRecheck": "artifacts/computer-skills-recheck/queue-docs-final.log"
+    },
+    "nshCheck": "artifacts/computer-skills-recheck/queue-check-fixed.log",
+    "whitespace": "git diff --check passed"
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "feat(N01-D12): queue NSH follow-up messages and continue across chats",
+  "limitations": [
+    "Text-only queue, 4 items per conversation and 32 per view; 4096 UTF-8 bytes per item.",
+    "In-memory pending messages, not restart persistence.",
+    "No production install/restart/data modification or actual remote model request.",
+    "Historical NSH View string warnings remain."
+  ],
+  "screenshots": {
+    "artifacts/computer-skills-recheck/queue-goal.png": {
+      "bytes": 503341,
+      "sha256": "8b82193655b22fcbb4842c63cf5bfd40402566a71b5dcdb68f48107b57403a24"
+    },
+    "artifacts/computer-skills-recheck/queue-dark-edit.png": {
+      "bytes": 286998,
+      "sha256": "13bc836c9cc47c58898a2683cedbd22c2a4aba9e6fb6c1cba9d615f7eed045be"
+    },
+    "artifacts/computer-skills-recheck/queue-full.png": {
+      "bytes": 333583,
+      "sha256": "8afd7baf921094a7831efafd33ef415c11b4ee781cbb2dcbb56b8ad3c53a8fe7"
+    }
+  }
+}

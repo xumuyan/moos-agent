@@ -61,3 +61,14 @@ test('UTF-8, per-session and view bounds reject excess without losing existing r
   assert.equal(q.paused('scope-8'), false);
   assert.equal(q.full('scope-0'), false);
 });
+
+test('editing holds the whole scoped queue even offscreen and manual resume cannot discard an edit', () => {
+ const q = turnQueue(); q.enqueue('a', 'first'); q.enqueue('a', 'second'); q.enqueue('b', 'other');
+ q.setEditing('a', true);
+ assert.equal(q.take('a', success, false), undefined); assert.equal(q.take('a', success, true), undefined);
+ assert.equal(q.take('b', success, false).text, 'other');
+ q.edit('a', q.rows('a')[0].id, 'edited'); q.setEditing('a', false);
+ assert.equal(q.take('a', success, false).text, 'edited');
+ q.setEditing('a', true); q.remove('a', q.rows('a')[0].id); q.enqueue('a', 'new');
+ assert.equal(q.take('a', success, false).text, 'new');
+});

@@ -7,9 +7,9 @@ function state(app: App) {
 async function stage(app: App, text: string) {
   await app.type('id:prompt', text);
   expect(app.value('id:prompt')).toBe(text);
-  await app.waitUntil(() => app.enabled('id:queue-submit'));
+  await app.waitUntil(() => app.enabled('id:primary-action'));
   console.log(`QUEUE_STAGE ${text} before press`);
-  await app.press('id:queue-submit');
+  await app.press('id:primary-action');
   console.log(`QUEUE_STAGE ${text} after press ${JSON.stringify(app.value('id:prompt'))}`);
   await app.waitUntil(() => app.value('id:prompt') === '');
 }
@@ -42,9 +42,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await app.setViewport(680, 720);
     await stage(app, 'Round three');
     await app.waitFor('text:2 条排队消息');
-    expect(app.shows('id:queued-text-1')).toBe(false);
+    expect(app.shows('id:queued-text-1')).toBe(true);
     await stage(app, 'Remove me');
-    await app.press('id:queue-toggle');
     await app.waitFor('id:queued-text-3');
     await app.press('id:queued-remove-3');
     await app.waitFor('text:2 条排队消息');
@@ -71,10 +70,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(app.shows('id:turn-queue')).toBe(false);
     await app.waitUntil(() => state(app).submissions.length === 1);
     await app.press('id:session-独立会话');
+    await app.waitFor('id:queued-edit-input');
+    expect(app.value('id:queued-edit-input')).toBe('Round two edited');
+    await app.press('id:queued-save');
     await app.waitUntil(() => state(app).submissions.length === 3 && app.shows('id:icon-send'));
     expect(state(app).submissions).toEqual([
-      ['a', 's-a', 'Round one', 'fixture', null], ['a', 's-a', 'Round two', 'fixture', null], ['a', 's-a', 'Round three', 'fixture', null],
-    ]); // switching discards the unsaved edit, not the original queued row
+      ['a', 's-a', 'Round one', 'fixture', null], ['a', 's-a', 'Round two edited', 'fixture', null], ['a', 's-a', 'Round three', 'fixture', null],
+    ]); // switching retains the edit and holds the background queue until it is saved
     expect(state(app).trace).toEqual(['submit task-1','terminal with backlog','first drained','submit task-2','submit task-3']);
     expect(app.shows('id:turn-queue')).toBe(false);
   }, 45000);
@@ -119,3 +121,40 @@ test('an uncertain poll never releases a queued prompt', async () => {
   expect(state(app).submissions.length).toBe(1);
   expect(app.shows('id:queued-text-1')).toBe(true);
 });
+
+test('Enter and send queue goal follow-ups above the editor and drain them in the original project while viewing another', async () => {
+ const app = await open('./ThemeGoalQueue.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('text:项目 主题验证 A');
+ await app.press('id:composer-add'); await app.press('id:team-goal-toggle');
+ await app.type('id:prompt', 'Goal one'); await app.press('id:primary-action');
+ await app.waitFor('id:icon-stop');
+ await app.type('id:prompt', 'Queue from Enter'); await app.keyboard.press('enter');
+ await app.waitFor('id:queued-text-1'); expect(app.value('id:prompt')).toBe('');
+ await stage(app, 'Queue from send'); await app.waitFor('id:queued-text-2');
+ expect(app.shows('id:queued-text-1')).toBe(true);
+ expect(state(app).submissions.length).toBe(1);
+ await layout(app, 'goal-two-queued-above-editor');
+ await app.press('id:project-主题验证 B'); await app.waitFor('text:项目 主题验证 B');
+ expect(app.shows('id:turn-queue')).toBe(false);
+ await app.press('id:fixture-success'); await app.waitUntil(() => state(app).trace.includes('terminal with backlog'));
+ expect(state(app).submissions.length).toBe(1);
+ await app.press('id:fixture-drain'); await app.waitUntil(() => state(app).submissions.length === 3);
+ expect(app.shows('text:项目 主题验证 B')).toBe(true);
+ expect(state(app).submissions).toEqual([
+  ['a','s-a','Goal one','fixture',null], ['a','s-a','Queue from Enter','fixture',null], ['a','s-a','Queue from send','fixture',null],
+ ]);
+ expect(state(app).goalActions).toEqual(['start',null,null]);
+ expect(state(app).trace).toEqual(['submit task-1','terminal with backlog','first drained','submit task-2','submit task-3']);
+}, 45000);
+
+test('full queue keeps newly typed text and the send button never stops the running task', async () => {
+ const app = await open('./ThemeTurnQueue.tsx', { width: 680, height: 720, reducedMotion: true });
+ await app.waitFor('text:项目 主题验证 A'); await app.type('id:prompt', 'Running'); await app.press('id:primary-action');
+ await app.waitFor('id:icon-stop');
+ for (const text of ['one','two','three','four']) await stage(app, text);
+ await app.waitFor('text:4 条排队消息'); await app.type('id:prompt', 'Keep this fifth draft');
+ expect(app.enabled('id:primary-action')).toBe(false); expect(app.enabled('id:stop-current-task')).toBe(true);
+ await app.keyboard.press('enter'); expect(app.value('id:prompt')).toBe('Keep this fifth draft');
+ expect(state(app).submissions.length).toBe(1); expect(state(app).trace).toEqual(['submit task-1']);
+ await app.screenshot('full-queue-preserves-new-text.png');
+}, 45000);

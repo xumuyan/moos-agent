@@ -12,10 +12,10 @@ export function DesktopTurnQueue(props: {
   onEdit: (edit: Edit | null) => void; onSave: () => void; onRemove: (id: number) => void; onResume: () => void;
   onLayout: (event: { bounds: Bounds }) => void;
 }) {
-  const expanded = signal('');
+  const collapsed = signal('');
   const multiple = computed(() => props.rows.length > 1);
   const editingId = computed(() => props.edit?.id);
-  const visible = computed(() => !multiple() || expanded() === props.scope || editingId() !== undefined);
+  const visible = computed(() => !multiple() || collapsed() !== props.scope || editingId() !== undefined);
   const actionStyle = { width: 28, height: 28, borderRadius: 8, flexShrink: 0, alignItems: 'center', justifyContent: 'center' } as const;
   const action = (id: string, label: string, icon: 'edit' | 'trash' | 'toolDone', onPress: () => void, disabled = () => false) =>
     <Button testID={id} accessibilityLabel={label} style={actionStyle} {...focus} onPress={onPress} disabled={disabled()} disabledStyle={{ opacity: .48 }}
@@ -34,7 +34,7 @@ export function DesktopTurnQueue(props: {
         <Text style={{ fontFamily: props.font, color: props.ink, fontSize: 12 }}>继续发送</Text>
       </Button>}
     </View>}
-    {multiple() && <Button testID="queue-toggle" accessibilityLabel={visible() ? '收起排队消息' : '展开排队消息'} onPress={() => expanded.set(visible() ? '' : props.scope)}
+    {multiple() && <Button testID="queue-toggle" accessibilityLabel={visible() ? '收起排队消息' : '展开排队消息'} onPress={() => collapsed.set(visible() ? props.scope : '')}
       disabled={editingId() !== undefined} {...focus} style={{ height: 30, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8 }}>
       <DesktopIcon name="queue" size={14} color={props.muted} />
       <Text testID="queue-count" style={{ flex: 1, color: props.ink, fontSize: 12, fontFamily: props.font }}>{props.rows.length} 条排队消息</Text>

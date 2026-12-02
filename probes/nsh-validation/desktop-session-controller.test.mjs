@@ -94,3 +94,23 @@ test('reattaching a running goal is read-only and stop still works after an obse
   assert.equal(controller.current.error, ''); assert.equal(controller.current.task.status, 'cancelled');
   assert.equal(submits, 0); assert.equal(cancels, 1);
 });
+
+test('background queue submits only into an already registered exact scope without changing selection', async t => {
+ const sent = [];
+ const controller = new DesktopController(async (method, p) => {
+  if (method === 'projects.list') return { projects: [{ id: 'project', name: 'project' }] };
+  if (method === 'sessions.list') return { sessions: ['one','two'].map(id => ({ id, projectId: 'project', title: id })) };
+  if (method === 'tasks.submit') { sent.push(p); return { task: { ...p, id: 'bg', status: 'running', errorCode: null }, replayed: false }; }
+  return { task: { ...p, id: 'bg', status: 'running', errorCode: null }, events: [], cursor: 'bg:0', hasMore: false, terminal: false };
+ }, () => {}, 250);
+ t.after(() => controller.dispose()); await controller.start(); controller.selectSession('two');
+ assert.equal(await controller.submit('wrong project', { projectId: 'other', sessionId: 'one' }), false);
+ assert.equal(await controller.submit('unknown chat', { projectId: 'project', sessionId: 'absent' }), false);
+ assert.equal(sent.length, 0);
+ assert.equal(await controller.submit('queued in original', { projectId: 'project', sessionId: 'one' }), true);
+ assert.equal(controller.sessionId, 'two'); assert.equal(controller.current.busy, false);
+ assert.equal(controller.conversations.get('one').busy, true);
+ assert.deepEqual(sent.map(({ projectId, sessionId, text }) => ({ projectId, sessionId, text })), [{ projectId: 'project', sessionId: 'one', text: 'queued in original' }]);
+ assert.equal(await controller.submit('duplicate while active', { projectId: 'project', sessionId: 'one' }), false);
+ controller.dispose(); assert.equal(await controller.submit('closed', { projectId: 'project', sessionId: 'one' }), false);
+});
