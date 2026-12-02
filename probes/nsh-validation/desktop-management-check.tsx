@@ -662,3 +662,56 @@ test('settings set an exact model and effort as the new conversation default whi
  expect(records(app).filter(r=>r.name==='tasks.submit'||r.name==='tasks.cancel')).toHaveLength(0);
  await app.screenshot('model-default-combination.png');
 });
+
+test('pasted image and text drafts survive chat and workspace switching without crossing scopes', async () => {
+ const app = await open('./SessionSwitch.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('text:首个会话的内容');
+ await app.type('id:prompt', '原会话未发送');
+ await app.paste('id:prompt', { files: ['source/fixture-paste.png'] });
+ await app.waitFor('id:attachment-preview-0');
+ await app.press('id:session-快会话'); await app.waitFor('text:快会话的内容');
+ expect(app.value('id:prompt')).toBe(''); expect(app.shows('id:attachment-preview-0')).toBe(false);
+ await app.type('id:prompt', '另一会话草稿');
+ await app.press('id:session-设计会话'); await app.waitFor('text:首个会话的内容');
+ expect(app.value('id:prompt')).toBe('原会话未发送'); await app.waitFor('id:attachment-preview-0');
+ await app.press('id:attachment-preview-0'); await app.waitFor('id:expanded-image');
+ await app.screenshot('restored-draft-image.png'); await app.press('id:history-asset-close');
+ await app.press('id:project-隔离验收'); await app.waitFor('text:隔离会话最新消息');
+ expect(app.value('id:prompt')).toBe(''); expect(app.shows('id:attachment-preview-0')).toBe(false);
+ await app.press('id:project-候选验收'); await app.waitFor('text:首个会话的内容');
+ expect(app.value('id:prompt')).toBe('原会话未发送'); await app.waitFor('id:attachment-preview-0');
+ await app.press('id:remove-image-0');
+ await app.press('id:session-快会话'); await app.waitFor('text:快会话的内容'); expect(app.value('id:prompt')).toBe('另一会话草稿');
+ await app.press('id:session-设计会话'); await app.waitFor('text:首个会话的内容'); expect(app.shows('id:attachment-preview-0')).toBe(false);
+ expect(records(app).some(call => ['tasks.submit', 'tasks.cancel', 'images.stage', 'sessions.create'].includes(call.name))).toBe(false);
+});
+
+test('new conversation keeps its unsent image draft without storing an empty session', async () => {
+ const app = await open('./App.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('id:create-session'); await app.press('id:create-session');
+ await app.type('id:prompt', '新会话草稿'); await app.paste('id:prompt', { files: ['source/fixture-paste.png'] });
+ await app.waitFor('id:attachment-preview-0'); await app.press('id:session-设计会话');
+ expect(app.value('id:prompt')).toBe(''); expect(app.shows('id:attachment-preview-0')).toBe(false);
+ await app.press('id:create-session'); expect(app.value('id:prompt')).toBe('新会话草稿'); await app.waitFor('id:attachment-preview-0');
+ expect(records(app).some(call => ['tasks.submit', 'sessions.create'].includes(call.name))).toBe(false);
+ await app.press('id:primary-action'); await app.waitFor('text:已完成合成验收');
+ await app.press('id:session-设计会话'); await app.press('id:create-session');
+ expect(app.value('id:prompt')).toBe(''); expect(app.shows('id:attachment-preview-0')).toBe(false);
+ expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(1);
+});
+
+test('pasted file drafts survive workspace switching and removal without submitting', async () => {
+ const app = await open('./Maintenance.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('text:历史消息片段');
+ await app.paste('id:prompt', { uris: ['file:///private/tmp/test-workspace/fixture-document.txt'] });
+ expect(app.enabled('id:prompt')).toBe(false);
+ await app.press('id:project-隔离验收');
+ await app.waitFor('text:附件正在准备或消息正在提交，请稍后切换。');
+ await app.waitFor('id:remove-image-0');
+ await app.press('id:project-隔离验收'); expect(app.shows('id:remove-image-0')).toBe(false);
+ await app.press('id:project-候选验收'); await app.waitFor('id:remove-image-0');
+ await app.screenshot('restored-draft-file.png'); await app.press('id:remove-image-0');
+ await app.press('id:project-隔离验收'); await app.press('id:project-候选验收');
+ expect(app.shows('id:remove-image-0')).toBe(false);
+ expect(records(app).some(call => ['tasks.submit', 'tasks.cancel', 'images.stage'].includes(call.name))).toBe(false);
+});

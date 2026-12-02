@@ -1,0 +1,122 @@
+{
+  "base": "f2ba30a5a94a9575d1e8cce333070f3a47f89899",
+  "previousInputs": {
+    "PLAN.md": "f44859b35ff35ffb5e6e87e32d0387f39966da6096c2c53225ac6ab900479fa4",
+    "probes/nsh-validation/DesktopView.tsx": "58cc246d9a45133577648fc903c3614ed20a003d1652d4a4a6770e578e01413b",
+    "probes/nsh-validation/desktop-management-check.tsx": "87685917a26edda4d891bda2853c359f241d2b67e75797834e29d24dc09cb7c5",
+    "probes/nsh-validation/desktop-management-fixture.ts": "a1ad4bb5749e9942360a5f063ee3135c0440f6342d51671deeab7c8c7870cbff",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "13368ee3a3532d7cb288f6bf3b890e87f981e846f5c0fcd3e6ce0e803b810d94",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "663a3020b2bd51178bb6f023c6ae6773d44cc00b69cfb1a50d171c65ff20bc16",
+    "tests/nsh_composer_provenance.py": "ddfc29f9a9e664a5a2fc96a0f74706899f0f076de7d0f487857396315d1ff645",
+    "tests/test_nsh_desktop_appkit_chat.py": "f292fc20074456d122750d477cadc5057b9e4978ed10ae718a8ca0e0c589fa1a",
+    "tests/test_nsh_desktop_appkit_package.py": "1d84f8a0839ac13d0bdd43060f9244e1b7020210705a019648a9388eb818bfc0",
+    "operatelog.md": "39f05f3ed3f236f662cfbcd4347008fdb454c1b8b9678696dee03f8c398e873e"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 387288,
+      "sha256": "37055de916c31ef0c07cba55fb602a916f205f300afc5cf6557e748ae9df893d"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 141149,
+      "sha256": "a7a7f7cbe9fef95714bd7240ae212f356f25881ef79be38b1514046a37a50f32"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 44283,
+      "sha256": "ad9049fb86b4021402eefb563c8970d40d9725b41eaabed45f7e3a8dcefcaeb1"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 18610,
+      "sha256": "608d3e861831a3b3c9a0a1c357505063586dc83b69822fbe5d981f41c8bca50d"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 19578,
+      "sha256": "df0b9c92e9b06b1622826cf98751a13096e44bbc500fb213ab13c01f2cbc7d25"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21809,
+      "sha256": "beb4f3428aa4e97c95cf05c4c34379faf458bf4e9e125c0c27ffd5accb22c515"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10389,
+      "sha256": "6c5c0c82aa895db90150a427dc4b6092db428963df4afe51a18da06751ba0cfb"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 50265,
+      "sha256": "b67a2c99c5b780681f33f8bd14e9b74e474d4507a23c88fcbce35b1b61f5c64e"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9091,
+      "sha256": "eada60fdcb1b8f7a755c46c86a9a65e2a9b738a4438de879997659939a1c4219"
+    },
+    "operatelog.md": {
+      "bytes": 1168514,
+      "sha256": "fe8910af03bac2744153196eb911ba3164c15fe1b1a3c7a273ee60d37e551869"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/desktop-editor-drafts.ts": {
+      "bytes": 1041,
+      "sha256": "9239364fb5cd0f2be0dcaf1ea6539c6e793706b1c57c9bbbc05ebdb5e5bdbb17"
+    },
+    "probes/nsh-validation/desktop-editor-drafts.test.mjs": {
+      "bytes": 2165,
+      "sha256": "81bb6be4a5c6f55557828701850e2fbdfad7d86f24d7c54cbf8635fd1e62b43d"
+    }
+  },
+  "validation": {
+    "unit": {
+      "pass": 4,
+      "fail": 0
+    },
+    "core": {
+      "tests": 491,
+      "pass": 490,
+      "fail": 0,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/editor-drafts-core-complete.log"
+    },
+    "native": {
+      "pass": 35,
+      "fail": 0,
+      "syntheticBridge": true,
+      "log": "artifacts/computer-skills-recheck/editor-drafts-native-complete.log",
+      "delayedFileReadMs": 1200
+    },
+    "electronCompatibility": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/editor-drafts-electron.log"
+    },
+    "docs": {
+      "pass": 276,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/editor-drafts-docs-final.log",
+      "finalLogAndPlanAppendRecheck": "artifacts/computer-skills-recheck/editor-drafts-docs-close-fixed.log",
+      "priorCloseFailure": "artifacts/computer-skills-recheck/editor-drafts-docs-close.log: MVP checkbox requires E-number; replaced checkbox with source-stage verification prose"
+    },
+    "nshCheck": "artifacts/computer-skills-recheck/editor-drafts-check-final.log",
+    "whitespace": "git diff --check passed"
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "fix(N01-D11): retain scoped NSH attachment drafts across conversation switches",
+  "limitations": [
+    "In-memory unsent drafts only; not restart persistence.",
+    "System clipboard loss not reproduced or confirmed; clarification unanswered.",
+    "Workspace-external file URIs require explicit Add File picker.",
+    "No production install, restart, credential modification or active task cancellation.",
+    "Historical NSH View string warnings remain."
+  ],
+  "screenshots": {
+    "artifacts/computer-skills-recheck/editor-drafts-image.png": {
+      "bytes": 328538,
+      "sha256": "9b90ff51be080477b8b78254fdc56f15ebd548ccbbe82e7c4acc0a9332592342"
+    },
+    "artifacts/computer-skills-recheck/editor-drafts-file.png": {
+      "bytes": 474568,
+      "sha256": "912c7f3ec160af558ffd2f52e348860811adf87395b2374d583b9224257fa1b2"
+    }
+  }
+}

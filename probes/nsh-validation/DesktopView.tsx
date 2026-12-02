@@ -15,6 +15,7 @@ import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
+import { editorDrafts } from './desktop-editor-drafts';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-session-controller';
 import { desktopCall } from './desktop-ui-transport';
@@ -122,6 +123,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const changes = signal(new Map<string, { row: number; summary: WorkspaceChanges }>());
   const openGroups = signal(new Set<string>());
   let editorVersion = 0, nextImageBatch = 0;
+  const editorDraftCache = editorDrafts<File, ModelChoice>();
+  let editorKey = '';
+  const newDraftKey = (projectId: string) => JSON.stringify([projectId, null]);
   let renameInput: InputRef | undefined;
   const settingsOpen = signal(false), appearance = signal<DesktopAppearance>('system');
   const shortcuts = signal<DesktopShortcuts>(defaultShortcuts), shortcutStatus = signal('');
@@ -229,7 +233,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         sessionDetails.set([...sessionDetails(), session]);
         previews.remember(scope.projectId, [session]);
       }
-      if (pendingDraft()?.sessionId === scope.sessionId) pendingDraft.set(null);
+      if (pendingDraft()?.sessionId === scope.sessionId) { pendingDraft.set(null); editorKey = scopeKey(scope); }
     }
     if (!disposed && (method === 'sessions.list' || method === 'sessions.create')) {
       const { projectId } = params as { projectId: string };
@@ -513,8 +517,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const next = incoming.filter(file => file.size > 0 && file.size <= 5 * 1024 * 1024 &&
       (backgroundAvailable() || isImage(file.type)));
     const room = Math.max(0, 8 - files().length);
-    files.set([...files(), ...next.slice(0, room).map(file => ({ file, image: isImage(file.type), url: isImage(file.type) ? URL.createObjectURL(file) : '' }))]);
-    attachmentError.set(next.length !== incoming.length || next.length > room ? '每条消息最多附加 8 个文件，单个文件不超过 5 MiB。' : '');
+    let remaining = editorDraftCache.remaining(files().map(asset => asset.file));
+    const accepted = next.slice(0, room).filter(file => { if (file.size > remaining) return false; remaining -= file.size; return true; });
+    files.set([...files(), ...accepted.map(file => ({ file, image: isImage(file.type), url: isImage(file.type) ? URL.createObjectURL(file) : '' }))]);
+    attachmentError.set(accepted.length < Math.min(next.length, room) ? '附件草稿总量已达 64 MiB，请发送或移除已有附件后重试。' : next.length !== incoming.length || next.length > room ? '每条消息最多附加 8 个文件，单个文件不超过 5 MiB。' : '');
   }
   async function dropAttachments(uris: string[]) {
     const scope = controller.current?.scope, version = editorVersion, key = pickerScope();
@@ -524,6 +530,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (!root) { attachmentError.set('请用「添加文件」选择附件。'); return; }
     const room = Math.max(0, 8 - files().length), pending: File[] = [];
     const current = () => !disposed && editorVersion === version && pickerScope() === key;
+    uploading.set(true);
+    try {
     for (const uri of uris.slice(0, room)) {
       try {
         const url = new URL(uri);
@@ -547,6 +555,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       } catch { if (current()) attachmentError.set('工作区外的文件请用「添加文件」选择。'); }
     }
     if (current() && pending.length) attachImages(pending);
+    } finally { uploading.set(false); }
   }
   async function chooseAttachments() {
     const version = editorVersion, key = pickerScope();
@@ -696,7 +705,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     }
   }
   async function sessionAction(action: SessionAction | 'copy', id: string, name = '') {
-    if (sessionPending() || controller.loading || disposed) return;
+    if (controller.loading || disposed || editorTransferPending()) return;
     cancelSessionSwitch();
     const projectId = controller.projectId;
     sessionError.set(''); sessionPending.set(true);
@@ -720,6 +729,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         else if (result.sessions[0]) controller.selectSession(result.sessions[0].id);
         else { controller.sessionId = ''; refresh(); }
       }
+      restoreEditor();
       if (action === 'rename') rename.set(null);
     } catch (error) {
       if (!disposed && projectId === controller.projectId) {
@@ -750,7 +760,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     closeImagePreview();
     imagePreview.set({ ...preview, source: 'history' });
   }
-  const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
+  const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); editorDraftCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
   const detach = host.on('desktop.dispose', dispose);
   cleanup(() => { detach(); dispose(); });
   const busy = computed(() => !!snapshot().current?.busy || submitting.has(snapshot().sessionId) || cancelling.has(snapshot().sessionId));
@@ -906,7 +916,26 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (edit && !queue.rows(pickerScope()).some(row => row.id === edit.id)) return;
     editTurn.set(edit); if (!edit) refresh();
   };
+  function restoreEditor(scope = controller.current?.scope, freshDraft = false) {
+    if (!scope || selectedImported()) return;
+    const key = freshDraft ? newDraftKey(scope.projectId) : scopeKey(scope);
+    if (editorKey === key) return;
+    editorKey = key;
+    const saved = editorDraftCache.take(key);
+    if (!saved) return;
+    draft.set(saved.text); goalSelected.set(saved.goal);
+    editTurn.set(saved.edit && queue.rows(scopeKey(scope)).some(row => row.id === saved.edit!.id) ? saved.edit : null);
+    files.set(saved.files.map(file => ({ file, image: isImage(file.type), url: isImage(file.type) ? URL.createObjectURL(file) : '' })));
+    if (saved.choice) choices.set(new Map(choices()).set(scopeKey(scope), saved.choice));
+  }
   const resetEditor = () => {
+    // editorKey belongs to the outgoing editor even when project validation has
+    // already selected the destination controller. Imported history has no editor.
+    if (editorKey && !selectedImported()) editorDraftCache.save(editorKey, {
+      text: draft(), files: files().map(asset => asset.file), goal: goalSelected(), edit: editTurn(),
+      ...(pendingDraft() && { choice: modelChoice(scopeKey(pendingDraft()!)) }),
+    });
+    editorKey = '';
     cancelSessionSwitch();
     awayFromLatest.set(false);
     goalDetailsOpen.set(false); goalEditor.set(null);
@@ -923,6 +952,11 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     closeImagePreview(); editorVersion++; draft.set(''); editTurn.set(null); goalSelected.set(false); removeImages(); attachmentError.set('');
     rename.set(null); sessionError.set(''); selectedImported.set(null);
   };
+  function editorTransferPending() {
+    const pending = uploading() || sessionPending() || submitting.has(controller.sessionId);
+    if (pending) sessionError.set('附件正在准备或消息正在提交，请稍后切换。');
+    return pending;
+  }
   function startSessionSwitch() {
     const request = selectionRequest;
     const isCurrent = () => !disposed && request === selectionRequest;
@@ -934,12 +968,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
 
   const project = async (id: string, newDraft = false) => {
-    if (workspaceChoice() && !newDraft) return;
+    if ((workspaceChoice() && !newDraft) || editorTransferPending()) return;
     cancelSessionSwitch();
     if (!newDraft && id === controller.projectId && managed()) return;
     if (!managed()) {
       closeArchive(); resetEditor();
-      await controller.selectProject(id);
+      await controller.selectProject(id); restoreEditor();
       return;
     }
     const isCurrent = startSessionSwitch();
@@ -953,6 +987,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (!isCurrent()) return;
       if (page) cacheHistory(page);
 
+      if (editorTransferPending()) { cancelSessionSwitch(); return; }
       // Let the controller validate the list and register conversations before displaying the selection.
       preparedProject = { id, list };
       try {
@@ -971,7 +1006,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         sessionDetails.set(list.sessions);
         previews.remember(id, list.sessions);
         if (page && goalAvailable()) rememberGoal(page, page.teamGoal);
-        if (newDraft) setDraftScope();
+        if (newDraft) setDraftScope(); else restoreEditor();
         refresh();
       });
       return true;
@@ -996,12 +1031,14 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     } catch { if (pickerScope() === scopeKey(scope)) sessionError.set('导出会话日志失败。'); }
   }
   const openImported = (item: ImportedSession) => {
+    if (editorTransferPending()) return;
     resetEditor();
     closeArchive();
     right.set(false);
     selectedImported.set(item);
   };
   const session = (id: string) => {
+    if (editorTransferPending()) return;
     cancelSessionSwitch();
     if (!controller.sessions.some(item => item.id === id)) return;
     const scope = { projectId: controller.projectId, sessionId: id };
@@ -1009,18 +1046,19 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       viewCompletion(scope);
       return;
     }
-    if (!managed()) { resetEditor(); controller.selectSession(id); return; }
+    if (!managed()) { resetEditor(); controller.selectSession(id); restoreEditor(); return; }
     const request = selectionRequest;
     const isCurrent = () => !disposed && request === selectionRequest && scope.projectId === controller.projectId &&
       controller.sessions.some(item => item.id === id);
     const show = (page: HistoryPage, fresh: boolean) => {
       if (!isCurrent()) return;
+      if (editorTransferPending()) { cancelSessionSwitch(); return; }
       cacheHistory(page);
       batch(() => {
         resetEditor();
         // Select only after the replacement is ready; the old header and list
         // remain paired while the private history request is in flight.
-        controller.selectSession(id);
+        controller.selectSession(id); restoreEditor();
         viewCompletion(scope);
         if (fresh && goalAvailable()) rememberGoal(scope, page.teamGoal);
       });
@@ -1034,7 +1072,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       sessionError.set('无法读取目标会话，请重试。');
     });
   };
-  const canStartDraft = () => !snapshot().loading && !uploading() && !sessionPending() &&
+  const canStartDraft = () => !snapshot().loading && !uploading() && !sessionPending() && !submitting.has(controller.sessionId) &&
     (!pendingDraft() || !busy()) && (canChooseWorkspace() || !!snapshot().projectId);
   const create = async () => {
     if (disposed || !canStartDraft() || workspaceChoice()) return;
@@ -1043,7 +1081,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       workspaceError.set(''); workspaceChoice.set(true);
       return;
     }
-    if (!managed()) { closeArchive(); resetEditor(); await controller.createSession(); return; }
+    if (!managed()) { closeArchive(); resetEditor(); await controller.createSession(); restoreEditor(); return; }
     openDraft();
   };
   function openDraft() {
@@ -1056,7 +1094,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     };
     controller.conversations.set(scope.sessionId, conversation);
     controller.sessionId = scope.sessionId;
-    pendingDraft.set(scope);
+    pendingDraft.set(scope); restoreEditor(scope, true);
   }
   function closeWorkspaceChoice() { if (!workspaceBusy()) workspaceChoice.set(false); }
   async function selectWorkspace(choose: () => Project | null | Promise<Project | null>) {
@@ -1139,17 +1177,18 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       managed.set(props.persistentHistory === true && catalogInfo.desktopManagement === true);
       goalAvailable.set(props.persistentHistory === true && catalogInfo.teamGoals === true);
       controller.projects = projects;
-      if (projects.length) await controller.selectProject(projects[0].id);
+      if (projects.length) { await controller.selectProject(projects[0].id); restoreEditor(); }
     } catch (error) {
       if (!disposed) controller.error = error instanceof Error && error.message === 'invalid_response' ? 'invalid_response' : 'desktop_unavailable';
     } finally { if (!disposed) { controller.loading = false; refresh(); } }
   }
   const reconnecting = signal(false);
   async function reconnectWorkbench() {
-    if (disposed || reconnecting()) return;
+    if (disposed || reconnecting() || editorTransferPending()) return;
     reconnecting.set(true);
     sessionError.set('');
     const projectId = controller.projectId, sessionId = controller.sessionId;
+    resetEditor();
     for (const c of controller.conversations.values()) queue.pause(scopeKey(c.scope));
     controller.dispose();
     controller = new DesktopController(call, () => refresh(true), 250);
@@ -1161,8 +1200,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     try {
       await startWorkbench();
       if (!controller.error && controller.projects.some(p => p.id === projectId)) {
+        resetEditor();
         await controller.selectProject(projectId);
         if (controller.sessions.some(s => s.id === sessionId)) controller.selectSession(sessionId);
+        restoreEditor();
       }
     } finally {
       reconnecting.set(false);
@@ -1658,7 +1699,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   fontFamily: t.fontFamily, fontSize: t.composerFont, lineHeight: t.lineHeight, backgroundColor: 'transparent',
                   color: t.composerInk, caretColor: t.caret, placeholderColor: t.placeholder }}
                 placeholder="发消息或创建任务" autoCapitalize="none" autoCorrect={false} maxLength={4096}
-                value={draft()} onChange={e => draft.set(e.value)} onPaste={e => attachImages(e.files)}
+                value={draft()} onChange={e => draft.set(e.value)} onPaste={e => { attachImages(e.files); if (e.uris.length) void dropAttachments(e.uris); }}
                 disabled={uploading() || (!!pendingDraft() && busy())} onSubmit={() => void send()} />
               <View testID="composer-actions" onLayout={measured('composer-actions')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 2, height: safe().composerActionHeight, flexShrink: 0 }}>
                 {managed() && <Menu testID="composer-add-menu" placement="top" offset={9} margin={12} popupStyle={{ ...popup(), minWidth: 172 }}

@@ -57,6 +57,7 @@ export function managementFixture(switching = false, maintenance = false, direct
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
     'sessions.manage': (p: Calls['sessions.manage']['params']) => {
+      if (p.action === 'workspaceAttachment' && maintenance && p.path === 'fixture-document.txt' && p.offset === 0) return new Promise(resolve => setTimeout(() => resolve(ok({ sessions, attachment: { name: 'fixture-document.txt', mime: 'text/plain', bytes: 7, data: 'Zml4dHVyZQ==', end: true } })), 1200));
       if (p.action === 'listArchivedProjects') return ok({ sessions: [], archivedProjects: workspaceRegistry.filter(item => archivedWorkspaces.has(item.id)) });
       if (p.action === 'archiveProject' || p.action === 'restoreProject') {
         if (p.action === 'archiveProject') archivedWorkspaces.add(p.projectId); else archivedWorkspaces.delete(p.projectId);

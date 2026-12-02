@@ -3944,3 +3944,16 @@
 - 对应 Git 提交：唯一说明 `feat(N01-D10): configure default model and effort for new NSH conversations`；查询 `git log --oneline --grep='configure default model and effort for new NSH conversations'`，收尾通过后提交推送，以本地HEAD与远程一致核对，不虚构提前哈希。
 
 - N01-D10收尾补记：文档276/276（model-default-docs.log）、git diff --check通过；核心486通过1跳过、原生管理32/32和候选构建/解包/严格签名均通过。最终日志/计划及摘要更新后再检查文档，随后提交推送。当前正式应用仍未更新，真实配置/任务未操作。
+
+## 2026-12-03 01:49:50 +08:00｜N01-D11 切换会话保留文件与图片草稿
+
+- 修改或新增内容：修复resetEditor切换时直接清空草稿的问题，按会话/项目保存未发送文字、原File引用、目标模式及新会话模型选择；返回重建图片预览，发送或移除后不复活。新会话仍首次发送才入库，空会话不创建。补接文件粘贴uris到现有工作区文件读取入口；区外文件仍要求添加文件选择。
+- 遇到的难题：项目切换先验证并改变controller，再重置编辑器，不能用当前controller标记旧草稿；文件粘贴与图片字节走不同字段。异步历史读取、准备附件和首次提交也可能争抢草稿归属。
+- 处理方式：独立editorKey记录旧编辑器归属；每项目保留一份未发送新会话草稿。切换释放对象URL，恢复重建，不复制附件字节；包含活跃输入框的附件总量限制64MiB，超出仅拒绝新增并提示。准备/提交阶段暂缓切换、归档及重连，已运行任务仍可切换。读取历史返回时再次校验，防止处理中切走。未加入剪贴板清空调用；用户关于系统剪贴板/已粘贴附件的澄清尚未回复，不宣称已复现系统剪贴板丢失。
+- 验证结果：新增草稿单元4/4通过；NSH check通过。初轮原生路径错误4项失败保留(editor-drafts-native.log)；改正确工作目录后图片/会话/工作区/新建发送4项通过，普通文件测试使用files字段不能模拟Finder文件URI而失败(editor-drafts-native-fixed.log)，已改原生uris与受限Host合成文件返回。完整原生35/35通过(editor-drafts-native-all.log)，补全发送/切换并发保护后再次原生全量复验中。完整核心首轮491项489通过1失败1跳过(editor-drafts-core.log)，原有Swift private-pipe检查一次rejected，单独原样复验1/1通过(editor-drafts-native-pipe-recheck.log)，未改动或放宽该检查，完整重跑中。旧Electron兼容回归133通过10跳过(editor-drafts-electron.log)，不代表本轮修改目标为Electron。文档初检276/276；最终源码及日志/计划同步后另验。
+- 遗留问题：未安装、未重启正式应用、未操作真实模型配置或活动任务；草稿仅当前进程保留，未提供跨重启恢复。系统剪贴板问题需用户确认具体含义；本轮已确认并修复输入框附件被清空的根因。最终回归尚未全部结束，不提前标记完成。原生界面存在历史View内字符串框架警告，未宣称无警告。
+- 对应 Git 提交：唯一提交说明 `fix(N01-D11): retain scoped NSH attachment drafts across conversation switches`；查询 `git log --oneline --grep='retain scoped NSH attachment drafts across conversation switches'`。通过收尾后提交推送并核对远程HEAD，不虚构提前哈希。
+
+- N01-D11收尾补记：针对刚粘贴文件尚未读完就切换的边界，将受限文件读取纳入准备中状态；新增1200ms合成延迟，实际原生测试确认提示拦截切换、读完后附件可恢复/移除。最终源码完整原生35/35（editor-drafts-native-complete.log）、核心491项490通过0失败1跳过（editor-drafts-core-complete.log，跳过非本机架构的pruning分支）、NSH check通过；文档276/276（editor-drafts-docs-final.log），git diff --check通过。截图editor-drafts-image.png与editor-drafts-file.png为隔离macOS窗口的合成数据，已查看确认恢复文件标签与放大图片。前两轮原生35/35和中间核心490通过1跳过作为阶段证据保留，不替代最终源码复验。日志/计划及摘要同步后再次执行文档检查再提交；源码已具备，未构建/安装本次正式包，用户当前应用尚无本轮修复。此处收尾随本轮唯一说明提交并推送，以远程HEAD一致确认。
+
+- N01-D11文档收尾更正：editor-drafts-docs-close.log有1项失败，原因是新增阶段的勾选行触发既有“MVP勾选必须关联E编号证据表”约束；没有伪造MVP证据编号，改为普通的源码阶段验证记录，保留正式安装未完成项。运行时/原生结果不变，文档重新全量检查见editor-drafts-docs-close-fixed.log。
