@@ -612,3 +612,44 @@ test('a provider rejection keeps its safe original message in live task and reop
   const history = result(host, 'sessions.history', { ...scope, before: null });
   assert.match(history.lastFailure, /tokens per minute/);
 });
+
+test('workspace archive preserves sessions, messages and active tasks, restores original visibility after reopening', async t => {
+ let release; const gate=new Promise(r=>{release=r});t.after(()=>release());
+ const {launch}=await profile(t,{run:async()=>{await gate;return {text:'archive-safe-result'};}});
+ let host=await launch();const projects=result(host,'projects.list',{}).projects,scope=scopeFor(host);
+ const extra=result(host,'sessions.create',{projectId:scope.projectId,title:'单独归档的会话'}).session;
+ result(host,'sessions.manage',{projectId:scope.projectId,sessionId:extra.id,action:'archive'});
+ const task=result(host,'tasks.submit',{...scope,text:'继续执行',requestId:'workspace-archive-active'}).task;
+ result(host,'sessions.manage',{action:'archiveProject',projectId:scope.projectId});
+ assert.equal(result(host,'projects.list',{}).projects.some(p=>p.id===scope.projectId),false);
+ assert.equal(result(host,'sessions.manage',{action:'listArchivedProjects',offset:0}).archivedProjects[0].id,scope.projectId);
+ assert.equal(result(host,'sessions.list',{projectId:scope.projectId}).sessions.some(s=>s.id===scope.sessionId),true);
+ assert.equal(result(host,'sessions.manage',{action:'listArchived',projectId:scope.projectId}).sessions[0].id,extra.id);
+ release();assert.equal((await drain(host,scope,task.id)).task.status,'succeeded');
+ await host.close();host=await launch();assert.equal(result(host,'projects.list',{}).projects.length,projects.length-1);
+ result(host,'sessions.manage',{action:'restoreProject',projectId:scope.projectId});
+ assert.equal(result(host,'projects.list',{}).projects[0].id,scope.projectId);
+ assert.equal(result(host,'sessions.manage',{action:'listArchived',projectId:scope.projectId}).sessions[0].id,extra.id);
+ assert.ok(result(host,'sessions.history',{...scope,before:null}).messages.some(m=>m.text==='archive-safe-result'));
+ for(const p of projects)result(host,'sessions.manage',{action:'archiveProject',projectId:p.id});
+ assert.deepEqual(result(host,'projects.list',{}).projects,[]);
+ assert.equal(result(host,'sessions.manage',{action:'listArchivedProjects',offset:0}).archivedProjects.length,projects.length);
+ assert.equal(code(host,'sessions.manage',{action:'restoreProject',projectId:'foreign'}),'not_found');
+ assert.equal(code(host,'sessions.manage',{action:'archiveProject',projectId:scope.projectId,sessionId:scope.sessionId}),'invalid_request');
+ assert.equal(code(host,'sessions.manage',{action:'listArchivedProjects',offset:-1}),'invalid_request');
+});
+
+test('workspace archive pagination follows the visible registry and corrupt flags are never silently reset', async t => {
+ const {root,launch}=await profile(t,{projectNames:Array.from({length:35},(_,i)=>'Workspace '+i)});const host=await launch();
+ const first=result(host,'projects.list',{}),second=result(host,'projects.list',{offset:first.nextOffset});const all=[...first.projects,...second.projects];assert.equal(all.length,35);
+ for(const p of all)result(host,'sessions.manage',{action:'archiveProject',projectId:p.id});
+ const archived=result(host,'sessions.manage',{action:'listArchivedProjects',offset:0});assert.equal(archived.archivedProjects.length,32);assert.equal(archived.nextOffset,32);
+ const tail=result(host,'sessions.manage',{action:'listArchivedProjects',offset:archived.nextOffset});assert.equal(tail.archivedProjects.length,3);assert.equal(tail.nextOffset,undefined);
+ for(const p of all.slice(0,33))result(host,'sessions.manage',{action:'restoreProject',projectId:p.id});
+ assert.equal(result(host,'projects.list',{}).nextOffset,32);assert.equal(result(host,'projects.list',{offset:32}).projects.length,1);
+ const db=new DatabaseSync(join(root,'data/desktop.sqlite'));t.after(()=>db.close());
+ db.prepare('UPDATE settings SET value=? WHERE key=?').run('{broken','desktop.workspace.archive.'+all[0].id);
+ assert.equal(code(host,'projects.list',{}),'internal');
+ assert.equal(code(host,'sessions.manage',{action:'restoreProject',projectId:all[0].id}),'internal');
+ assert.equal(db.prepare('SELECT value FROM settings WHERE key=?').get('desktop.workspace.archive.'+all[0].id).value,'{broken');
+});

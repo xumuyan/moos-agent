@@ -8,7 +8,7 @@ import { desktopTheme as t } from './desktop-theme';
 
 type Pane = 'root' | 'models' | 'effort';
 export function DesktopModelPicker(props: { scope: string; models: DesktopModel[]; choice?: ModelChoice;
-  disabled: boolean; dark: boolean; art: boolean; onChange: (choice: ModelChoice) => void;
+  disabled: boolean; locked?: boolean; dark: boolean; art: boolean; onChange: (choice: ModelChoice) => void;
   onLayout?: (event: { bounds: Bounds }) => void; onPopupLayout?: (event: { bounds: Bounds }) => void }) {
   const opened = signal<string | null>(null), pane = signal<Pane>('root'), query = signal('');
   let searchField: InputRef | undefined, scrollList: ScrollRef | undefined;
@@ -31,7 +31,7 @@ export function DesktopModelPicker(props: { scope: string; models: DesktopModel[
   const label = () => ({ fontFamily: t.fontFamily, fontSize: 13, color: menuColor() });
   const close = () => { opened.set(null); query.set(''); pane.set('root'); };
   effect(() => { if (props.disabled || (opened() !== null && opened() !== props.scope)) close(); });
-  function select(choice: ModelChoice) { if (open()) { props.onChange(choice); close(); } }
+  function select(choice: ModelChoice) { if (open() && !props.locked) { props.onChange(choice); close(); } }
   function selectModel(m: DesktopModel) { select(props.choice?.modelId === m.id ? props.choice : defaultChoice(m)); }
   function rootRow(id: Pane, title: string, value: string | undefined) {
     return <Button testID={`model-menu-${id}`} role="menuitem" accessibilityLabel={`${title}：${value ?? ''}`}
@@ -43,7 +43,7 @@ export function DesktopModelPicker(props: { scope: string; models: DesktopModel[
   }
   function option(id: string, name: string, selected: boolean, choose: () => void) {
     return <Button testID={id} role="menuitemradio" accessibilityLabel={name} selected={selected}
-      style={row} hoverStyle={{ backgroundColor: hover() }} focusVisibleStyle={{ backgroundColor: hover() }} onPress={choose}>
+      disabled={props.locked} disabledStyle={{ opacity: .54 }} style={row} hoverStyle={{ backgroundColor: hover() }} focusVisibleStyle={{ backgroundColor: hover() }} onPress={choose}>
       <Text class="line-clamp-1" style={{ ...label(), flex: 1, minWidth: 0 }}>{name}</Text>
       {selected && <Text testID={`${id}-check`} style={{ fontFamily: t.fontFamily, color: menuColor(), width: 14, fontSize: 13 }}>✓</Text>}
     </Button>;
@@ -61,14 +61,15 @@ export function DesktopModelPicker(props: { scope: string; models: DesktopModel[
       backgroundImage: props.dark ? 'linear-gradient(165deg, #374968, #222e48)' : 'linear-gradient(165deg, #e6ebf8f5, #aab5cce8)',
       backdropFilter: 'blur(12px)', boxShadow: '0 6px 24px #0b15384d' }}
     trigger={<Button testID="model-trigger" accessibilityLabel={`选择模型，当前 ${modelLabel()}${effortLabel() ? `，推理等级 ${effortLabel()}` : ''}`}
-      selected={open()} disabled={props.disabled} disabledStyle={{ opacity: .54 }}
+      hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }} selected={open()} disabled={props.disabled} disabledStyle={{ opacity: .54 }}
       style={{ height: 32, minWidth: 0, paddingLeft: 8, paddingRight: 5, gap: 4, ...controlSurface, flexDirection: 'row', alignItems: 'center' }}
       hoverStyle={controlHover} selectedStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}>
-      <Text testID="selected-model" class="line-clamp-1" style={{ flexShrink: 1, minWidth: 0, fontFamily: t.fontFamily, fontSize: 12, fontWeight: '600', color: triggerInk() }}>{modelLabel()}</Text>
-      {!!effortLabel() && <Text testID="selected-effort" class="line-clamp-1" style={{ minWidth: 0, flexShrink: 1, maxWidth: 64, fontFamily: t.fontFamily, fontSize: 11, fontWeight: '600', color: props.dark ? '#e1c17d' : t.goldSoft }}>{`· ${effortLabel()}`}</Text>}
+      <Text testID="selected-model" class="line-clamp-1" style={{ flexShrink: 1, minWidth: 0, fontFamily: t.fontFamily, fontSize: 12, fontWeight: '600', pointerEvents: 'none', color: triggerInk() }}>{modelLabel()}</Text>
+      {!!effortLabel() && <Text testID="selected-effort" class="line-clamp-1" style={{ minWidth: 0, flexShrink: 1, maxWidth: 64, fontFamily: t.fontFamily, fontSize: 11, fontWeight: '600', pointerEvents: 'none', color: props.dark ? '#e1c17d' : t.goldSoft }}>{`· ${effortLabel()}`}</Text>}
       {!!props.models.length && <DesktopIcon name={open() ? 'chevronUp' : 'chevronDown'} size={14} color={triggerInk()} testID={open() ? 'icon-model-up' : 'icon-model-down'} />}
     </Button>}>
     <View testID={`model-pane-${pane()}`} role="menu" accessibilityLabel="模型与推理等级" style={{ minHeight: 0 }}>
+      {props.locked && <Text testID="model-picker-locked" style={{ ...label(), fontSize: 12, padding: 8 }}>任务执行中，结束后可切换模型与推理等级。</Text>}
       {pane() === 'root' && <>
         {rootRow('models', '模型', modelLabel())}
         {!!levels().length && rootRow('effort', '推理等级', effortLabel())}
@@ -82,7 +83,7 @@ export function DesktopModelPicker(props: { scope: string; models: DesktopModel[
           <Button testID="model-search-clear" accessibilityLabel="清除搜索" disabled={!query()} disabledStyle={{ opacity: 0 }}
             onPress={() => { changeQuery(''); searchField?.focus(); }} style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><Text style={label()}>×</Text></Button>
         </View>}
-        <Scroll ref={node => { scrollList = node; }} testID="model-groups" style={{ maxHeight: maxHeight() - (searchable() ? 38 : 10), minHeight: 0 }}>
+        <Scroll ref={node => { scrollList = node; }} testID="model-groups" style={{ maxHeight: maxHeight() - (searchable() ? 38 : 10) - (props.locked ? 54 : 0), minHeight: 0 }}>
           {groups().map(group => <View accessibilityLabel={group.label || undefined}>
             {!!group.label && <Text role="header" style={{ fontFamily: t.fontFamily, paddingHorizontal: 7, height: 23, paddingTop: 4, fontSize: 11, color: menuMuted() }}>{group.label}</Text>}
             {group.models.map(m => option(`model-${m.id}`, m.label, props.choice?.modelId === m.id, () => selectModel(m)))}
@@ -90,7 +91,7 @@ export function DesktopModelPicker(props: { scope: string; models: DesktopModel[
           {!groups().length && <Text testID="model-no-results" style={{ ...label(), padding: 8 }}>没有匹配的模型。</Text>}
         </Scroll>
       </>}
-      {pane() === 'effort' && <Scroll style={{ maxHeight: maxHeight() - 10, minHeight: 0 }}>
+      {pane() === 'effort' && <Scroll style={{ maxHeight: maxHeight() - 10 - (props.locked ? 54 : 0), minHeight: 0 }}>
         {levels().map(e => option(`effort-${e.id}`, e.label, e.id === props.choice?.reasoningEffort, () => {
           const current = model(); if (current) select({ modelId: current.id, reasoningEffort: e.id });
         }))}

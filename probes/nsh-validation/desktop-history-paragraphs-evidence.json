@@ -1,0 +1,77 @@
+{
+  "base": "b72baaf2c5ab0ee6367cc4f0ce0e358bda2df248",
+  "previousInputs": {
+    "PLAN.md": "82b77ca9f5cba2e6f2ad05167af0eef7103098822ea08c046e21196c005f3915",
+    "operatelog.md": "2d19a8722ac1d05bbdb305b70c3ac171a11aa46792b598eb7e9140cd2557d70c",
+    "probes/nsh-validation/DesktopGoalHistory.tsx": "f2fcfd7e46b40d244c2f982c4b2c0d30267bd6144aa9c2c35a2c4ddd4c02044b",
+    "probes/nsh-validation/desktop-management-check.tsx": "3ec9fb0ea93ca4691c649b62a48f8290cc04f114f6d7b3be30b621f3cbe77e76",
+    "probes/nsh-validation/desktop-management-fixture.ts": "2756ca971898cceb49f76af0933f2a693bafbffdc5b74d2b7197445fcb419777",
+    "probes/nsh-validation/desktop-session-controller.ts": "6117599daa59f02faca4955120440e564dca113ac1c4f755b9c48b096a27447d",
+    "tests/nsh_composer_provenance.py": "a95efdc1c5a5525c7d3c664c518dd4995939e464b06e471f01712fea73b827d0",
+    "tests/test_nsh_desktop_appkit_chat.py": "513e0501a28defae866ff437c19a0f16adcaf832b3288642adf32312f63decdb",
+    "tests/test_nsh_desktop_appkit_package.py": "17c020211df887ca040c33c24eb527a017bb794ce6f5cbf691865eb2e6fcfd3d"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 380023,
+      "sha256": "91b8d2808e4d071127d2bcb5e17aff5fb1011fd72c85780b59e5bf3638303a04"
+    },
+    "operatelog.md": {
+      "bytes": 1153592,
+      "sha256": "afa97859bab836bb29a1e632fc3a9cbe968b3726904fa7848408f8c26a02dda2"
+    },
+    "probes/nsh-validation/DesktopGoalHistory.tsx": {
+      "bytes": 5529,
+      "sha256": "5e5da0e06dd80be7f229f5218c02f054aed26fbdb95f81cb043e543d1114d6f6"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 34015,
+      "sha256": "ad68850e2e82c927e5889bd745c0d117ecce1cb3dbf0fa53d3f7ebe70a22d42d"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 16710,
+      "sha256": "97985385aa6d950996137a42d88c9cb309f82874fac718e30dbd02a753d50dde"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 15280,
+      "sha256": "e604de9888e4436c8471810c886f506be99263976159e30d16abff61efbd18e7"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 9748,
+      "sha256": "662b37cf559f1b3beb8a52eed95c110d8fd1d99dc2944c93f5a3d8df7f9a992e"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 47840,
+      "sha256": "fcedc6d4aad48a2c973bc0044ed8b34f0ab104a98b139c36ec447d5caa6315bc"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8577,
+      "sha256": "5901cd25190a8a9ab7c988ab9f1f251746d9a91b6401ecbef734e09d815e2504"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/desktop-history-paragraphs.test.mjs": {
+      "bytes": 2129,
+      "sha256": "22436ff4115583cb223cfab8c5b2b7e065082f9083f81c10188b1e35cf060a95"
+    }
+  },
+  "validation": {
+    "focused": "11/11",
+    "nshTypeCheck": true,
+    "nshHeadless": "1/1; screenshot omitted only in isolated headless copy",
+    "nativeGUI": false,
+    "core": "482 passed, 1 old native calibration failure, 1 skipped",
+    "calibrationRecheck": "1/1",
+    "docs": "pending final run"
+  },
+  "installed": false,
+  "activeUserTaskTouched": false,
+  "sourceEventsChanged": false,
+  "committed": false,
+  "pushed": false,
+  "pending": [
+    "native UI after user target ends",
+    "complete regression green run",
+    "candidate package and authorized installation"
+  ]
+}

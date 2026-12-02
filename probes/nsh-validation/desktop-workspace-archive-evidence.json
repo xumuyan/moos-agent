@@ -1,0 +1,160 @@
+{
+  "base": "b72baaf2c5ab0ee6367cc4f0ce0e358bda2df248",
+  "previousInputs": {
+    "PLAN.md": "91b8d2808e4d071127d2bcb5e17aff5fb1011fd72c85780b59e5bf3638303a04",
+    "operatelog.md": "afa97859bab836bb29a1e632fc3a9cbe968b3726904fa7848408f8c26a02dda2",
+    "probes/nsh-validation/DesktopGoalHistory.tsx": "5e5da0e06dd80be7f229f5218c02f054aed26fbdb95f81cb043e543d1114d6f6",
+    "probes/nsh-validation/DesktopSettings.tsx": "3a467ddd70a448a4134ae38c2650d5eb1ede969b5a5a3e81ef9fc3e4775cf6d0",
+    "probes/nsh-validation/DesktopView.tsx": "90cfe68c5af11876e82f5cefc66ef550a555d38e8dda5c898341d23be300051c",
+    "probes/nsh-validation/desktop-contract.ts": "c43031a68fa21c691cbf43e5967d4451cac293f439ea09cda7c5ad63873a0eb5",
+    "probes/nsh-validation/desktop-history-paragraphs.test.mjs": "22436ff4115583cb223cfab8c5b2b7e065082f9083f81c10188b1e35cf060a95",
+    "probes/nsh-validation/desktop-host.mjs": "44ca2be96809b197431c366d39ab0662343e8426e32f19eb2458dcc11cdb4ff0",
+    "probes/nsh-validation/desktop-management-check.tsx": "ad68850e2e82c927e5889bd745c0d117ecce1cb3dbf0fa53d3f7ebe70a22d42d",
+    "probes/nsh-validation/desktop-management-fixture.ts": "97985385aa6d950996137a42d88c9cb309f82874fac718e30dbd02a753d50dde",
+    "probes/nsh-validation/desktop-management.test.mjs": "d4745d17452e8f6e07289af8ff8a78a598c562a728073e477dfc285e50110fa5",
+    "probes/nsh-validation/desktop-session-controller.ts": "e604de9888e4436c8471810c886f506be99263976159e30d16abff61efbd18e7",
+    "tests/nsh_composer_provenance.py": "662b37cf559f1b3beb8a52eed95c110d8fd1d99dc2944c93f5a3d8df7f9a992e",
+    "tests/test_nsh_desktop_appkit_chat.py": "fcedc6d4aad48a2c973bc0044ed8b34f0ab104a98b139c36ec447d5caa6315bc",
+    "tests/test_nsh_desktop_appkit_package.py": "5901cd25190a8a9ab7c988ab9f1f251746d9a91b6401ecbef734e09d815e2504"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 382003,
+      "sha256": "fddd72677ec137f6eab089474bb77c5a7bf8f82bb4cd05454a0d28f25bb049fa"
+    },
+    "operatelog.md": {
+      "bytes": 1156205,
+      "sha256": "03c67f7b97bbe48eb42fa18aa5b7caade4e43b2d612723ace3f67b353784be01"
+    },
+    "probes/nsh-validation/DesktopGoalHistory.tsx": {
+      "bytes": 5529,
+      "sha256": "5e5da0e06dd80be7f229f5218c02f054aed26fbdb95f81cb043e543d1114d6f6"
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "bytes": 43987,
+      "sha256": "ce65084c287cf454a51193a3f17ba70828a1ccc65e7ae165a88a9c1226ba65d5"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 138500,
+      "sha256": "89fc1d30937004695a107726a7c0654d95de6d85538c877dcae7905d5edf4618"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 15180,
+      "sha256": "e78d993b211a0ef2fddbf8436f50e8fe0f855ad16bfc37121aaff16af9000e66"
+    },
+    "probes/nsh-validation/desktop-history-paragraphs.test.mjs": {
+      "bytes": 2129,
+      "sha256": "22436ff4115583cb223cfab8c5b2b7e065082f9083f81c10188b1e35cf060a95"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 54582,
+      "sha256": "c6f8b13540282e6c6b846f13ec6de0cfef8ab7f20212b28a3d6bca90de011af9"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 36297,
+      "sha256": "71d581ecd8dbe9c7f306d015f8d5a4e10f53739056324122de07d3fb92cde5d9"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 17459,
+      "sha256": "7b08b525f52e7fbc9b1e093345cf2d8b7434e7eb5650c715e0b03381c574d15a"
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "bytes": 43699,
+      "sha256": "27af149ef2053f0ac9bfa1f31c641314e155337cc84c880c6b1ccfe7aae04bd2"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 15280,
+      "sha256": "e604de9888e4436c8471810c886f506be99263976159e30d16abff61efbd18e7"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 9915,
+      "sha256": "1fe4bb1ebe92f75de5672a4039b028265573524d96be3f9a1e2442e0052bfd42"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 48462,
+      "sha256": "6e4797e66e79d5701107ee6aae465c5fe87413657ebd0138a3a5dd89e9747527"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8710,
+      "sha256": "33ad8599f9a18cf6c7ce4f52f0c27f864b85879dc33c80490d99b05bd87a465b"
+    }
+  },
+  "addedInputs": {
+    "docs/superpowers/plans/2026-12-02-workspace-archive.md": {
+      "bytes": 773,
+      "sha256": "7d51dcd178b2050ba3ad6588bcc81cd03400045a7d11d23a03845ed9df584ec7"
+    },
+    "docs/superpowers/specs/2026-12-02-workspace-archive-design.md": {
+      "bytes": 1410,
+      "sha256": "b2d1501f8a52d7f0957d7fd928824789f59a3e694073fd0b5134164f11f9c04e"
+    }
+  },
+  "validation": {
+    "management": "16/16",
+    "boundaries": "2/2",
+    "nshTypeCheck": true,
+    "nshHeadless": "2/2; screenshots omitted in isolated test copy only",
+    "nativeGUI": false,
+    "allTests": "deferred under load121.83 while user target active",
+    "docs": "276/276, workspace-docs.log",
+    "whitespace": "git diff --check passed"
+  },
+  "installed": false,
+  "committed": false,
+  "pushed": false,
+  "productionTouched": false,
+  "pending": [
+    "full regression",
+    "native GUI",
+    "candidate build",
+    "authorized installation"
+  ],
+  "localUpdate": {
+    "previousInputs": {
+      "PLAN.md": "fddd72677ec137f6eab089474bb77c5a7bf8f82bb4cd05454a0d28f25bb049fa",
+      "operatelog.md": "03c67f7b97bbe48eb42fa18aa5b7caade4e43b2d612723ace3f67b353784be01",
+      "probes/nsh-validation/DesktopView.tsx": "89fc1d30937004695a107726a7c0654d95de6d85538c877dcae7905d5edf4618",
+      "probes/nsh-validation/desktop-management-check.tsx": "71d581ecd8dbe9c7f306d015f8d5a4e10f53739056324122de07d3fb92cde5d9",
+      "probes/nsh-validation/desktop-theme-native-check.tsx": "c931c5672740c5c5a073c2cb2f6b1465ba9095e49bcf75cc53fa5f2f6df66264",
+      "probes/nsh-validation/desktop-theme.test.tsx": "3f334c5467f652895c48104d455d4500e4061d3ca73378381909d1eb3ee6b717",
+      "tests/test_nsh_style_audit.py": "09bbdf1de5e84af33743e0b83e414f2b9fd3db23e711c46fbd7fc6e430b1b8e3"
+    },
+    "inputs": {
+      "PLAN.md": {
+        "bytes": 382427,
+        "sha256": "9206f740be77f720431c8566dfb501bd2fb0cf46effdc6b33f7e58337501347e"
+      },
+      "operatelog.md": {
+        "bytes": 1157978,
+        "sha256": "081cf0713e1a91225a0edb7a9609cba1d34370b917e90986ca1a26091add279c"
+      },
+      "probes/nsh-validation/DesktopView.tsx": {
+        "bytes": 137871,
+        "sha256": "c50dfefdb2030f532243709e5ed9f44a3b379cf79fdede3b58273723c5ecff71"
+      },
+      "probes/nsh-validation/desktop-management-check.tsx": {
+        "bytes": 36553,
+        "sha256": "0f185edbcb67a7d52557b4496e58e78eebdfa80df0cd8dbd0b1ee760cd1fb191"
+      },
+      "probes/nsh-validation/desktop-theme-native-check.tsx": {
+        "bytes": 5532,
+        "sha256": "bb48a70b2d9677a9a6699446c5872a9f8e08072ad648106069a00fd051c38429"
+      },
+      "probes/nsh-validation/desktop-theme.test.tsx": {
+        "bytes": 14639,
+        "sha256": "d236fb2f5dd2c645a6f54482ad1ffb949bde2516c73faef1ac8bd1875b4be52f"
+      },
+      "tests/test_nsh_style_audit.py": {
+        "bytes": 7081,
+        "sha256": "fc437f6969125104023a65b2ba19e7346b2fac3ae888a3a4f4b62f91dd831c82"
+      }
+    },
+    "reason": "User requested hiding three unused workspace heading buttons; archive menu remains.",
+    "nshTypeCheck": true,
+    "headless": "2/2; screenshot omitted only in isolated copy",
+    "installed": false,
+    "docsFirst": "275/276; both historical generated-search assertions superseded by explicit hide request; prior failures preserved",
+    "docsVerified": "276/276, workspace-hidden-docs-verified.log",
+    "whitespace": "git diff --check passed"
+  }
+}

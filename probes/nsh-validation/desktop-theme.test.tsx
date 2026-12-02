@@ -154,7 +154,7 @@ test('theme no projects leaves a genuine empty disabled composer', async () => {
 test('skin-only fallback is honest, unavailable entries disabled, controls preserve action contract', async () => {
   const app = await open('./DesktopApp.tsx', { width: 1240, height: 820, host: { handlers: fixture() } });
   await app.waitFor('text:项目 主题验证 A');
-  expect(app.enabled('id:search-unavailable')).toBe(false);
+  for (const id of ['search', 'workspace-options', 'add-project']) expect(app.shows('id:' + id + '-unavailable')).toBe(false);
   expect(app.enabled('id:settings-trigger')).toBe(true);
   expect(app.shows('text:— 轮 — 步')).toBe(true);
   expect(app.shows('id:palace-background')).toBe(false);

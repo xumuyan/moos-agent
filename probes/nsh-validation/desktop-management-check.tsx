@@ -572,6 +572,8 @@ test('Codex flow shows thinking, current command, inline updates, paired tools a
 test('historical task process opens as a paged read without submitting a new task', async () => {
  const app=await open('./ConversationFlow.tsx',{width:1240,height:820,reducedMotion:true});
  await app.waitFor('id:history-process-open');await app.press('id:history-process-open');await app.waitFor('id:goal-process-history');
+ await app.waitFor('text:尚未提交、推送或安装。');
+ await app.waitFor('text:第 2 轮 · 执行目标 · 记录 1–' + Array.from('尚未提交、推送或安装。').length);
  await app.waitFor('text:historical command output');expect(records(app).filter(r=>r.name==='tasks.submit')).toHaveLength(0);
  await app.screenshot('conversation-history.png');
 });
@@ -596,4 +598,51 @@ test('plugins expose independent Computer Use grants and managed skills without 
  await app.press('id:skill-toggle-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa');await app.waitFor('text:已停用');
  await app.press('id:skill-remove-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa');await app.waitFor('text:尚未安装技能。');
  expect(records(app).filter(r=>r.name==='tasks.submit')).toHaveLength(0);await app.screenshot('plugins-and-skills.png');
+});
+
+
+test('workspace menu archives a whole workspace and settings restores it without per-session archives or task calls', async () => {
+ const app=await open('./ConversationFlow.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:workspace-menu-demo');
+ for (const id of ['search', 'workspace-options', 'add-project']) expect(app.shows('id:' + id + '-unavailable')).toBe(false);
+ await app.press('id:workspace-menu-demo');await app.press('id:archive-workspace-demo');
+ await app.waitFor('id:project-隔离验收');expect(app.shows('id:project-候选验收')).toBe(false);
+ await app.press('id:settings-trigger');await app.waitFor('id:settings-section-workspaces');await app.press('id:settings-section-workspaces');
+ await app.waitFor('id:restore-workspace-demo');await app.press('id:restore-workspace-demo');await app.waitFor('text:暂无已归档工作区');
+ await app.press('id:settings-close');await app.waitFor('id:project-候选验收');await app.press('id:project-候选验收');await app.waitFor('id:session-设计会话');
+ expect(records(app).filter(r=>r.name==='tasks.submit'||r.name==='tasks.cancel')).toHaveLength(0);
+ expect(records(app).filter(r=>r.name==='sessions.manage'&&(r.data as {action?:string}).action==='archive')).toHaveLength(0);
+ await app.screenshot('workspace-restored.png');
+});
+
+test('workspace menu archives all workspaces while a goal stays running and settings can recover the empty sidebar', async () => {
+ const app=await open('./GoalActive.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:workspace-menu-demo');
+ for (const id of ['search', 'workspace-options', 'add-project']) expect(app.shows('id:' + id + '-unavailable')).toBe(false);
+ await app.press('id:workspace-menu-demo');await app.press('id:archive-workspace-demo');
+ await app.waitFor('id:workspace-menu-other');await app.press('id:workspace-menu-other');await app.press('id:archive-workspace-other');
+ await app.press('id:settings-trigger');await app.waitFor('id:settings-section-workspaces');await app.press('id:settings-section-workspaces');
+ await app.waitFor('id:restore-workspace-demo');await app.waitFor('id:restore-workspace-other');await app.press('id:restore-workspace-demo');
+ await app.press('id:settings-close');await app.waitFor('id:session-设计会话');
+ expect(app.shows('id:project-隔离验收')).toBe(false);
+ expect(records(app).filter(r=>r.name==='tasks.cancel'||r.name==='tasks.submit')).toHaveLength(0);
+ await app.screenshot('workspace-all-archived-recovered.png');
+});
+
+test('model picker child labels respond on one press and locked tasks explain why selection cannot change',async()=>{
+ const app=await open('./PickerHit.tsx',{width:680,height:500,reducedMotion:true});
+ await app.waitFor('id:model-trigger');
+ for(let i=0;i<12;i++){
+  await app.type('id:focus-input','a');await app.press(i%2?'id:selected-model':'id:selected-effort');await app.waitFor('id:model-pane-root');await app.press('id:model-trigger');await app.waitUntil(()=>!app.shows('id:model-pane-root'));
+ }
+ await app.press('id:lock-picker');await app.press('id:model-trigger');await app.waitFor('id:model-picker-locked');await app.press('id:model-menu-models');expect(app.enabled('id:model-two')).toBe(false);expect(app.shows('text:选择次数 0')).toBe(true);
+ await app.keyboard.press('escape');await app.keyboard.press('escape');await app.press('id:lock-picker');await app.press('id:model-trigger');await app.press('id:model-menu-models');await app.press('id:model-two');await app.waitFor('text:选择次数 1');await app.waitUntil(()=>!app.shows('id:model-pane-models'));
+});
+
+
+test('running goal exposes the model menu with a lock explanation without submitting or cancelling work',async()=>{
+ const app=await open('./GoalActive.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:model-trigger');expect(app.enabled('id:model-trigger')).toBe(true);
+ await app.press('id:model-trigger');await app.waitFor('id:model-picker-locked');await app.press('id:model-menu-models');expect(app.enabled('id:model-vision')).toBe(false);
+ expect(records(app).filter(r=>r.name==='tasks.submit'||r.name==='tasks.cancel')).toHaveLength(0);
 });

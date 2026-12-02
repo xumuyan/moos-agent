@@ -49,6 +49,21 @@ export function eventRows(events: unknown[], after: number, durable: boolean): {
   return { rows, sequence };
 }
 
+/** Display-only grouping. Keep raw eventRows/cursors unchanged, and never join
+ * across pages, tools, task states, goal rounds or verification phases. */
+export type HistoryParagraph = Row & { firstSequence?: number };
+export function historyParagraphs(rows: readonly Row[]): HistoryParagraph[] {
+  const result: HistoryParagraph[] = [];
+  for (const row of rows) {
+    const last = result.at(-1);
+    if (row.role === 'PI 公开文本' && last?.role === row.role && last.phase === row.phase && last.round === row.round) {
+      last.body += row.body;
+      last.sequence = row.sequence;
+    } else result.push({ ...row, firstSequence: row.sequence, key: row.key ?? `history:${row.sequence}` });
+  }
+  return result;
+}
+
 /** Product controller; durable task cursors are independent of bounded viewport rows. */
 export class DesktopController {
   projects: Project[] = []; sessions: Session[] = []; projectId = ''; sessionId = '';

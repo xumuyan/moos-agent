@@ -8,6 +8,8 @@ export function managementFixture(switching = false, maintenance = false, direct
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
   let archived: Session[] = [];
+  const archivedWorkspaces = new Set<string>();
+  const workspaceRegistry = [{ id: 'demo', name: '候选验收', ...(directories && { path: '/private/tmp/现有工作区' }) }, { id: 'other', name: '隔离验收', ...(directories && { path: '/private/tmp/不可用目录' }) }, ...(directories ? Array.from({ length: 7 }, (_, i) => ({ id: `extra-${i}`, name: `已有目录 ${i + 3}`, path: `/private/tmp/extra-${i}` })) : [])];
   const imported = { id: 'dsh-old', origin: 'DSH', title: '导入的会话', workspace: '旧工作区',
     updated: '2026-10-01T12:00:00Z', archived: 0, linked: null, messages: 2 };
   const image = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGNIn3qAJMQwqmFUw/DVAACx2bwQBikQCwAAAABJRU5ErkJggg==';
@@ -24,12 +26,11 @@ export function managementFixture(switching = false, maintenance = false, direct
   let goal: TeamGoal | undefined = activeGoal ? { id: 'goal', taskId: task.id, projectId: 'demo', sessionId: 'one',
     objective: '原目标', revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
   return { handlers: {
-    'projects.list': (p: { offset?: number }) => ok({ projects: p.offset === 2 && directories ? Array.from({ length: 7 }, (_, i) => ({
-      id: `extra-${i}`, name: `已有目录 ${i + 3}`, path: `/private/tmp/extra-${i}`,
-    })) : [
-      { id: 'demo', name: '候选验收', ...(directories && { path: '/private/tmp/现有工作区' }) },
-      { id: 'other', name: '隔离验收', ...(directories && { path: '/private/tmp/不可用目录' }) },
-    ], ...(directories && { workspaceFolders: true, ...(p.offset === undefined && { nextOffset: 2 }) }), models, ...(plugins && { desktopSkills: true, computerUsePlugin: true }), desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
+    'projects.list': (p: { offset?: number }) => {
+      const visible = workspaceRegistry.filter(item => !archivedWorkspaces.has(item.id)), offset = p.offset ?? 0;
+      const projects = visible.slice(offset, directories && !p.offset ? offset + 2 : visible.length);
+      return ok({ projects, ...(directories && { workspaceFolders: true }), ...(offset + projects.length < visible.length && { nextOffset: offset + projects.length }), models, workspaceArchive: true, ...(plugins && { desktopSkills: true, computerUsePlugin: true }), desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) });
+    },
     'sessions.list': async (p: Calls['sessions.list']['params']) => {
       if (directories && p.forDraft && p.projectId === 'other') throw Error('not_found');
       if (p.projectId === 'demo') return ok({ sessions: sessions.filter(s => s.projectId === p.projectId), imported: [imported] });
@@ -55,6 +56,12 @@ export function managementFixture(switching = false, maintenance = false, direct
         messages: switching && text ? [{ id: p.sessionId + '-message', text, role: 'assistant', truncated: false }] : [], before: null });
     },
     'sessions.manage': (p: Calls['sessions.manage']['params']) => {
+      if (p.action === 'listArchivedProjects') return ok({ sessions: [], archivedProjects: workspaceRegistry.filter(item => archivedWorkspaces.has(item.id)) });
+      if (p.action === 'archiveProject' || p.action === 'restoreProject') {
+        if (p.action === 'archiveProject') archivedWorkspaces.add(p.projectId); else archivedWorkspaces.delete(p.projectId);
+        return ok({ sessions: [] });
+      }
+
       if (p.action === 'updateGoal') {
         if (!goal || goal.id !== p.goalId || (goal.revision ?? 0) !== p.revision) throw Error('conflict');
         goal = { ...goal, objective: p.text, revision: p.revision + 1, checks: [], detailVersion: (goal.detailVersion ?? 0) + 1 };
@@ -158,7 +165,11 @@ export function managementFixture(switching = false, maintenance = false, direct
     },
     'tasks.events': async (p: Calls['tasks.events']['params']) => {
       if (conversationFlow) {
-        if (p.taskId === 'previous') return ok({ task: { ...task, ...p, id: 'previous', status: 'succeeded' }, terminal: true, hasMore: false, cursor: 'previous:1', events: [{ sequence: 1, type: 'tool_end', payload: { toolCallId: 'old', toolName: 'bash', isError: false, outputPreview: 'historical command output' } }] });
+        if (p.taskId === 'previous') {
+          const fragments = Array.from('尚未提交、推送或安装。').map((delta, index) => ({ sequence: index + 1, type: 'text_delta', payload: { delta, truncated: false, round: 2, phase: 'working' } }));
+          const sequence = fragments.length + 1;
+          return ok({ task: { ...task, ...p, id: 'previous', status: 'succeeded' }, terminal: true, hasMore: false, cursor: 'previous:' + sequence, events: [...fragments, { sequence, type: 'tool_end', payload: { toolCallId: 'old', toolName: 'bash', isError: false, outputPreview: 'historical command output' } }] });
+        }
         const page=++flowPage;await new Promise(resolve=>setTimeout(resolve,1600));
         const pages = [[],
           [{sequence:1,type:'text_delta',payload:{delta:'先检查实际文件，再修改。',truncated:false}},{sequence:2,type:'tool_start',payload:{toolCallId:'check',toolName:'bash',commandPreview:'npm test'}}],

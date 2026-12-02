@@ -31,7 +31,7 @@ test('native theme 1000 public rows recycle and stop after drain', async () => {
 test('native optional art layers, unavailable controls and dark appearance keep genuine controls usable', async () => {
   const app = await open('./ThemeNative.tsx', { width: 1240, height: 820, colorScheme: 'dark' });
   await app.waitFor('text:项目 主题验证 A');
-  expect(app.enabled('id:search-unavailable')).toBe(false);
+  for (const id of ['search', 'workspace-options', 'add-project']) expect(app.shows('id:' + id + '-unavailable')).toBe(false);
   expect(app.enabled('id:settings-trigger')).toBe(true);
   expect(app.shows('id:palace-background')).toBe(artAvailable);
   expect(app.shows('id:character-left')).toBe(artAvailable);

@@ -2,7 +2,7 @@ import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect,
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
-import type { BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedSession, LocalAsset, ModelSettingsRequest, Project, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
+import type { WorkspaceArchiveRequest, BackgroundTask, Calls, DesktopModelCatalog, ExecutionSettingsRequest, ImageSettingsRequest, ImportedSession, LocalAsset, ModelSettingsRequest, Project, Scope, Session, SessionAction, TaskRef, TeamGoal, TeamGoalAction, WorkspaceChanges } from './desktop-contract';
 import { defaultChoice, modelCatalog, type ModelChoice } from './desktop-model-picker';
 import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
@@ -30,10 +30,6 @@ import brandIcon from './assets/desktop/sidebar-icon.png';
 
 const navigationRows = [
   { icon: 'plugins', label: '插件' }, { icon: 'background', label: '后台任务' }, { icon: 'more', label: '更多' },
-] as const;
-const workspaceActions = [
-  { id: 'search', icon: 'search', label: '搜索' }, { id: 'workspace-options', icon: 'workspaceOptions', label: '工作区选项' },
-  { id: 'add-project', icon: 'addProject', label: '添加项目' },
 ] as const;
 const activityRays = [
   { left: 5, top: 0, opacity: [1, .18, .42, .72, 1] },
@@ -120,6 +116,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const archiveLoading = signal(false), archiveError = signal('');
   let archiveRequest = 0;
   const sessionHover = signal(''), sessionMenu = signal('');
+  const workspaceArchiveAvailable = signal(false), workspaceArchiveBusy = signal(false);
   const files = signal<Attachment[]>([]), attachmentError = signal(''), uploading = signal(false);
   const sentAssets = new WeakMap<Conversation['rows'][number], LocalAsset[]>();
   const changes = signal(new Map<string, { row: number; summary: WorkspaceChanges }>());
@@ -574,6 +571,53 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       throw error;
     }
   }
+  async function refreshWorkspaceRegistry() {
+    const visible: Project[] = [], paths = new Map(workspacePaths());
+    let offset: number | undefined;
+    do {
+      const page = await transport('projects.list', offset === undefined ? {} : { offset });
+      for (const item of page.projects) {
+        if (visible.some(p => p.id === item.id)) throw Error('invalid_response');
+        visible.push({ id: item.id, name: item.name });
+        if (validWorkspacePath(item.path)) paths.set(item.id, item.path);
+      }
+      offset = page.nextOffset;
+      if (offset !== undefined && (!page.projects.length || offset !== visible.length)) throw Error('invalid_response');
+    } while (offset !== undefined);
+    if (disposed) return;
+    controller.projects = visible; workspacePaths.set(paths);
+    if (!visible.some(item => item.id === controller.projectId)) {
+      resetEditor(); controller.projectId = ''; controller.sessionId = ''; controller.sessions = [];
+      if (visible[0]) await project(visible[0].id);
+    }
+    refresh();
+  }
+  async function workspaceManagement(request: WorkspaceArchiveRequest): Promise<Project[]> {
+    if (request.action !== 'listArchivedProjects') {
+      await transport('sessions.manage', request);
+      await refreshWorkspaceRegistry();
+    }
+    const archived: Project[] = []; let offset = 0;
+    for (;;) {
+      const page = await transport('sessions.manage', { action: 'listArchivedProjects', offset });
+      if (!Array.isArray(page.archivedProjects) || page.archivedProjects.length > 32) throw Error('invalid_response');
+      for (const item of page.archivedProjects) {
+        if (archived.some(p => p.id === item.id)) throw Error('invalid_response');
+        archived.push(item);
+      }
+      if (page.nextOffset === undefined) break;
+      if (!page.archivedProjects.length || page.nextOffset !== archived.length) throw Error('invalid_response');
+      offset = page.nextOffset;
+    }
+    return archived;
+  }
+  async function hideWorkspace(projectId: string) {
+    if (workspaceArchiveBusy() || sessionPending()) return;
+    workspaceArchiveBusy.set(true); sessionError.set('');
+    try { await workspaceManagement({ action: 'archiveProject', projectId }); }
+    catch { if (!disposed) sessionError.set('工作区列表更新失败，请在设置中刷新归档列表核对。'); }
+    finally { if (!disposed) workspaceArchiveBusy.set(false); }
+  }
   async function skillSettings(params: SkillsRequest): Promise<ManagedSkill[]> {
     const result = await transport('models.manage', { ...params, projectId: selectedProject() });
     if ('extensionError' in result && result.extensionError) throw Error(result.extensionError);
@@ -720,7 +764,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       !current.stopping && !submitting.has(sessionId) && !cancelling.has(sessionId);
   };
   const stopMode = () => busy() || canStop();
-  const pickerDisabled = () => switchingSession() !== 'idle' || blocked() || busy() || uploading() || !catalog();
+  const pickerDisabled = () => switchingSession() !== 'idle' || blocked() || uploading() || !catalog();
   const queueHeld = () => queue.paused(pickerScope()) || !nextTurnReady(snapshot().current);
   const canResume = () => !blocked() && !historyPending() && !busy() && !editTurn() && queuedRows().length > 0 && queueHeld() && nextTurnReady(snapshot().current, true);
   const queueStatus = computed(() => {
@@ -1027,7 +1071,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     } finally { if (!disposed) workspaceBusy.set(false); }
   }
   const chooseModel = (choice: ModelChoice) => {
-    if (!pickerDisabled()) choices.set(new Map(choices()).set(pickerScope(), choice));
+    if (!pickerDisabled() && !busy()) choices.set(new Map(choices()).set(pickerScope(), choice));
   };
   if (!props.call && props.persistentHistory && platform.os === 'macos') void Storage.getItem(shortcutStorage).then(value => {
     if (!value || disposed) return;
@@ -1081,6 +1125,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       migrated.set(catalogInfo.workspaceMigration === true);
       backgroundAvailable.set(catalogInfo.backgroundTasks === true);
       skillsAvailable.set(catalogInfo.desktopSkills === true); computerAvailable.set(catalogInfo.computerUsePlugin === true);
+      workspaceArchiveAvailable.set(catalogInfo.workspaceArchive === true);
       managed.set(props.persistentHistory === true && catalogInfo.desktopManagement === true);
       goalAvailable.set(props.persistentHistory === true && catalogInfo.teamGoals === true);
       controller.projects = projects;
@@ -1338,18 +1383,21 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         </View>
         <View testID="workspace-heading" onLayout={measured('workspace-heading')} style={{ height: tree.workspaceHeight, flexShrink: 0, flexDirection: 'row', alignItems: 'center', marginTop: -2, marginRight: -8, paddingLeft: 4 }}>
           <Text class="line-clamp-1" style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: '500', fontFamily: t.fontFamily, color: t.goldSoft }}>工作区</Text>
-          {workspaceActions.map(({ id, icon, label }) => <Button testID={`${id}-unavailable`} onLayout={measured(id)} accessibilityLabel={label} disabled style={{ width: 32, height: 32, justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
-            <DesktopIcon name={icon} color={t.goldSoft} testID={`icon-${id}`} onLayout={measured(`icon-${id}`)} />
-          </Button>)}
+
         </View>
         <List testID="projects" each={projects()} estimatedItemSize={126} style={{ flex: 1, minHeight: 0 }}>
           {p => <View testID={`project-group-${p().id}`} onLayout={measured(`project-group-${p().id}`)} style={{ height: projectTreeHeight(selectedProject() === p().id, sessions().length + visibleImported().length) }}>
             <View style={{ height: tree.projectHeight }}>
               {selectedProject() === p().id && <NineSlice name="workspace-ribbon" source={[1185,240]} cuts={[0,145,0,140]} edges={[0,36,0,35]} fill style={{ top: -3, left: -12, right: 0, bottom: -3 }} />}
-              <Button testID={`project-${p().name}`} style={{ ...button, height: tree.projectHeight, paddingVertical: 7, paddingLeft: 0, paddingRight: tree.projectTextRightInset, flexDirection: 'row', gap: 4, alignItems: 'center' }} onPress={() => void project(p().id)}>
+              <Button testID={`project-${p().name}`} style={{ ...button, height: tree.projectHeight, paddingVertical: 7, paddingLeft: 0, paddingRight: tree.projectTextRightInset + (workspaceArchiveAvailable() ? 28 : 0), flexDirection: 'row', gap: 4, alignItems: 'center' }} onPress={() => void project(p().id)}>
                 {artAvailable ? <View style={{ width: 22, height: 34, flexShrink: 0 }}><Art name="workspace-shield" style={{ top: 0, left: 0, width: 22, height: 34, objectFit: 'contain' }} /></View> : <DesktopIcon name={selectedProject() === p().id ? 'folderOpen' : 'folder'} color={t.goldSoft} testID={`icon-project-${p().id}`} />}
                 <Text testID={`project-label-${p().id}`} onLayout={measured(`project-label-${p().id}`)} class="line-clamp-1" style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: 20, fontWeight: '500', fontFamily: t.fontFamily, color: selectedProject() === p().id ? '#fff8e8' : '#d7c8a8' }}>{p().name}</Text>
               </Button>
+              {workspaceArchiveAvailable() && <View style={{ position: 'absolute', right: 4, top: 7 }}>
+                <Menu placement="right" margin={8} popupStyle={{ ...popup(), minWidth: 172 }} trigger={<Button testID={`workspace-menu-${p().id}`} accessibilityLabel="工作区操作" style={{ width: 26, height: 26, justifyContent: 'center', alignItems: 'center' }} hoverStyle={controlHover}><DesktopIcon name="ellipsis" size={16} color={t.goldSoft} /></Button>}>
+                  <MenuItem testID={`archive-workspace-${p().id}`} disabled={workspaceArchiveBusy() || sessionPending()} onSelect={() => void hideWorkspace(p().id)} style={menuItem} hoverStyle={controlHover}><Text style={menuLabel()}>归档工作区</Text></MenuItem>
+                </Menu>
+              </View>}
             </View>
             {selectedProject() === p().id && <View testID="sessions" onLayout={measured('sessions')} style={{ height: (sessions().length + visibleImported().length) * tree.sessionHeight }}>
               {sessions().map((item, index) => {
@@ -1639,7 +1687,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                   <Text style={{ fontFamily: t.fontFamily, color: t.composerInk, fontSize: 12 }}>排队发送</Text>
                 </Button>}
                 <DesktopModelPicker scope={pickerScope()} models={catalog()?.options ?? []} choice={modelChoice(pickerScope())}
-                  disabled={pickerDisabled()} dark={dark()} art={artAvailable} onLayout={measured('model-picker')} onPopupLayout={measured('model-popup')}
+                  disabled={pickerDisabled()} locked={busy()} dark={dark()} art={artAvailable} onLayout={measured('model-picker')} onPopupLayout={measured('model-popup')}
                   onChange={chooseModel} />
                 <Button testID="primary-action" onLayout={measured('primary-action')} accessibilityLabel={stopMode() ? goalInFlight() ? '停止目标模式' : '停止生成' : '发送'} style={{ width: safe().composerActionHeight, height: safe().composerActionHeight, borderRadius: safe().composerActionHeight / 2, backgroundColor: t.accent, backgroundImage: t.sendGradient, borderWidth: 1, borderColor: '#e1cfaad1', boxShadow: '0 4px 12px #1a326c47', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }} disabled={stopMode() ? !canStop() : disabled()} disabledStyle={{ opacity: .48 }} onPress={() => stopMode() ? stop() : send()}><DesktopIcon name={stopMode() ? 'stop' : 'send'} color="#fffaf0" size={16} testID={stopMode() ? 'icon-stop' : 'icon-send'} /></Button>
               </View>
@@ -1781,7 +1829,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         <Image testID="expanded-image" src={imagePreview()!.url} style={{ width: '100%', flex: 1, objectFit: 'contain' }} />
       </Dialog>}
       {pluginsOpen() && <DesktopPlugins dark={dark()} scope={pickerScope()} close={() => pluginsOpen.set(false)} onComputer={computerAvailable() ? computerSettings : undefined} onSkills={skillsAvailable() && selectedProject() ? skillSettings : undefined} />}
-      {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
+      {settingsOpen() && <DesktopSettings onWorkspaces={workspaceArchiveAvailable() ? workspaceManagement : undefined} onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
         statistics={showStatistics()} onStatistics={showStatistics.set} skillScope={pickerScope()} onSkills={skillsAvailable() && selectedProject() ? skillSettings : undefined} onComputer={computerAvailable() ? computerSettings : undefined} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
         onUsage={managed() ? readUsage : undefined} onExecution={backgroundAvailable() ? executionSettings : undefined}

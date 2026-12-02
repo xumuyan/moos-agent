@@ -1,13 +1,13 @@
 import { cleanup, Clipboard, Scroll, signal, Text, View, windowSize } from 'nsh';
 import { Button, Dialog } from 'nsh/base';
 import type { TaskRef } from './desktop-contract';
-import { eventRows, type DesktopCall, type Row } from './desktop-session-controller';
+import { eventRows, historyParagraphs, type DesktopCall, type HistoryParagraph } from './desktop-session-controller';
 import { desktopTheme as t, toolCard } from './desktop-theme';
 import { controlHover, controlSurface } from './desktop-control-style';
 
 /** An explicit, paged read surface; no hidden polling or accumulation of the full task. */
 export function DesktopGoalHistory(props: { scope: TaskRef; call: DesktopCall; close: () => void; dark: boolean }) {
-  const rows = signal<Row[]>([]), busy = signal(false), error = signal(''), cursor = signal<string | null>(null), more = signal(false);
+  const rows = signal<HistoryParagraph[]>([]), busy = signal(false), error = signal(''), cursor = signal<string | null>(null), more = signal(false);
   let revision = 0;
   const ink = () => props.dark ? '#e5eaf6' : t.ink;
   const textStyle = () => ({ color: ink(), fontFamily: t.fontFamily, fontSize: 13 });
@@ -21,7 +21,7 @@ export function DesktopGoalHistory(props: { scope: TaskRef; call: DesktopCall; c
       const after = next ? Number(next.slice(next.lastIndexOf(':') + 1)) : 0;
       const parsed = eventRows(page.events, after, page.eventProtocol === 'durable-v1');
       if (page.cursor !== `${props.scope.taskId}:${parsed.sequence}`) throw Error();
-      rows.set(parsed.rows); cursor.set(page.cursor); more.set(page.hasMore);
+      rows.set(historyParagraphs(parsed.rows)); cursor.set(page.cursor); more.set(page.hasMore);
     } catch { if (version === revision) error.set('读取执行记录失败，请刷新重试。'); }
     finally { if (version === revision) busy.set(false); }
   }
@@ -44,12 +44,13 @@ export function DesktopGoalHistory(props: { scope: TaskRef; call: DesktopCall; c
       {!rows().length && <Text style={textStyle()}>{busy() ? '正在读取…' : '尚无过程记录'}</Text>}
       {rows().map(row => <View style={{ gap: 4, paddingBottom: 8, borderBottomWidth: 1, borderColor: t.line }}>
         <Text style={{ ...textStyle(), fontSize: 11 }}>{[row.round ? `第 ${row.round} 轮` : '',
-          row.phase === 'checking' ? '独立验收' : row.phase === 'working' ? '执行目标' : row.phase === 'recovering' ? '恢复中' : row.phase === 'waiting' ? '等待恢复' : '', `记录 ${row.sequence}`].filter(Boolean).join(' · ')}</Text>
+          row.phase === 'checking' ? '独立验收' : row.phase === 'working' ? '执行目标' : row.phase === 'recovering' ? '恢复中' : row.phase === 'waiting' ? '等待恢复' : '', row.firstSequence !== row.sequence ? `记录 ${row.firstSequence}–${row.sequence}` : `记录 ${row.sequence}`].filter(Boolean).join(' · ')}</Text>
         <Text style={textStyle()}>{row.role === '工具' ? toolCard('工具', row.body, props.dark)?.label ?? row.body : row.role === '状态' ? ({ queued: '排队中', running: '进行中', succeeded: '已完成', cancelled: '已停止', failed: '执行失败', interrupted: '已中断' } as Record<string, string>)[row.body] ?? row.body : row.body}</Text>
         {!!row.commandPreview && <Text testID="goal-history-command" style={{ ...textStyle(), fontFamily: 'monospace' }}>{row.commandPreview}</Text>}
         {!!row.outputPreview && <Text testID="goal-history-output" style={{ ...textStyle(), fontFamily: 'monospace' }}>{row.outputPreview}</Text>}
       </View>)}
     </Scroll>
+    <Text style={{ ...textStyle(), fontSize: 11 }}>连续文字已合并；跨页内容可继续下一页查看。</Text>
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Button testID="goal-process-first" disabled={busy()} onPress={() => void read(null)} style={controlSurface} hoverStyle={controlHover}><Text style={textStyle()}>从头查看</Text></Button>
       <Button testID="goal-process-next" disabled={busy()} onPress={() => void read(cursor())} style={controlSurface} hoverStyle={controlHover}><Text style={textStyle()}>{busy() ? '正在读取…' : more() ? '下一页' : '读取最新记录'}</Text></Button>

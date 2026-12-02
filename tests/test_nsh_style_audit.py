@@ -74,9 +74,13 @@ class NSHStyleAuditTests(unittest.TestCase):
         self.assertIn('<DesktopModelPicker scope={pickerScope()}', view)
         self.assertIn('<DesktopComposerStatistics scope={pickerScope()}', view)
         baseline_ids = ('desktop-root sidebar sidebar-brand create-session search-unavailable projects selection sessions sidebar-footer settings-trigger chat-column chat-header toggle-navigation toggle-details status error empty-state messages message composer composer-frame prompt primary-action model-picker composer-statistics details-panel skin-layers palace-background wallpaper-scrim character-left character-right top-trim bottom-trim').split()
-        # Workspace actions now share a renderer; preserve the generated search ID.
-        self.assertIn("{ id: 'search', icon: 'search', label: '搜索' }", view)
-        self.assertIn('testID={`${id}-unavailable`}', view)
+        # Workspace heading placeholders were explicitly hidden by the latest user request.
+        # User explicitly requested hiding the three unused heading actions on 2026-12-03.
+        heading = view.split('testID="workspace-heading"', 1)[1].split('<List testID="projects"', 1)[0]
+        self.assertNotIn('<Button', heading)
+        self.assertNotIn('workspaceActions.map', heading)
+        self.assertIn('workspace-menu-${p().id}', view)
+        self.assertNotIn('testID={`${id}-unavailable`}', heading)
         for token in baseline_ids:
             if token != 'search-unavailable':
                 self.assertIn('testID="' + token + '"', view + layers + picker + statistics)

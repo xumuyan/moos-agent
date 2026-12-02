@@ -134,7 +134,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(app.enabled(action)).toBe(false); // awaiting the admission response, no task ID yet
     await app.waitFor('text:读取 · 失败');
     expect(app.shows('text:' + draft)).toBe(true);
-    expect(app.enabled(picker)).toBe(false);
+    expect(app.enabled(picker)).toBe(true); // The menu remains inspectable; active-request choices are locked.
     expect(app.enabled(action)).toBe(true);
     const running = await check(app, true, 680, 720, 184, `composer-${colorScheme}-narrow-running`);
     expect(callCounts(app)).toEqual({ sentModel: 'fixture-alternate', sentEffort: 'low', submitCount: 1, cancelCount: 0 });

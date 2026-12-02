@@ -163,7 +163,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
       requireWorkspace(canonical);
       if (Buffer.byteLength(canonical) > 4096 || /[\x00-\x1f\x7f]/.test(canonical)) reject('invalid_request');
       const known = trustedProjects.find(p => p.path === canonical);
-      if (known) return { project: projectView(known) };
+      if (known) { if (workspaceArchived(known.id)) reject('conflict'); return { project: projectView(known) }; }
       if (privateOverlap(canonical)) reject('invalid_request');
       title(basename(canonical));
       const added = savedWorkspace(await store.addProject(canonical, { requireCanonical: true }));
@@ -192,6 +192,13 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     const directory = () => modelServices ? modelServices.catalog() : catalog;
     const metadata = id => JSON.parse(store.getSetting(`desktop.session.${id}`) ?? '{}');
     const saveMetadata = (id, value) => store.setSetting(`desktop.session.${id}`, JSON.stringify(value));
+    function workspaceArchived(id) {
+      const raw = store.getSetting(`desktop.workspace.archive.${id}`);
+      if (raw === undefined || raw === null) return false;
+      const value = JSON.parse(raw);
+      if (!value || typeof value.archived !== 'boolean') throw Error('Invalid workspace archive metadata');
+      return value.archived;
+    }
     function sessionList(projectId, trusted, archived = false) {
       return store.listConversations(projectId).filter(s => (metadata(s.id).archived === true) === archived)
         .sort((a, b) => Number(!!metadata(b.id).pinned) - Number(!!metadata(a.id).pinned))
@@ -336,11 +343,12 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           if (!Number.isSafeInteger(offset) || offset < 0 || offset > trustedProjects.length) reject('invalid_request');
           // Stable append-only order; keep even maximum-length paths inside the native pipe frame.
           const pageSize = 32;
-          const projects = (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
-            .slice(offset, offset + pageSize).map(projectView);
+          const visible = (importedProject ? [importedProject, ...trustedProjects.filter(p => p !== importedProject)] : trustedProjects)
+            .filter(p => !workspaceArchived(p.id));
+          const projects = visible.slice(offset, offset + pageSize).map(projectView);
           const end = offset + projects.length;
-          return { projects, ...(end < trustedProjects.length && { nextOffset: end }),
-            ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true, desktopSkills: true, computerUsePlugin: true } : {}),
+          return { projects, ...(end < visible.length && { nextOffset: end }),
+            ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true, workspaceArchive: true, desktopSkills: true, computerUsePlugin: true } : {}),
           };
         }
         case 'projects.adopt': {
@@ -368,6 +376,21 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         }
         case 'sessions.manage': {
           if (!history) reject('unsupported_method');
+          if (p?.action === 'listArchivedProjects') {
+            exact(p, ['action', 'offset']);
+            const archived = trustedProjects.filter(item => workspaceArchived(item.id));
+            if (!Number.isSafeInteger(p.offset) || p.offset < 0 || p.offset > archived.length) reject('invalid_request');
+            const page = archived.slice(p.offset, p.offset + 32);
+            return { sessions: [], archivedProjects: page.map(projectView), ...(p.offset + page.length < archived.length && { nextOffset: p.offset + page.length }) };
+          }
+          if (p?.action === 'archiveProject' || p?.action === 'restoreProject') {
+            exact(p, ['action', 'projectId']);
+            const trusted = project(p.projectId);
+            // Hiding a workspace never edits conversation metadata or scheduler state.
+            workspaceArchived(trusted.id); // Reject corrupt state rather than resetting it.
+            store.setSetting(`desktop.workspace.archive.${trusted.id}`, JSON.stringify({ archived: p.action === 'archiveProject' }));
+            return { sessions: [] };
+          }
           if (p?.action === 'updateGoal') {
             exact(p, ['action', 'projectId', 'sessionId', 'goalId', 'revision', 'text']);
             session(p.projectId, p.sessionId);

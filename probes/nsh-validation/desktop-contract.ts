@@ -23,6 +23,7 @@ export type TeamGoal = Scope & {
   verifiedMembers: number; members?: TeamGoalMember[]; detailVersion?: number; toolPreviewLimited: boolean; errorCode: string | null;
 };
 export type TeamGoalAction = 'start' | 'resume';
+export type WorkspaceArchiveRequest = { action: 'listArchivedProjects'; offset: number } | { action: 'archiveProject' | 'restoreProject'; projectId: string };
 export type Project = { id: string; name: string; path?: string };
 type LabeledId = { id: string; label: string };
 export type DesktopModel = LabeledId & { imageInput?: true; group?: LabeledId; reasoning?: { defaultId: string; levels: LabeledId[] } };
@@ -88,11 +89,11 @@ export type ComputerPluginStatus = { available: boolean; enabled: boolean; backg
 export type ExtensionRequest = (SkillsRequest & { projectId: string }) | ComputerRequest;
 export type ExtensionResult = { skills?: ManagedSkill[]; computer?: ComputerPluginStatus; extensionError?: string };
 export type Calls = {
-  'projects.list': { params: { offset?: number }; result: { projects: Project[]; nextOffset?: number; workspaceFolders?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true; desktopSkills?: true; computerUsePlugin?: true } };
+  'projects.list': { params: { offset?: number }; result: { projects: Project[]; nextOffset?: number; workspaceFolders?: true; workspaceArchive?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true; desktopSkills?: true; computerUsePlugin?: true } };
   'projects.choose': { params: Record<string, never>; result: { project: Project | null } };
   'sessions.list': { params: { projectId: string; forDraft?: true }; result: { sessions: Session[]; imported?: ImportedSession[] } };
   'sessions.create': { params: { projectId: string; title: string }; result: { session: Session } };
-  'sessions.manage': { params: { projectId: string; action: 'listArchived' } | { action: 'backgroundTasks' } |
+  'sessions.manage': { params: WorkspaceArchiveRequest | { projectId: string; action: 'listArchived' } | { action: 'backgroundTasks' } |
     (Scope & ({ action: 'workspaceDirectory'; path: string; offset: number } |
       { action: 'workspaceAttachment'; path: string; offset: number; draft?: true } |
       { action: 'workspacePreview' | 'workspaceReveal'; path: string } | { action: 'workspaceLink'; href: string } |
@@ -102,7 +103,7 @@ export type Calls = {
     (Scope & { action: 'clearGoal' }) |
     (Scope & { action: 'updateGoal'; goalId: string; revision: number; text: string }) |
     (Scope & ({ action: Exclude<SessionAction, 'rename'> } | { action: 'rename'; title: string })) | ImportedRequest;
-    result: { sessions: Session[]; teamGoal?: TeamGoal; goalUpdated?: boolean; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
+    result: { sessions: Session[]; archivedProjects?: Project[]; nextOffset?: number; teamGoal?: TeamGoal; goalUpdated?: boolean; directory?: WorkspaceDirectory; file?: WorkspaceFile; attachment?: { name: string; mime: string; bytes: number; data: string; end: boolean }; logFile?: string; trajectoryTasks?: TrajectoryTask[]; trajectory?: TrajectoryPage; background?: BackgroundTask[]; messageText?: { text: string; next: number; end: boolean }; selectedId?: string; imported?: ImportedSession[]; importedPage?: ImportedPage; asset?: { data?: string; end?: boolean } } };
   'models.manage': { params: ExtensionRequest | ModelSettingsRequest | { action: 'usage' } | ImageSettingsRequest | ExecutionSettingsRequest | { action: 'execution-permissions' };
     result: ExtensionResult | ModelSettingsResult | { usage: DesktopUsageSummary } | ImageSettingsResult | { execution: ExecutionSettings } | { desktopPermissions: DesktopPermissionStatus } };
   'images.stage': { params: Scope & { batchId: string; draft?: true; index: number; offset: number; data: string; mime: string; name?: string };

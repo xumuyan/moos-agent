@@ -1,6 +1,6 @@
-import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
+import { cleanup, effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
-import type { DesktopImageSettings, DesktopPermissionStatus, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
+import type { Project, WorkspaceArchiveRequest, DesktopImageSettings, DesktopPermissionStatus, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
 import { DesktopSkills } from './DesktopSkills';
 import { ComputerPreferences } from './DesktopPlugins';
 import type { ManagedSkill, SkillsRequest, ComputerRequest, ComputerPluginStatus } from './desktop-contract';
@@ -59,6 +59,7 @@ function ShortcutPreferences(props: { value: DesktopShortcuts; save: (value: Des
 }
 
 type SettingsProps = {
+  onWorkspaces?: (request: WorkspaceArchiveRequest) => Promise<Project[]>;
   onClose: () => void;
   dark: boolean;
   art: boolean;
@@ -82,6 +83,31 @@ type SettingsProps = {
   onImage?: (params: ImageSettingsRequest) => Promise<ImageSettingsResult>;
   onLayout?: (event: { bounds: Bounds }) => void;
 };
+
+function ArchivedWorkspaces(props: { dark: boolean; request: (request: WorkspaceArchiveRequest) => Promise<Project[]> }) {
+  const rows = signal<Project[]>([]), busy = signal(false), error = signal(''); let revision = 0;
+  const ink = () => ({ color: props.dark ? '#e7edfa' : '#172b50', fontFamily: t.fontFamily, fontSize: 13 });
+  async function read(request: WorkspaceArchiveRequest) {
+    const version = ++revision; busy.set(true); error.set('');
+    try { const projects = await props.request(request); if (version === revision) rows.set(projects); }
+    catch { if (version === revision) error.set('无法更新归档列表，请刷新重试。'); }
+    finally { if (version === revision) busy.set(false); }
+  }
+  void read({ action: 'listArchivedProjects', offset: 0 });
+  cleanup(() => { revision++; });
+  return <Scroll testID="settings-archived-workspaces" style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 12 }}>
+    <Text style={{ ...ink(), fontSize: 17, fontWeight: '600' }}>已归档工作区</Text>
+    <Text style={ink()}>恢复后工作区和原会话重新出现在左侧。归档不停止任务，不改变会话各自的归档状态。</Text>
+    <Button testID="workspace-archives-refresh" disabled={busy()} onPress={() => void read({ action: 'listArchivedProjects', offset: 0 })} style={{ ...controlSurface, padding: 8, alignSelf: 'flex-start' }}><Text style={ink()}>{busy() ? '正在读取…' : '刷新列表'}</Text></Button>
+    {rows().map(item => <View style={{ ...controlSurface, padding: 12, gap: 6 }}>
+      <Text style={{ ...ink(), fontWeight: '600' }}>{item.name}</Text>
+      {!!item.path && <Text class="line-clamp-2" style={ink()}>{item.path}</Text>}
+      <Button testID={`restore-workspace-${item.id}`} disabled={busy()} onPress={() => void read({ action: 'restoreProject', projectId: item.id })} style={{ ...controlSurface, padding: 8, alignSelf: 'flex-start' }} hoverStyle={controlHover}><Text style={ink()}>恢复工作区</Text></Button>
+    </View>)}
+    {!busy() && !rows().length && <Text style={ink()}>暂无已归档工作区</Text>}
+    {!!error() && <Text style={{ ...ink(), color: t.danger }}>{error()}</Text>}
+  </Scroll>;
+}
 
 function Preference(props: { id: string; label: string; description: string; checked: boolean; disabled?: boolean;
   color: string; muted: string; onChange: (checked: boolean) => void }) {
@@ -525,7 +551,7 @@ export function DesktopSettings(props: SettingsProps) {
   const card = (): ViewStyle => ({ padding: 5, gap: 3, borderRadius: 12, borderWidth: 1,
     backgroundColor: props.dark ? '#101f3eba' : '#f7faffc7', borderColor: props.dark ? '#7c93c04a' : '#8a9dc75c' });
 
-  const section = signal<'models' | 'image' | 'execution' | 'usage' | 'shortcuts' | 'appearance' | 'skills' | 'computer'>('models');
+  const section = signal<'models' | 'image' | 'execution' | 'usage' | 'shortcuts' | 'appearance' | 'skills' | 'computer' | 'workspaces'>('models');
   const width = () => Math.max(0, Math.min(props.onModels ? 884 : 520, windowSize().width - 32));
   const height = () => Math.max(0, Math.min(props.onModels ? 660 : 492, windowSize().height - 52));
   const appearanceSettings = () =>
@@ -576,8 +602,8 @@ export function DesktopSettings(props: SettingsProps) {
       {props.onModels ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
         <View testID="settings-navigation" style={{ width: Math.min(154, Math.max(108, windowSize().width * .16)),
           padding: 10, gap: 6, borderRightWidth: 1, borderColor: '#8a9dc75c' }}>
-          {([['models', '模型'], ['image', '图片生成'], ['execution', '命令执行'], ['computer', 'Computer Use'], ['skills', 'Skills 技能'], ['usage', 'Token 用量'], ['shortcuts', '快捷键'], ['appearance', '外观与显示']] as const)
-            .filter(([id]) => (id !== 'skills' || props.onSkills) && (id !== 'computer' || props.onComputer) && (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage) && (id !== 'execution' || props.onExecution) && (id !== 'shortcuts' || props.onShortcuts)).map(([id, label]) =>
+          {([['models', '模型'], ['image', '图片生成'], ['execution', '命令执行'], ['computer', 'Computer Use'], ['skills', 'Skills 技能'], ['workspaces', '已归档工作区'], ['usage', 'Token 用量'], ['shortcuts', '快捷键'], ['appearance', '外观与显示']] as const)
+            .filter(([id]) => (id !== 'workspaces' || props.onWorkspaces) && (id !== 'skills' || props.onSkills) && (id !== 'computer' || props.onComputer) && (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage) && (id !== 'execution' || props.onExecution) && (id !== 'shortcuts' || props.onShortcuts)).map(([id, label]) =>
             <Button testID={`settings-section-${id}`} selected={section() === id} onPress={() => section.set(id)}
               style={{ ...controlSurface, padding: 9, borderRadius: 8, backgroundColor: section() === id ?
                 props.dark ? '#354c78' : '#d5e0f5' : 'transparent' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}>
@@ -586,6 +612,7 @@ export function DesktopSettings(props: SettingsProps) {
         </View>
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
+            section() === 'workspaces' && props.onWorkspaces ? <ArchivedWorkspaces dark={props.dark} request={props.onWorkspaces} /> :
             section() === 'skills' && props.onSkills ? <DesktopSkills dark={props.dark} scope={props.skillScope ?? ''} request={props.onSkills} /> :
             section() === 'computer' && props.onComputer ? <ComputerPreferences dark={props.dark} request={props.onComputer} /> :
             section() === 'image' && props.onImage ? <ImageGeneration dark={props.dark} onImage={props.onImage} /> :
