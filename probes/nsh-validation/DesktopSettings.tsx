@@ -1,6 +1,9 @@
 import { effect, keymap, signal, Scroll, Text, View, windowSize, type Bounds, type ViewStyle } from 'nsh';
 import { Button, Dialog, Input, Menu, MenuItem, Radio, RadioGroup, Toggle } from 'nsh/base';
 import type { DesktopImageSettings, DesktopPermissionStatus, DesktopUsageSummary, ExecutionSettings, ExecutionSettingsRequest, ImageSettingsRequest, ImageSettingsResult, ModelConfig, ModelSettingsRequest, ModelSettingsResult, SavedService, ServiceConfig } from './desktop-contract';
+import { DesktopSkills } from './DesktopSkills';
+import { ComputerPreferences } from './DesktopPlugins';
+import type { ManagedSkill, SkillsRequest, ComputerRequest, ComputerPluginStatus } from './desktop-contract';
 import { DesktopIcon } from './DesktopIcon';
 import { desktopTheme as t } from './desktop-theme';
 import { reasoningEfforts as efforts } from './desktop-model-picker';
@@ -66,6 +69,9 @@ type SettingsProps = {
   statistics: boolean;
   onStatistics: (show: boolean) => void;
   defaultModel?: string;
+  skillScope?: string;
+  onSkills?: (params: SkillsRequest) => Promise<ManagedSkill[]>;
+  onComputer?: (params: ComputerRequest) => Promise<ComputerPluginStatus>;
   onModels?: (params: ModelSettingsRequest) => Promise<ModelSettingsResult>;
   onUsage?: () => Promise<DesktopUsageSummary>;
   shortcuts?: DesktopShortcuts;
@@ -519,7 +525,7 @@ export function DesktopSettings(props: SettingsProps) {
   const card = (): ViewStyle => ({ padding: 5, gap: 3, borderRadius: 12, borderWidth: 1,
     backgroundColor: props.dark ? '#101f3eba' : '#f7faffc7', borderColor: props.dark ? '#7c93c04a' : '#8a9dc75c' });
 
-  const section = signal<'models' | 'image' | 'execution' | 'usage' | 'shortcuts' | 'appearance'>('models');
+  const section = signal<'models' | 'image' | 'execution' | 'usage' | 'shortcuts' | 'appearance' | 'skills' | 'computer'>('models');
   const width = () => Math.max(0, Math.min(props.onModels ? 884 : 520, windowSize().width - 32));
   const height = () => Math.max(0, Math.min(props.onModels ? 660 : 492, windowSize().height - 52));
   const appearanceSettings = () =>
@@ -570,8 +576,8 @@ export function DesktopSettings(props: SettingsProps) {
       {props.onModels ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
         <View testID="settings-navigation" style={{ width: Math.min(154, Math.max(108, windowSize().width * .16)),
           padding: 10, gap: 6, borderRightWidth: 1, borderColor: '#8a9dc75c' }}>
-          {([['models', '模型'], ['image', '图片生成'], ['execution', '命令执行'], ['usage', 'Token 用量'], ['shortcuts', '快捷键'], ['appearance', '外观与显示']] as const)
-            .filter(([id]) => (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage) && (id !== 'execution' || props.onExecution) && (id !== 'shortcuts' || props.onShortcuts)).map(([id, label]) =>
+          {([['models', '模型'], ['image', '图片生成'], ['execution', '命令执行'], ['computer', 'Computer Use'], ['skills', 'Skills 技能'], ['usage', 'Token 用量'], ['shortcuts', '快捷键'], ['appearance', '外观与显示']] as const)
+            .filter(([id]) => (id !== 'skills' || props.onSkills) && (id !== 'computer' || props.onComputer) && (id !== 'usage' || props.onUsage) && (id !== 'image' || props.onImage) && (id !== 'execution' || props.onExecution) && (id !== 'shortcuts' || props.onShortcuts)).map(([id, label]) =>
             <Button testID={`settings-section-${id}`} selected={section() === id} onPress={() => section.set(id)}
               style={{ ...controlSurface, padding: 9, borderRadius: 8, backgroundColor: section() === id ?
                 props.dark ? '#354c78' : '#d5e0f5' : 'transparent' }} hoverStyle={controlHover} focusVisibleStyle={controlFocus}>
@@ -580,6 +586,8 @@ export function DesktopSettings(props: SettingsProps) {
         </View>
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {section() === 'models' ? <ModelServices dark={props.dark} defaultModel={props.defaultModel} onModels={props.onModels} /> :
+            section() === 'skills' && props.onSkills ? <DesktopSkills dark={props.dark} scope={props.skillScope ?? ''} request={props.onSkills} /> :
+            section() === 'computer' && props.onComputer ? <ComputerPreferences dark={props.dark} request={props.onComputer} /> :
             section() === 'image' && props.onImage ? <ImageGeneration dark={props.dark} onImage={props.onImage} /> :
             section() === 'execution' && props.onExecution ? <ExecutionPreferences dark={props.dark} update={props.onExecution} readPermissions={props.onDesktopPermissions} /> :
             section() === 'shortcuts' && props.shortcuts && props.onShortcuts ?

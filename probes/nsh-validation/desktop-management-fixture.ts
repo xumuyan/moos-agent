@@ -3,7 +3,7 @@ import type { Calls, SavedService, Session, TeamGoal } from './desktop-contract'
 const models = { defaultId: 'vision', options: [{ id: 'vision', label: '测试视觉模型', imageInput: true as const }] };
 const session = { id: 'one', projectId: 'demo', title: '设计会话',
   preview: { workspaceLabel: 'test-workspace', workspacePath: '/private/tmp/test-workspace', createdAt: '2026-11-21T02:00:00.000Z' } };
-export function managementFixture(switching = false, maintenance = false, directories = false, activeGoal = false) {
+export function managementFixture(switching = false, maintenance = false, directories = false, activeGoal = false, conversationFlow = false, plugins = false) {
   let sessions: Session[] = switching ? [session,
     { ...session, id: 'slow', title: '慢会话' }, { ...session, id: 'fast', title: '快会话' }] : [session];
   const other = { ...session, id: 'other-history', projectId: 'other', title: '隔离会话' };
@@ -17,6 +17,9 @@ export function managementFixture(switching = false, maintenance = false, direct
   let execution = { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true };
   const task = { id: 'task', projectId: 'demo', sessionId: 'one', status: 'succeeded', errorCode: null };
   let permissionChecks = 0;
+  let flowPage = 0;
+  let fixtureSkills: import('./desktop-contract').ManagedSkill[] = [];
+  let computerEnabled = false;
   let goalSubmission = activeGoal, cancelledGoal = false;
   let goal: TeamGoal | undefined = activeGoal ? { id: 'goal', taskId: task.id, projectId: 'demo', sessionId: 'one',
     objective: '原目标', revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
@@ -26,7 +29,7 @@ export function managementFixture(switching = false, maintenance = false, direct
     })) : [
       { id: 'demo', name: '候选验收', ...(directories && { path: '/private/tmp/现有工作区' }) },
       { id: 'other', name: '隔离验收', ...(directories && { path: '/private/tmp/不可用目录' }) },
-    ], ...(directories && { workspaceFolders: true, ...(p.offset === undefined && { nextOffset: 2 }) }), models, desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
+    ], ...(directories && { workspaceFolders: true, ...(p.offset === undefined && { nextOffset: 2 }) }), models, ...(plugins && { desktopSkills: true, computerUsePlugin: true }), desktopManagement: true, teamGoals: true, ...(maintenance && { backgroundTasks: true }) }),
     'sessions.list': async (p: Calls['sessions.list']['params']) => {
       if (directories && p.forDraft && p.projectId === 'other') throw Error('not_found');
       if (p.projectId === 'demo') return ok({ sessions: sessions.filter(s => s.projectId === p.projectId), imported: [imported] });
@@ -34,6 +37,7 @@ export function managementFixture(switching = false, maintenance = false, direct
       return ok({ sessions: switching ? [other] : sessions.filter(s => s.projectId === p.projectId) });
     },
     'sessions.history': async (p: Calls['sessions.history']['params']) => {
+      if (conversationFlow) return ok({ ...p, before: null, messages: [{ id: 'prior', role: 'assistant', text: '上轮已完成', taskId: 'previous', truncated: false }] });
       if (switching && p.sessionId === 'slow') await new Promise(resolve => setTimeout(resolve, 900));
       const text = ({ one: '首个会话的内容', slow: '慢会话的内容', fast: '快会话的内容' } as Record<string, string>)[p.sessionId];
       if (switching && p.sessionId === other.id) {
@@ -94,6 +98,17 @@ export function managementFixture(switching = false, maintenance = false, direct
       return ok({ sessions });
     },
     'models.manage': (p: Calls['models.manage']['params']) => {
+      if (plugins && p.action.startsWith('computer-')) {
+        if (p.action === 'computer-enable') computerEnabled = p.enabled;
+        return ok({ computer: { enabled: computerEnabled, available: true, backgroundOnly: true as const, helperPath: '/isolated/MuMa Computer Use.app/Contents/MacOS/muma-computer-use', appPath: '/isolated/MuMa Computer Use.app', permissions: { screenCaptureGranted: false, accessibilityGranted: true }, diagnostic: '' } });
+      }
+      if (plugins && p.action.startsWith('skills-')) {
+        if (p.action === 'skills-install') fixtureSkills = [{ id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', name: 'fixture-skill', description: '合成技能说明', scope: p.scope, origin: p.source, enabled: true, status: 'loaded', message: '将在下一次模型调用中加载', inUse: false }];
+        if (p.action === 'skills-toggle') fixtureSkills = fixtureSkills.map(item => item.id === p.id ? { ...item, enabled: p.enabled, status: p.enabled ? 'loaded' as const : 'disabled' as const, message: p.enabled ? '将在下一次模型调用中加载' : '已停用' } : item);
+        if (p.action === 'skills-remove') fixtureSkills = fixtureSkills.filter(item => item.id !== p.id);
+        return ok({ skills: fixtureSkills });
+      }
+
       if (p.action === 'execution-status') return ok({ execution });
       if (p.action === 'execution-permissions') {
         const checks = ++permissionChecks;
@@ -142,6 +157,17 @@ export function managementFixture(switching = false, maintenance = false, direct
       return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' } });
     },
     'tasks.events': async (p: Calls['tasks.events']['params']) => {
+      if (conversationFlow) {
+        if (p.taskId === 'previous') return ok({ task: { ...task, ...p, id: 'previous', status: 'succeeded' }, terminal: true, hasMore: false, cursor: 'previous:1', events: [{ sequence: 1, type: 'tool_end', payload: { toolCallId: 'old', toolName: 'bash', isError: false, outputPreview: 'historical command output' } }] });
+        const page=++flowPage;await new Promise(resolve=>setTimeout(resolve,1600));
+        const pages = [[],
+          [{sequence:1,type:'text_delta',payload:{delta:'先检查实际文件，再修改。',truncated:false}},{sequence:2,type:'tool_start',payload:{toolCallId:'check',toolName:'bash',commandPreview:'npm test'}}],
+          [{sequence:3,type:'tool_end',payload:{toolCallId:'check',toolName:'bash',isError:false,outputPreview:'PASS actual check'}},{sequence:4,type:'text_delta',payload:{delta:'检查找到问题，开始修复。',truncated:false}},{sequence:5,type:'tool_start',payload:{toolCallId:'fix',toolName:'edit'}}],
+          [{sequence:6,type:'tool_end',payload:{toolCallId:'fix',toolName:'edit',isError:false}},{sequence:7,type:'text_delta',payload:{delta:'修复完成，实际检查通过。',truncated:false}},{sequence:8,type:'task_state',payload:{status:'succeeded',errorCode:null}}]];
+        const events=pages[Math.min(page-1,3)];const terminal=page>=4;const sequence=events.at(-1)?.sequence??0;
+        return ok({task:{...task,projectId:p.projectId,sessionId:p.sessionId,status:terminal?'succeeded':'running'},terminal,hasMore:false,cursor:'task:'+sequence,events});
+      }
+
       if (activeGoal) {
         await new Promise(resolve => setTimeout(resolve, 20));
         if (goal && cancelledGoal) goal = { ...goal, status: 'paused' };

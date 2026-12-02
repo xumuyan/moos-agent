@@ -43,7 +43,7 @@ test('goal wire retains every tool and output past old limits and reopens withou
   assert.equal(received.filter(e => e.type === 'tool_start').length, 1500);
   assert.equal(received.filter(e => e.type === 'tool_end').length, 1500);
   assert.match(received.find(e => e.type === 'tool_end').payload.outputPreview, /real output/);
-  assert.equal(received.filter(e => e.type === 'text_delta').map(e => e.payload.delta).join(''), '完整结果😀'.repeat(3000));
+  assert.equal(received.filter(e => e.type === 'text_delta').map(e => e.payload.delta).join(''), '完整结果😀'.repeat(3000) + '完整结果');
   assert.equal(page.task.status, 'succeeded');
   assert.equal(page.teamGoal.toolPreviewLimited, false);
   assert.ok(received.at(-1).sequence > 4096);

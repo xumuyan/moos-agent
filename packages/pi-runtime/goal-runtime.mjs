@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Type } from 'typebox';
 import { taskErrorText } from '../../services/agent/errors.mjs';
 
-const evidenceTools = new Set(['read', 'ls', 'grep', 'find', 'bash', 'bash_escalated']);
+const evidenceTools = new Set(['read', 'ls', 'grep', 'find', 'bash', 'bash_escalated', 'desktop_backgroundobserve']);
 const recoverable = new Set(['network', 'rate_limit', 'timeout', 'tool_error']);
 const clipped = (value, max = 6000) => typeof value === 'string' ? value.slice(0, max) : '';
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;

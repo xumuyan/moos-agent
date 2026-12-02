@@ -28,7 +28,7 @@ export function goalPublicEvents(type, payload, apiKey) {
   if (!['tool_start', 'tool_end'].includes(type)) return [];
   const output = type === 'tool_end' ? preview((Array.isArray(payload.result?.content) ? payload.result.content : [])
     .filter(part => part?.type === 'text' && typeof part.text === 'string').slice(0, 4).map(part => part.text.slice(0, 4096)).join('\n'), apiKey) : undefined;
-  const command = type === 'tool_start' && payload.toolName === 'bash' ? preview(payload.args?.command, apiKey) : undefined;
+  const command = type === 'tool_start' && payload.toolName === 'bash' ? preview(payload.args?.command, apiKey) : type === 'tool_start' ? preview(payload.args?.path ?? payload.args?.pattern ?? payload.args?.query ?? payload.args?.app ?? payload.args?.bundleId, apiKey) : undefined;
   return [{ type, payload: { ...meta, toolCallId: String(payload.toolCallId ?? '').slice(0, 200),
     toolName: ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls', 'generate_image', 'goal_verdict'].includes(payload.toolName)
       || /^desktop_[a-z]+$/.test(payload.toolName) ? payload.toolName : 'other',

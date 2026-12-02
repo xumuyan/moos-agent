@@ -461,9 +461,10 @@ test('workspace file operations, durable trajectory, exported log and long Unico
 });
 
 test('execution preferences are read in the selected tasks and stay disabled until explicitly saved', async t => {
-  const observed = [];
-  const { launch } = await profile(t, { desktopHelperPath: '/isolated/test-helper', run: async input => {
-    observed.push({ mode: input.permissions.getMode(), desktop: input.desktop, allowed: input.sessionPolicy.allowDesktopTools });
+  const observed = [], liveEnabled = [];
+  const { launch } = await profile(t, { computerHelperPath: process.execPath, run: async input => {
+    liveEnabled.push(input.desktop?.isEnabled);
+    observed.push({ mode: input.permissions.getMode(), desktop: input.desktop ? { helperPath: input.desktop.helperPath, mode: input.desktop.mode, enabled: input.desktop.isEnabled() } : undefined, allowed: input.sessionPolicy.allowDesktopTools });
     return { text: 'policy sample' };
   } });
   let host = await launch();
@@ -472,12 +473,15 @@ test('execution preferences are read in the selected tasks and stay disabled unt
   assert.deepEqual(status(), { mode: 'workspace-write', desktopEnabled: false, desktopAvailable: true });
   const first = result(host, 'tasks.submit', { ...scope, text: 'policy-a', requestId: 'policy-a' }).task;
   assert.equal(code(host, 'models.manage', { action: 'execution-save', mode: 'wrong', desktopEnabled: true }), 'invalid_request');
+  assert.equal((await drain(host, scope, first.id)).task.status, 'succeeded');
+  assert.equal(liveEnabled[0](), false);
   result(host, 'models.manage', { action: 'execution-save', mode: 'danger-full-access', desktopEnabled: true });
+  assert.equal(liveEnabled[0](), true); // Plugin state is live; command permissions remain task-scoped.
   const second = result(host, 'tasks.submit', { ...scope, text: 'policy-b', requestId: 'policy-b' }).task;
-  for (const task of [first, second]) assert.equal((await drain(host, scope, task.id)).task.status, 'succeeded');
+  for (const task of [second]) assert.equal((await drain(host, scope, task.id)).task.status, 'succeeded');
   assert.deepEqual(observed, [
-    { mode: 'workspace-write', desktop: undefined, allowed: false },
-    { mode: 'danger-full-access', desktop: { helperPath: '/isolated/test-helper' }, allowed: true },
+    { mode: 'workspace-write', desktop: { helperPath: process.execPath, mode: 'background', enabled: false }, allowed: false },
+    { mode: 'danger-full-access', desktop: { helperPath: process.execPath, mode: 'background', enabled: true }, allowed: true },
   ]);
   await host.close(); host = await launch();
   assert.deepEqual(status(), { mode: 'danger-full-access', desktopEnabled: true, desktopAvailable: true });
@@ -495,11 +499,12 @@ test('desktop permission settings recheck both grants read-only and distinguish 
   t.after(() => rm(root, { recursive: true, force: true }));
   const binary = join(root, 'read-only-permissions');
   const stub = payload => writeFile(binary, [
-    '#!/bin/sh', '[ "$#" -eq 1 ] && [ "$1" = permissions ] || exit 2',
-    "printf '%s' '" + JSON.stringify(payload) + "'", '',
+    '#!' + process.execPath,
+    "const readline = require('node:readline');",
+    "readline.createInterface({input:process.stdin}).on('line', line => { const p=JSON.parse(line); process.stdout.write(JSON.stringify({version:1,id:p.id,ok:true,result:{protocolVersion:1,backgroundOnly:true,permissions:" + JSON.stringify(payload) + "}})+'\\n'); });", '',
   ].join('\n'), { mode: 0o700 });
-  await stub({ helperVersion: '2', screenCaptureGranted: false, accessibilityGranted: true, activeDisplays: 2 });
-  const fixture = await profile(t, { desktopHelperPath: binary });
+  await stub({ screenCaptureGranted: false, accessibilityGranted: true });
+  const fixture = await profile(t, { computerHelperPath: binary });
   const host = await fixture.launch();
   const settings = () => result(host, 'models.manage', { action: 'execution-status' }).execution;
   const probe = async () => {
@@ -511,7 +516,7 @@ test('desktop permission settings recheck both grants read-only and distinguish 
   assert.equal(code(host, 'models.manage', { ...request, path: binary }), 'invalid_request');
   assert.deepEqual(await probe(), { status: 'ready', screenCaptureGranted: false, accessibilityGranted: true });
   await stub({ helperVersion: '2', screenCaptureGranted: true, accessibilityGranted: false });
-  assert.deepEqual(await probe(), { status: 'ready', screenCaptureGranted: true, accessibilityGranted: false });
+  assert.deepEqual(await probe(), { status: 'ready', helperVersion: '2', screenCaptureGranted: true, accessibilityGranted: false });
   await stub({ helperVersion: '2', screenCaptureGranted: true, accessibilityGranted: 'unknown' });
   assert.deepEqual(await probe(), { status: 'unknown' });
   assert.deepEqual(settings(), before);

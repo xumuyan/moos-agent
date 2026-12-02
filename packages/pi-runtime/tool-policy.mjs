@@ -28,11 +28,11 @@ function within(root, target) {
   return path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path);
 }
 
-function seatbeltProfile(cwd, writable, tools) {
+function seatbeltProfile(cwd, writable, tools, readRoots = []) {
   if (process.platform !== 'darwin' || /[\x00-\x1f]/.test(cwd)) {
     throw new Error('当前平台没有可用的 PI 命令沙箱');
   }
-  const roots = [cwd, '/System', '/usr', '/bin', '/sbin', '/Library/Apple', '/private/var/db/dyld', ...tools.roots];
+  const roots = [cwd, '/System', '/usr', '/bin', '/sbin', '/Library/Apple', '/private/var/db/dyld', ...tools.roots, ...readRoots];
   const ancestors = [];
   for (let parent = dirname(cwd); ; parent = dirname(parent)) {
     ancestors.push('(literal ' + JSON.stringify(parent) + ')');
@@ -59,7 +59,7 @@ function shellEnvironment(env, cwd) {
 }
 
 /** Apply the current desktop permission at the boundary of each PI tool call. */
-export function workspaceTools(cwd, { getMode, approve }) {
+export function workspaceTools(cwd, { getMode, approve, readRoots = [] }) {
   function mode() {
     const value = getMode();
     if (!modes.has(value)) throw new Error('无法确定当前会话的 PI 执行权限');
@@ -74,7 +74,7 @@ export function workspaceTools(cwd, { getMode, approve }) {
       const path = input.path ?? (optionalPath ? '.' : undefined);
       if (typeof path !== 'string' || !path || path.startsWith('~')) throw new Error('请输入项目内的文件路径');
       const target = await canonicalTarget(resolve(cwd, path), definition.name === 'write');
-      if (!within(cwd, target)) throw new Error('当前权限只允许访问工作区内的路径');
+      if (!within(cwd, target) && (mutates || !readRoots.some(root => within(root, target)))) throw new Error('当前权限只允许访问工作区内路径或已启用技能的只读目录');
       const status = await lstat(target).catch(error => {
         if (definition.name !== 'write' || error.code !== 'ENOENT') throw error;
       });
@@ -97,7 +97,7 @@ export function workspaceTools(cwd, { getMode, approve }) {
       }
       const environment = shellEnvironment(env, cwd);
       const toolchain = sandboxToolchain(environment.PATH);
-      const effectiveCommand = 'exec /usr/bin/sandbox-exec -p ' + shellQuote(seatbeltProfile(cwd, current === 'workspace-write', toolchain))
+      const effectiveCommand = 'exec /usr/bin/sandbox-exec -p ' + shellQuote(seatbeltProfile(cwd, current === 'workspace-write', toolchain, readRoots))
         + ' /bin/bash --noprofile --norc -c ' + shellQuote(command);
       return { command: effectiveCommand, cwd, env: { ...environment, PATH: toolchain.path,
         GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0',

@@ -92,7 +92,7 @@ const toolPattern = /^(?:(tool_start)|(tool_end)) · (read|write|edit|bash|grep|
 export function toolCard(role: string, body: string, dark: boolean, commandPreview?: string) {
   const event = role === '工具' ? toolPattern.exec(body) : null;
   if (!event || event[0] !== body || (event[1] && event[4])) return null;
-  const phase = event[1] ? 'start' : event[4] ? 'error' : 'end';
+  const phase: 'start' | 'error' | 'end' = event[1] ? 'start' : event[4] ? 'error' : 'end';
   const name = event[3] as keyof typeof toolLabels;
   const status = phase === 'start' ? '开始' : phase === 'error' ? '失败' : '完成';
   const command = name === 'bash' && phase === 'start' && commandPreview ? ` · ${commandPreview}` : '';
@@ -111,7 +111,7 @@ export function toolCard(role: string, body: string, dark: boolean, commandPrevi
 export function createMessageRows() {
   let scope = '', cached: TurnRow[] = [];
   const equal = (row: TurnRow, old?: TurnRow) => !!old && row.key === old.key && row.role === old.role && row.body === old.body &&
-    row.outputPreview === old.outputPreview && row.phase === old.phase && row.round === old.round && row.changes === old.changes && row.commandPreview === old.commandPreview && row.continuedMessageId === old.continuedMessageId &&
+    row.presentation === old.presentation && row.toolCallId === old.toolCallId && row.outputPreview === old.outputPreview && row.phase === old.phase && row.round === old.round && row.changes === old.changes && row.commandPreview === old.commandPreview && row.continuedMessageId === old.continuedMessageId &&
     (row.attachments === old.attachments || (row.attachments?.length === old.attachments?.length &&
       row.attachments?.every((asset, index) => asset === old.attachments?.[index])));
   return (nextScope: string, rows: readonly TurnRow[]): TurnRow[] => {
@@ -127,85 +127,88 @@ export function createMessageRows() {
   };
 }
 
-type TurnRow = { role: string; body: string; key?: string; attachments?: (ImportedAsset | LocalAsset)[]; continuedMessageId?: string; changes?: WorkspaceChanges; commandPreview?: string; outputPreview?: string; phase?: string; round?: number };
-type Operation = { kind: 'tool'; body: string; commandPreview?: string; outputPreview?: string } | { kind: 'update'; body: string };
-export type TurnActivity = {
-  state: string;
-  error: string;
-  operations: Operation[];
-  count: number;
-  categories: string[];
-};
-const operationCategories = {
-  read: '读取', ls: '查阅目录', grep: '搜索', find: '查找', edit: '编辑', write: '写入', bash: '运行命令', generate_image: '生成图片', desktop: '桌面操作', goal_verdict: '目标验收', other: '工具操作',
-} as const;
-const turnStatuses: Record<string, string> = {
-  queued: '等待执行', running: '正在处理', succeeded: '已完成',
-  failed: '执行失败', cancelled: '已停止', interrupted: '已中断',
-};
+export type TurnRow = { role: string; body: string; key?: string; sequence?: number; attachments?: (ImportedAsset | LocalAsset)[]; continuedMessageId?: string; changes?: WorkspaceChanges; commandPreview?: string; outputPreview?: string; phase?: string; round?: number; toolCallId?: string; presentation?: 'progress' | 'answer' };
+type Operation = { kind: 'tool'; id: string; body: string; state: 'start' | 'end' | 'error' | 'stopped'; commandPreview?: string; outputPreview?: string };
+export type TurnActivity = { state: string; error: string; operations: Operation[]; count: number; categories: string[]; activeCommand: string; title: string };
+export type TurnStatus = { label: string; active: boolean; error: string; detail: string };
+const operationCategories = { read: '读取文件', ls: '查阅目录', grep: '搜索', find: '查找', edit: '编辑文件', write: '写入文件', bash: '运行命令', generate_image: '生成图片', desktop: '桌面操作', goal_verdict: '目标验收', other: '调用工具' } as const;
+const turnStatuses: Record<string, string> = { queued: '等待执行', running: '思考中…', succeeded: '已完成', failed: '执行失败', cancelled: '已停止', interrupted: '已中断' };
 
-function shortUpdate(value: string) {
-  // The process shows short, public updates. Full Markdown stays in the reply.
-  const text = value.replace(/(^|\n)[ \t]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?(?:\n[ \t]*\2[^\n]*|$)|$)/g, ' ').replace(/\s+/g, ' ').trim();
-  return text.length > 240 ? text.slice(0, 239) + '…' : text;
-}
-
-export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; stopping: boolean; error: string; state?: string },
-  changes: ReadonlyMap<number, WorkspaceChanges>): TurnRow[] {
+/** Public commentary stays inline. Only adjacent tool calls share a disclosure. */
+export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; stopping: boolean; error: string; state?: string }, changes: ReadonlyMap<number, WorkspaceChanges>): TurnRow[] {
   const output: TurnRow[] = [];
-  let start = -1, parts: TurnRow[] = [];
+  let start = -1, parts: { row: TurnRow; index: number }[] = [];
   function flush(last: boolean) {
-    if (start < 0) { output.push(...parts); return; }
-    const stateRow = parts.findLast(row => row.role === '状态');
+    if (start < 0) { output.push(...parts.map(p => p.row)); return; }
+    const anchor = rows[start].key ?? `turn-${start}`;
     const error = last ? finish.error : '';
-    let state = turnStatuses[stateRow?.body ?? (last ? finish.state ?? '' : '')] ?? '';
-    if (error) state = '执行失败';
-    else if (last && finish.live) {
-      const status = finish.state ?? stateRow?.body;
-      if (finish.stopping) state = '正在停止';
-      else if (status === 'queued') state = '等待执行';
+    const rawState = parts.findLast(p => p.row.role === '状态')?.row.body ?? (last ? finish.state : undefined);
+    const live = last && finish.live;
+    const terminal = !live && ['succeeded', 'failed', 'cancelled', 'interrupted'].includes(rawState ?? '');
+    const finalIndex = parts.findLastIndex(p => !['状态', '目标状态'].includes(p.row.role));
+    const groups: { value: TurnActivity; row: TurnRow }[] = [];
+    const tools = new Map<string, Operation>();
+    let adjacent: TurnActivity | undefined;
+    let latest: TurnRow | undefined;
+    for (const [position, { row, index }] of parts.entries()) {
+      if (row.role === '状态') continue;
+      latest = row;
+      const card = toolCard(row.role, row.body, false);
+      if (card) {
+        const id = row.toolCallId ?? `legacy-${index}`;
+        const old = row.toolCallId ? tools.get(id) : undefined;
+        if (old && card.phase !== 'start') {
+          old.state = card.phase; old.body = row.body;
+          if (row.outputPreview) old.outputPreview = row.outputPreview;
+          continue;
+        }
+        if (!adjacent) {
+          adjacent = { state: '', error: '', operations: [], count: 0, categories: [], activeCommand: '', title: '' };
+          const groupRow = { role: '执行过程', key: `${anchor}:tools:${row.key ?? row.sequence ?? index}`, body: '' };
+          groups.push({ value: adjacent, row: groupRow }); output.push(groupRow);
+        }
+        const operation: Operation = { kind: 'tool', id, body: row.body, state: card.phase, commandPreview: row.commandPreview, outputPreview: row.outputPreview };
+        adjacent.operations.push(operation); tools.set(id, operation);
+        const category = operationCategories[card.name];
+        if (!adjacent.categories.includes(category)) adjacent.categories.push(category);
+        continue;
+      }
+      adjacent = undefined;
+      output.push({ ...row, key: row.key ?? `${anchor}:text:${row.sequence ?? index}`,
+        ...(row.role === 'PI 公开文本' && { presentation: !live && rawState === 'succeeded' && !error && position === finalIndex ? 'answer' as const : 'progress' as const }) });
+    }
+    const active = [...tools.values()].filter(tool => tool.state === 'start');
+    for (const { value, row } of groups) {
+      if (terminal || error) for (const tool of value.operations) if (tool.state === 'start') tool.state = 'stopped';
+      value.count = value.operations.length;
+      const running = value.operations.find(tool => tool.state === 'start');
+      value.activeCommand = running?.commandPreview ?? '';
+      value.title = value.categories.join('、');
+      value.error = value.operations.find(tool => tool.state === 'error')?.outputPreview?.split('\n')[0].slice(0, 300) ?? '';
+      value.state = running ? '正在执行' : value.operations.some(tool => tool.state === 'error') ? '有操作失败' : value.operations.some(tool => tool.state === 'stopped') ? '执行未完成' : '已完成';
+      row.body = JSON.stringify(value);
+    }
+    let label = error ? '执行失败' : turnStatuses[rawState ?? ''] ?? '';
+    let animate = false, detail = '';
+    if (live) {
+      if (finish.stopping) label = '正在停止';
+      else if (latest?.phase === 'waiting' || latest?.phase === 'recovering') { label = latest.phase === 'waiting' ? '等待恢复' : '正在恢复'; }
+      else if (rawState === 'queued') label = '等待执行';
       else {
-        const hasProgress = parts.some(row => row.role === '工具' || (row.role === 'PI 公开文本' && row.body.trim()));
-        state = status === 'running' && !hasProgress ? '正在分析请求' : '正在处理';
+        const pending = active.find(tool => tool.state === 'start');
+        const card = pending && toolCard('工具', pending.body, false);
+        label = card ? `正在${operationCategories[card.name]}` : latest?.phase === 'checking' ? '正在独立验收' : latest?.role === 'PI 公开文本' ? '正在回复…' : '思考中…';
+        // Input is already visible in the tool group; do not repeat it below.
+        animate = true;
       }
     }
-    const final = parts.findLastIndex(row => row.role !== '状态');
-    const answer = parts[final]?.role === 'PI 公开文本' ? parts[final] : undefined;
-    const operations: Operation[] = [];
-    const counts = new Map<keyof typeof operationCategories, [number, number]>();
-    for (const [index, row] of parts.entries()) {
-      if (row.role === '状态' || (index === final && answer)) continue;
-      const tool = toolCard(row.role, row.body, false);
-      if (tool) {
-        const pair = counts.get(tool.name) ?? [0, 0];
-        pair[tool.phase === 'start' ? 0 : 1]++;
-        counts.set(tool.name, pair);
-        operations.push({ kind: 'tool', body: row.body, ...(row.commandPreview && { commandPreview: row.commandPreview }), ...(row.outputPreview && { outputPreview: row.outputPreview }) });
-      } else {
-        const text = row.phase ? row.body : shortUpdate(row.body);
-        if (text) operations.push({ kind: 'update', body: text });
-      }
-    }
-    if (state || operations.length) {
-      const activity: TurnActivity = {
-        state, error, operations,
-        categories: [...counts.keys()].map(tool => operationCategories[tool]),
-        count: [...counts.values()].reduce((sum, pair) => sum + Math.max(...pair), 0),
-      };
-      output.push({ role: '执行过程', key: `turn-${start}-activity`, body: JSON.stringify(activity) });
-    }
+    if (label || error) output.push({ role: '运行状态', key: `${anchor}:status`, body: JSON.stringify({ label, active: animate, error, detail } satisfies TurnStatus) });
     const summary = changes.get(start);
-    const changed = summary && (summary.files.length || summary.limited) ? summary : undefined;
-    if (answer) output.push({ ...answer, key: `turn-${start}-answer` });
-    if (changed) output.push({ role: '工作区变化', key: `turn-${start}-files`, body: '', changes: changed });
+    if (summary && (summary.files.length || summary.limited)) output.push({ role: '工作区变化', key: `${anchor}:files`, body: '', changes: summary });
   }
   for (const [index, row] of rows.entries()) {
-    if (row.role !== '你') { parts.push(row); continue; }
-    flush(false);
-    output.push({ ...row, key: `turn-${index}-user` });
-    start = index;
-    parts = [];
+    if (row.role !== '你') { parts.push({ row, index }); continue; }
+    flush(false); output.push({ ...row, key: row.key ?? `turn-${index}-user` }); start = index; parts = [];
   }
-  flush(true);
-  return output;
+  flush(true); return output;
 }

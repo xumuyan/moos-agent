@@ -8,6 +8,7 @@ import { chmod, copyFile, cp, lstat, mkdir, mkdtemp, readdir, readFile, realpath
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hostFiles, packageRuntime, verifyInternalLinks, verifyPackageIdentity } from './desktop-package.mjs';
+import { packageComputerPlugin } from './desktop-computer-plugin.mjs';
 import { trimDependencyMaps } from './desktop-appkit-size.mjs';
 import { pruneArm64DependencyPayload } from './desktop-appkit-prune.mjs';
 
@@ -46,7 +47,7 @@ const version = run(nsh, ['--version']).trim();
 assert.equal(version, 'nsh 0.5.0 (f4d68f7)');
 const methods = ['projects.list', 'sessions.list', 'sessions.create', 'sessions.history', 'tasks.submit', 'tasks.cancel', 'tasks.events', 'sessions.manage', 'models.manage', 'images.stage'];
 // The two controller/transport owner inputs are used read-only in local copies.
-const view = ['DesktopView.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
+const view = ['DesktopView.tsx', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
   'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
   'DesktopIcon.tsx', 'desktop-icon-paths.ts', 'desktop-control-style.ts', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts',
   'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts',
@@ -88,6 +89,7 @@ await cp(join(ui, 'build/assets'), join(resources, 'ui/assets'), { recursive: tr
 await copyFile(join(ui, 'DSH-ICONS-LICENSE.txt'), join(resources, 'DSH-ICONS-LICENSE.txt'));
 await copyFile(join(build, executable), join(macos, executable));
 // Cached executable is reusable; the pipe must always reflect current reconnect/permission code.
+const computerPluginSources = Object.fromEntries(await Promise.all(['apps/electron/computer-use-helper.swift', 'probes/nsh-validation/desktop-computer-plugin.mjs'].map(async file => [file, await record(file)])));
 const nativeSourceFiles = ['DesktopPipe.swift', 'appkit-hostcheck/AppKitPipe.swift', 'appkit-hostcheck/Package.swift'];
 const nativeSources = Object.fromEntries(await Promise.all(nativeSourceFiles.map(async file => [file, await record(join(probe, file))])));
 const chatPackage = join(dir, 'ChatPackage.swift');
@@ -155,6 +157,10 @@ if (!scripted) {
   assert.equal(String(version.version), '2');
   run('/usr/bin/codesign', ['--force', '--sign', '-', helper]);
 }
+if (!scripted) {
+  await packageComputerPlugin({ app: staging, run, icon: join(resources, 'moos.icns') });
+  for (const [file, digest] of Object.entries(computerPluginSources)) assert.equal(await record(file), digest, 'Computer Use build source changed');
+}
 run('/usr/bin/codesign', ['--force', '--sign', '-', staging]);
 await verifyInternalLinks(staging);
 const verify = path => {
@@ -190,7 +196,7 @@ const kib = path => Number(run('/usr/bin/du', ['-sk', path]).trim().split(/\s+/)
 const receipt = { builtAt: new Date().toISOString(), head: run('/usr/bin/git', ['rev-parse', 'HEAD']).trim(),
   platform: run('/usr/bin/sw_vers', ['-productVersion']).trim(), arch: process.arch, nsh: version, node: process.version,
   identity, mode, fixtureOnly: scripted, configuredModelsSupported: true, installed: false, signed: 'ad-hoc deep strict', foreground: false, artwork: !!artRoot, launches: [],
-  upstreamRequests: scripted ? 0 : null, nativeBuild: relative(process.cwd(), build), nativeSources, nativePipeBuiltFromCurrentSource: true, viewInputs, hostInputs: inputs, entry: await record(entry),
+  upstreamRequests: scripted ? 0 : null, nativeBuild: relative(process.cwd(), build), computerPluginSources, nativeSources, nativePipeBuiltFromCurrentSource: true, viewInputs, hostInputs: inputs, entry: await record(entry),
   runner: await record(binary), resources: config.capabilities, trimMaps, removedMaps, nodeSha256, nodeStrip,
   pruneRuntime, prunedFiles: pruned.length,
   sizes: { bundleKiB: kib(app), nodeKiB: kib(join(app, 'Contents/MacOS/moos-node')), dependencyKiB: kib(join(app, deps)),

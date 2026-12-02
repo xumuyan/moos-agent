@@ -12,6 +12,8 @@ import { normalizeUsage } from '../../services/agent/usage.mjs';
 import { workspaceTools } from './tool-policy.mjs';
 import { createImageTool } from './image-tool.mjs';
 import { createDesktopTools } from './desktop-tools.mjs';
+import { createComputerTools } from './computer-tools.mjs';
+import { skillStore } from './skill-store.mjs';
 import { createImageCompressor, loadPiResizeImage, modelInputLimits } from './image-policy.mjs';
 import { repairRouting } from './repair-routing.mjs';
 import { openPiSession } from './session-fork.mjs';
@@ -58,11 +60,11 @@ function removeLargestContextImage(sessionManager, skipIds = new Set()) {
 // signal and exact selected deadline.
 setGlobalDispatcher(new UndiciAgent({ headersTimeout: transportTimeoutMs, bodyTimeout: transportTimeoutMs }));
 
-function resourceLoader(instructions) {
+function resourceLoader(instructions, resources) {
   const runtime = createExtensionRuntime();
   return {
     getExtensions: () => ({ extensions: [], errors: [], runtime }),
-    getSkills: () => ({ skills: [], diagnostics: [] }),
+    getSkills: () => ({ skills: resources?.skills ?? [], diagnostics: resources?.diagnostics ?? [] }),
     getPrompts: () => ({ prompts: [], diagnostics: [] }),
     getThemes: () => ({ themes: [], diagnostics: [] }),
     getAgentsFiles: () => ({ agentsFiles: [] }),
@@ -123,13 +125,15 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
   const timer = sessionPolicy?.persistentGoal === true ? undefined : setTimeout(() => { timedOut = true; abort(); }, duration);
   const aborted = () => new TaskFailure(timedOut ? 'timeout' : 'cancelled');
   const routes = new Map();
-  let session; let unsubscribe; let desktopTools;
+  let session; let unsubscribe; let desktopTools; let skills;
   try {
     if (controller.signal.aborted) throw aborted();
     await privateDir(dataDir); await privateDir(root);
     const agentDir = join(root, 'agent');
     await privateDir(agentDir);
     const instructions = await context(cwd);
+    skills = await skillStore(join(dataDir, 'skills')).acquire(cwd);
+    emit('skill_status', { loaded: skills.skills.map(s => s.name), diagnosticCount: skills.diagnostics.length });
     const modelsPath = join(agentDir, 'models.json');
     const configs = {};
     async function add(profile, baseUrl, key) {
@@ -175,7 +179,7 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
     };
     const defaultToolNames = ['read', 'write', 'edit', 'bash', 'grep', 'find', 'ls'];
     async function createSession() {
-      const base = permissions && workspaceTools(cwd, permissions);
+      const base = permissions && workspaceTools(cwd, { ...permissions, readRoots: skills.readRoots });
       // 图片服务未配置时 createImageTool 返回 null，模型看不到该工具；配置后每个新任务自动挂载。
       // 设置页配置经 host 注入（imageGen），未注入时回退读 <dataDir>/private/image-gen.json。
       const image = await createImageTool({ cwd, dataDir, getMode: permissions ? () => permissions.getMode() : undefined,
@@ -183,10 +187,11 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
       // M06 桌面工具：helper 未随包提供（desktop.helperPath 缺失/文件不存在）时返回 []，模型看不到；
       // 全部动作经全局桌面独占队列跨项目串行（P06.1/P06.3）。
       await desktopTools?.dispose?.();
-      desktopTools = desktop?.helperPath
-        ? createDesktopTools({ helperPath: desktop.helperPath, dataDir, ownerId: `conversation:${conversation?.id ?? task?.id ?? 'anon'}`,
+      const backgroundEnabled = () => desktop?.mode !== 'background' || typeof desktop.isEnabled !== 'function' || desktop.isEnabled();
+      desktopTools = desktop?.helperPath && backgroundEnabled()
+        ? (desktop.mode === 'background' ? createComputerTools : createDesktopTools)({ helperPath: desktop.helperPath, dataDir, ownerId: `conversation:${conversation?.id ?? task?.id ?? 'anon'}`,
           getMode: permissions ? () => permissions.getMode() : undefined, emit, taskSignal: controller.signal,
-          compressImage: imageCompressor })
+          compressImage: imageCompressor, ...(desktop.mode === 'background' && { isEnabled: desktop.isEnabled, includeImages: provider.imageInput === true }) })
         : [];
       const extraTools = [image, ...desktopTools, ...(sessionPolicy?.customTools ?? [])].filter(Boolean);
       const customTools = extraTools.length ? [...(base ?? []), ...extraTools] : base;
@@ -195,11 +200,11 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
         : base ? base.map(tool => tool.name) : defaultToolNames;
       ({ session } = await createAgentSession({
         cwd, agentDir, modelRuntime, model: active.model, thinkingLevel: active.thinkingLevel,
-        resourceLoader: resourceLoader([instructions, sessionPolicy?.instructions].filter(Boolean).join('\n\n')), sessionManager,
+        resourceLoader: resourceLoader([instructions, sessionPolicy?.instructions].filter(Boolean).join('\n\n'), skills), sessionManager,
         settingsManager: sdkSettings(duration),
         tools: sessionPolicy?.allowedTools ? [
           ...sessionPolicy.allowedTools,
-          ...(sessionPolicy.allowDesktopTools ? desktopTools.map(tool => tool.name) : []),
+          ...((desktop?.mode === 'background' ? backgroundEnabled() : sessionPolicy.allowDesktopTools) ? desktopTools.map(tool => tool.name) : []),
         ] : toolNames,
         customTools: customTools?.length ? customTools : undefined,
       }));
@@ -355,7 +360,7 @@ export async function runPiSdk({ task, project, conversation, signal, emit = () 
       try { await desktopTools?.dispose?.(); }
       finally {
         try { await Promise.all([...routes.values()].map(entry => entry.proxy.close())); }
-        finally { busy.delete(root); busy.delete(cwd); }
+        finally { skills?.release(); busy.delete(root); busy.delete(cwd); }
       }
     }
   }

@@ -82,21 +82,24 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   await app.waitFor('id:team-goal-selected');
   await app.type('id:prompt', '验收这个目标');
   await app.press('id:primary-action');
+  await app.waitFor('text:思考中…');
   await app.waitFor('id:turn-process');
-  await app.waitFor('text:正在分析请求');
   expect((records(app).find(call => call.name === 'tasks.submit')?.data as { teamGoal: string }).teamGoal).toBe('start');
-  await app.waitFor('text:执行过程 · 2 项操作 · 已完成');
+  await app.waitFor('text:编辑文件、运行命令 · 2 项操作 · 已完成');
   await app.waitFor('text:已完成合成验收');
   expect(app.shows('text:编辑 · 完成')).toBe(false);
   expect(app.shows('text:命令 · 开始 · git status --short')).toBe(false);
-  expect(app.shows('text:先读取再修改')).toBe(false);
+  expect(app.shows('text:先读取再修改')).toBe(true);
+  await app.waitFor('id:turn-final-answer');
+  expect(app.shows('id:turn-loading-static')).toBe(false);
   await app.waitFor('text:工作区变化 · 11 个文件');
   expect(app.shows('text:test-file.txt')).toBe(false);
   await app.screenshot('chat-folded.png');
   await app.press('id:turn-process');
   await app.waitFor('text:先读取再修改');
   await app.waitFor('text:编辑 · 完成');
-  await app.waitFor('text:命令 · 开始 · git status --short');
+  await app.waitFor('text:命令 · 完成');
+  await app.waitFor('text:git status --short');
   await app.press('id:workspace-changes-more');
   await app.waitFor('text:test-file.txt');
   await app.scroll('id:messages', 600);
@@ -527,7 +530,7 @@ test('provider errors show Chinese explanation and expandable original text', as
   await app.press('id:primary-action');
   await app.waitUntil(() => app.texts().some(text => text.includes('每分钟 Token 用量限制')));
   expect(app.texts().some(text => text.includes('HTTP 429'))).toBe(false);
-  await app.press('id:turn-process');
+  await app.press('id:turn-status-toggle');
   await app.waitUntil(() => app.texts().some(text => text.includes('HTTP 429: Rate limit reached')));
 });
 
@@ -550,4 +553,47 @@ test('reattached active goal edits the full objective, stops and deletes without
   await app.press('id:clear-goal');
   await app.waitUntil(() => !app.shows('id:team-goal-status'));
   expect(records(app).some(call => call.name === 'tasks.submit')).toBe(false);
+});
+
+
+test('Codex flow shows thinking, current command, inline updates, paired tools and completed reply', async () => {
+ const app=await open('./ConversationFlow.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:prompt');await app.type('id:prompt','按顺序修复并测试');await app.press('id:primary-action');
+ await app.waitFor('text:思考中…');await app.waitFor('id:turn-loading-static');expect(app.shows('id:turn-status-success')).toBe(false);await app.screenshot('conversation-thinking.png');
+ await app.waitFor('text:先检查实际文件，再修改。');await app.waitFor('text:正在运行命令');await app.waitFor('text:npm test');
+ expect(app.shows('id:turn-final-answer')).toBe(false);await app.screenshot('conversation-command.png');
+ await app.waitFor('text:检查找到问题，开始修复。');await app.waitFor('text:正在编辑文件');await app.screenshot('conversation-progress.png');
+ await app.waitFor('id:turn-final-answer');await app.waitFor('text:修复完成，实际检查通过。');await app.waitFor('text:已完成');await app.waitFor('id:turn-status-success');
+ expect(app.shows('id:turn-loading-static')).toBe(false);expect(app.shows('text:先检查实际文件，再修改。')).toBe(true);
+ await app.press('id:turn-process >> nth=0');await app.waitFor('text:命令 · 完成');await app.waitFor('text:PASS actual check');
+ expect(app.shows('text:命令 · 开始')).toBe(false);await app.screenshot('conversation-complete.png');
+});
+
+test('historical task process opens as a paged read without submitting a new task', async () => {
+ const app=await open('./ConversationFlow.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:history-process-open');await app.press('id:history-process-open');await app.waitFor('id:goal-process-history');
+ await app.waitFor('text:historical command output');expect(records(app).filter(r=>r.name==='tasks.submit')).toHaveLength(0);
+ await app.screenshot('conversation-history.png');
+});
+
+
+test('only an active turn animates and terminal state unmounts its motion', async () => {
+ const app=await open('./ConversationFlow.tsx',{width:1240,height:820,reducedMotion:false});
+ await app.waitFor('id:prompt');await app.type('id:prompt','验证加载反馈');await app.press('id:primary-action');
+ await app.waitFor('id:turn-loading-animated');await app.screenshot('conversation-animation.png');
+ await app.waitFor('id:turn-final-answer', { timeout: 12000 });expect(app.shows('id:turn-loading-animated')).toBe(false);
+});
+
+
+// New D5/D6 cases are authored but deferred with the rest of the suite.
+test('plugins expose independent Computer Use grants and managed skills without executing a task', async () => {
+ const app=await open('./Plugins.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:nav-plugins');await app.press('id:nav-plugins');await app.waitFor('id:plugins-dialog');
+ await app.waitFor('id:computer-plugin-toggle');await app.waitFor('text:未授权');await app.waitFor('text:已授权');
+ await app.press('id:computer-plugin-toggle');await app.waitFor('text:插件已启用');
+ await app.press('id:plugins-tab-skills');await app.waitFor('id:skills-source');await app.type('id:skills-source','/isolated/skill-source');
+ await app.press('id:skills-install');await app.waitFor('text:fixture-skill');await app.waitFor('text:当前项目');
+ await app.press('id:skill-toggle-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa');await app.waitFor('text:已停用');
+ await app.press('id:skill-remove-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa');await app.waitFor('text:尚未安装技能。');
+ expect(records(app).filter(r=>r.name==='tasks.submit')).toHaveLength(0);await app.screenshot('plugins-and-skills.png');
 });

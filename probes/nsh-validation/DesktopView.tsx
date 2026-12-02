@@ -1,4 +1,4 @@
-import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect, host, Image, keymap, List, Notifications, openUrl, Picker, platform, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
+import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect, host, Image, keymap, List, Notifications, openUrl, Picker, platform, reduceMotion, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
@@ -8,6 +8,8 @@ import { DesktopModelPicker } from './DesktopModelPicker';
 import { DesktopComposerStatistics } from './DesktopComposerStatistics';
 import { composerStatistics } from './desktop-composer-statistics';
 import { copyImageBytes, DesktopChatAttachment, DesktopImportedHistory, type HistoryImage } from './DesktopImportedHistory';
+import { DesktopPlugins } from './DesktopPlugins';
+import type { SkillsRequest, ComputerRequest, ManagedSkill, ComputerPluginStatus } from './desktop-contract';
 import { DesktopGoalEditor } from './DesktopGoalEditor';
 import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
@@ -17,7 +19,7 @@ import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-session-controller';
 import { desktopCall } from './desktop-ui-transport';
 import { desktopViewRefresh } from './desktop-view-refresh';
-import { desktopTheme as t, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity } from './desktop-theme';
+import { desktopTheme as t, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity, type TurnStatus } from './desktop-theme';
 import { Art, NineSlice, Wallpaper, TopTrim, BottomTrim, SidebarCorners, artAvailable } from './desktop-theme-layers';
 import { liveSidebar } from './desktop-live-sidebar';
 import { sidebarTree as tree, projectTreeHeight, sessionCompletions, sessionTreeState } from './desktop-sidebar-tree';
@@ -62,6 +64,14 @@ function SessionActivity(props: { id: string; animated: boolean; onLayout?: (e: 
   </View>;
 }
 
+// One native opacity animation for the current activity; no JS polling timer.
+function TurnPulse(props: { color: string }) {
+  if (reduceMotion()) return <View testID="turn-loading-static" style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: props.color }} />;
+  const motion = createMotion({ enter: { keyframes: { opacity: [.35, 1, .35] }, duration: 1200, easing: 'linear', iterations: 'infinite', frameRate: 12 } });
+  cleanup(() => motion.stop());
+  return <View testID="turn-loading-animated" style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: props.color, opacity: motion.opacity }} />;
+}
+
 export type DesktopActions = { controller: DesktopController; type: (text: string) => void; send: () => void; stop: () => void; project: (id: string) => Promise<void>; session: (id: string) => void; create: () => Promise<void>; history: () => HistoryPage | null;
   attachImages: (files: File[]) => void; chooseModel: (choice: ModelChoice) => void; toggleGoal: () => void; resumeGoal: () => void; goal: () => TeamGoal | undefined };
 type Attachment = { file: File; url: string; image: boolean };
@@ -98,6 +108,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const migrated = signal(false);
   const backgroundAvailable = signal(false), backgroundOpen = signal(false);
   const backgroundRows = signal<BackgroundTask[]>([]), backgroundStatus = signal<'loading' | 'ready' | 'error'>('loading');
+  const skillsAvailable = signal(false), computerAvailable = signal(false), pluginsOpen = signal(false);
   const managed = signal(false), sessionDetails = signal<Session[]>([]);
   const sessionError = signal(''), sessionPending = signal(false);
   const workspacePaths = signal(new Map<string, string>());
@@ -414,7 +425,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
           (page.messages.length !== 12 || page.before !== page.messages[0]?.id)) || page.messages.some(m => {
           if (!m || typeof m.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(m.id) || ids.has(m.id) ||
               !['user', 'assistant'].includes(m.role) || typeof m.text !== 'string' || m.text.length > 8192 ||
-              typeof m.truncated !== 'boolean') return true;
+              typeof m.truncated !== 'boolean' || (m.taskId !== undefined && (typeof m.taskId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(m.taskId)))) return true;
           ids.add(m.id); return false;
         })) throw Error('invalid history page');
     const lastFailure = typeof page.lastFailure === 'string' && page.lastFailure.length <= 1500 ? page.lastFailure : undefined;
@@ -474,6 +485,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       const { assets, localAssets, workspaceChanges } = message;
       const attachments = assets?.length && localAssets?.length ? [...assets, ...localAssets] : assets ?? localAssets;
       return [
+        ...(message.role === 'assistant' && message.taskId ? [{ role: '历史过程', body: message.taskId, key: `saved-process-${message.id}` }] : []),
         { role: message.role === 'user' ? '你' : 'PI 公开文本', body: message.text, key: `saved-${message.id}`,
           ...(message.truncated && { continuedMessageId: message.id }), attachments },
         ...(workspaceChanges?.files.length ? [{ role: '工作区变化', key: `saved-changes-${message.id}`,
@@ -561,6 +573,18 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (!disposed) void transport('images.stage', { ...target, batchId, index: 0, offset: 0, data: '', mime: 'image/png' }).catch(() => {});
       throw error;
     }
+  }
+  async function skillSettings(params: SkillsRequest): Promise<ManagedSkill[]> {
+    const result = await transport('models.manage', { ...params, projectId: selectedProject() });
+    if ('extensionError' in result && result.extensionError) throw Error(result.extensionError);
+    if (!('skills' in result) || !result.skills) throw Error('技能服务响应无效');
+    return result.skills;
+  }
+  async function computerSettings(params: ComputerRequest): Promise<ComputerPluginStatus> {
+    const result = await transport('models.manage', params);
+    if ('extensionError' in result && result.extensionError) throw Error(result.extensionError);
+    if (!('computer' in result) || !result.computer) throw Error('后台插件响应无效');
+    return result.computer;
   }
   async function readUsage() {
     const result = await transport('models.manage', { action: 'usage' });
@@ -747,7 +771,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     refresh();
   }
   async function send() {
-    if (settingsOpen() || selectedImported() || archiveProject() || workspaceChoice() || disposed || disabled()) return;
+    if (settingsOpen() || pluginsOpen() || selectedImported() || archiveProject() || workspaceChoice() || disposed || disabled()) return;
     if (goalSelected() && !canSelectGoal()) return;
     const images = files().map(asset => asset.file), scope = controller.current!.scope, version = editorVersion;
     const opening = pendingDraft()?.sessionId === scope.sessionId;
@@ -791,7 +815,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   function resumeGoal() {
     const goal = teamGoal();
-    if (goal && !settingsOpen() && canResumeGoal()) submitTurn(goal.objective, undefined, 'resume');
+    if (goal && !settingsOpen() && !pluginsOpen() && canResumeGoal()) submitTurn(goal.objective, undefined, 'resume');
   }
   async function saveGoalUpdate(text: string, goal: TeamGoal) {
     const scope = { projectId: goal.projectId, sessionId: goal.sessionId };
@@ -1011,7 +1035,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (validShortcuts(saved)) shortcuts.set(saved);
   }).catch(() => {});
   effect(() => {
-    if (!(backgroundAvailable() || canChooseWorkspace()) || settingsOpen() || backgroundOpen() || imagePreview() || rename() || archiveProject() || workspaceChoice()) return;
+    if (!(backgroundAvailable() || canChooseWorkspace()) || settingsOpen() || pluginsOpen() || backgroundOpen() || imagePreview() || rename() || archiveProject() || workspaceChoice()) return;
     const keys = shortcuts();
     return keymap.bind({
       [keys.newSession]: () => void create(),
@@ -1056,6 +1080,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       workspacePaths.set(paths); workspaceFolders.set(catalogInfo.workspaceFolders === true);
       migrated.set(catalogInfo.workspaceMigration === true);
       backgroundAvailable.set(catalogInfo.backgroundTasks === true);
+      skillsAvailable.set(catalogInfo.desktopSkills === true); computerAvailable.set(catalogInfo.computerUsePlugin === true);
       managed.set(props.persistentHistory === true && catalogInfo.desktopManagement === true);
       goalAvailable.set(props.persistentHistory === true && catalogInfo.teamGoals === true);
       controller.projects = projects;
@@ -1167,12 +1192,15 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         const activity = computed(() => r().role === '执行过程' ? JSON.parse(r().body) as TurnActivity : null);
         const activityTitle = () => {
           const turn = activity();
-          return turn && [turn.count ? (snapshot().current?.droppedRows ? '近期执行过程' : '执行过程') : '', turn.count ? `${turn.count} 项操作` : '', turn.state].filter(Boolean).join(' · ');
+          return turn && [turn.title, `${turn.count} 项操作`, turn.state].filter(Boolean).join(' · ');
         };
+        const liveStatus = computed(() => r().role === '运行状态' ? JSON.parse(r().body) as TurnStatus : null);
+        const historyProcess = () => r().role === '历史过程';
+        const commentary = () => r().presentation === 'progress' || r().role === '目标状态';
         const filesChanged = () => r().changes;
         const foldFiles = () => (filesChanged()?.files.length ?? 0) > 10;
         const savedFailure = () => r().role === '任务失败';
-        const disclosure = () => !!activity() || r().role === '工作区变化' || savedFailure();
+        const disclosure = () => !!activity() || r().role === '工作区变化' || savedFailure() || !!liveStatus() || historyProcess();
         const tool = computed(() => toolCard(r().role, r().body, dark(), r().commandPreview));
         const user = () => r().role === '你';
         const messageWidth = () => Math.max(0, Math.min(680,
@@ -1185,31 +1213,45 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         // List can reuse this view for another row; both style and subtree
         // must follow its accessor, not the role at first mount.
         return <View testID="message" onLayout={rowLayout} style={{
-          width: disclosure() ? '100%' : 'fit-content', maxWidth: disclosure() ? undefined : messageWidth(),
+          width: activity() || r().role === '工作区变化' ? '100%' : 'fit-content', maxWidth: messageWidth(),
           alignSelf: user() ? 'flex-end' : 'flex-start',
-          marginBottom: tool() || disclosure() ? 8 : 12, paddingVertical: tool() || disclosure() ? 7 : 14, paddingHorizontal: tool() || disclosure() ? 11 : 18, gap: 6,
+          marginBottom: commentary() ? 14 : 10, paddingVertical: historyProcess() ? 4 : tool() || disclosure() || commentary() ? 7 : 14, paddingHorizontal: historyProcess() ? 0 : tool() || disclosure() || commentary() ? 11 : 18, gap: 6,
           borderRadius: disclosure() ? 10 : tool() ? 8 : 18, borderBottomLeftRadius: disclosure() ? 10 : tool() ? 8 : user() ? 18 : 7,
           borderBottomRightRadius: disclosure() ? 10 : tool() ? 8 : user() ? 7 : 18,
-          borderWidth: 1, borderColor: activity()?.error || savedFailure() ? '#ab324868' : tool()?.edge ?? (user() ? '#c5a4687a' : dark() ? '#d3b47766' : t.line),
-          backgroundColor: disclosure() ? (dark() ? t.dark.glass : t.glass) :
+          borderWidth: historyProcess() ? 0 : 1, borderColor: activity()?.error || savedFailure() ? '#ab324868' : tool()?.edge ?? (user() ? '#c5a4687a' : dark() ? '#d3b47766' : t.line),
+          backgroundColor: historyProcess() ? 'transparent' : commentary() || disclosure() ? (dark() ? t.dark.glass : t.glass) :
             tool()?.surface ?? (user() ? (dark() ? t.dark.user : '#e8edf9f2') : (dark() ? t.dark.assistant : t.paper)),
           backgroundImage: tool()?.gradient,
-          boxShadow: tool() || disclosure() ? undefined : (user() ? t.userShadow : dark() ? '0 4px 16px #00000038' : t.assistantShadow),
+          boxShadow: commentary() || tool() || disclosure() ? undefined : (user() ? t.userShadow : dark() ? '0 4px 16px #00000038' : t.assistantShadow),
         }}>
-          {activity() ? <>
-            <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}执行过程，${activityTitle()}`}
+          {liveStatus() ? <View testID="turn-status" style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {liveStatus()!.active ? <TurnPulse color={muted()} /> : liveStatus()!.error || liveStatus()!.label === '执行失败' ? <DesktopIcon testID="turn-status-failed" name="toolError" size={12} color={t.danger} /> : liveStatus()!.label === '已完成' ? <DesktopIcon testID="turn-status-success" name="toolDone" size={12} color={muted()} /> : null}
+              <Text testID="turn-status-label" style={{ ...menuLabel(), color: liveStatus()!.error ? t.danger : muted() }}>{liveStatus()!.label}</Text>
+            </View>
+            {!!liveStatus()!.detail && <Text testID="turn-current-command" class="line-clamp-2" style={{ ...menuLabel(), fontSize: 12, fontFamily: t.monoFont }}>{liveStatus()!.detail}</Text>}
+            {!!liveStatus()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{liveStatus()!.error.split('服务端原文：')[0].trim()}</Text>}
+            {liveStatus()!.error.includes('服务端原文：') && <>
+              <Button testID="turn-status-toggle" onPress={toggleGroup} hoverStyle={controlHover}><Text style={menuLabel()}>{expanded() ? '收起服务端原文' : '查看服务端原文'}</Text></Button>
+              {expanded() && <Text testID="turn-error-original" style={menuLabel()}>{liveStatus()!.error.slice(liveStatus()!.error.indexOf('服务端原文：'))}</Text>}
+            </>}
+          </View> : historyProcess() ? <Button testID="history-process-open" onPress={() => goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: r().body })} hoverStyle={controlHover} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3 }}>
+            <DesktopIcon name="chevronRight" size={12} color={muted()} /><Text style={menuLabel()}>查看这一轮执行过程</Text>
+          </Button> : activity() ? <>
+            <Button testID="turn-process" onPress={toggleGroup} accessibilityLabel={`${expanded() ? '收起' : '展开'}工具操作，${activityTitle()}`}
               style={{ minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 7 }} hoverStyle={controlHover}>
               <DesktopIcon name={expanded() ? 'chevronDown' : 'chevronRight'} size={12} color={muted()} />
-              <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0, color: activity()?.error ? (dark() ? '#ffc1cb' : t.danger) : muted() }}>{activityTitle()}</Text>
+              <Text class="line-clamp-1" style={{ ...menuLabel(), flex: 1, minWidth: 0 }}>{activityTitle()}</Text>
             </Button>
-            {!!activity()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error.split('服务端原文：')[0].trim()}</Text>}
-            {expanded() && <View testID="turn-activity-details" style={{ gap: 6, paddingLeft: 18, paddingVertical: 3 }}>
-              {activity()!.error.includes('服务端原文：') && <Text style={menuLabel()}>{activity()!.error.slice(activity()!.error.indexOf('服务端原文：'))}</Text>}
-              {activity()!.operations.map(step => <View style={{ gap: 3 }}>
-                <Text style={{ ...menuLabel(), color: step.kind === 'tool' ? toolCard('工具', step.body, dark())?.color : ink() }}>
-                  {step.kind === 'tool' ? toolCard('工具', step.body, dark(), step.commandPreview)?.label : step.body}
+            {!!activity()!.error && <Text testID="turn-tool-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{activity()!.error}</Text>}
+            {!!activity()!.activeCommand && <Text testID="turn-active-command" class="line-clamp-2" style={{ ...menuLabel(), fontFamily: t.monoFont, fontSize: 12 }}>{activity()!.activeCommand}</Text>}
+            {expanded() && <View testID="turn-activity-details" style={{ gap: 8, paddingLeft: 18, paddingVertical: 3 }}>
+              {activity()!.operations.map(step => <View testID="turn-tool-operation" style={{ gap: 3 }}>
+                <Text style={{ ...menuLabel(), color: toolCard('工具', step.body, dark())?.color ?? ink() }}>
+                  {step.state === 'stopped' ? `${toolCard('工具', step.body, dark())?.label.split(' · ')[0] ?? '工具'} · 未完成` : toolCard('工具', step.body, dark())?.label}
                 </Text>
-                {step.kind === 'tool' && step.outputPreview && <Text testID="goal-tool-output" style={{ ...menuLabel(), fontFamily: 'monospace', fontSize: 12 }}>{step.outputPreview}</Text>}
+                {!!step.commandPreview && <Text testID="turn-tool-command" style={{ ...menuLabel(), fontFamily: t.monoFont, fontSize: 12 }}>{step.commandPreview}</Text>}
+                {!!step.outputPreview && <Text testID="goal-tool-output" style={{ ...menuLabel(), fontFamily: t.monoFont, fontSize: 12 }}>{step.outputPreview}</Text>}
               </View>)}
             </View>}
           </> : savedFailure() ? <>
@@ -1224,7 +1266,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
             <Text style={{ flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, fontFamily: t.fontFamily, color: tool()?.color }}>{tool()?.label ?? ''}</Text>
           </View> : <>
             {r().role !== '你' && r().role !== 'PI 公开文本' && <Text style={{ fontSize: 12, fontFamily: t.fontFamily, color: muted() }}>{r().role}</Text>}
-            {!!r().body && <TextView styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => void openChatLink(event.url, scope)} />}
+            {!!r().body && <TextView testID={r().presentation === 'answer' ? 'turn-final-answer' : commentary() ? 'turn-progress-text' : undefined} styles={{ root: { color: ink(), fontFamily: t.fontFamily, fontSize: t.font, lineHeight: t.lineHeight }, code: { fontFamily: t.monoFont }, codeBlockCode: { fontFamily: t.monoFont } }} markdown={r().body} selectable onLinkPress={event => void openChatLink(event.url, scope)} />}
           </>}
           {!!r().attachments?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {r().attachments!.map(asset =>
@@ -1280,7 +1322,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               <DesktopIcon name={icon} color={t.sidebarInk} testID={`icon-nav-${icon}`} onLayout={measured(`icon-nav-${icon}`)} />
               <Text onLayout={measured(`nav-label-${icon}`)} style={{ color: t.sidebarInk, fontFamily: t.fontFamily, fontSize: 14, lineHeight: 22 }}>{label}</Text>
             </>;
-            return managed() && icon === 'more' ? <Menu placement="right" margin={8} popupStyle={{ ...popup(), minWidth: 154 }}
+            return icon === 'plugins' && (skillsAvailable() || computerAvailable()) ? <Button testID="nav-plugins" onLayout={measured('nav-plugins')} accessibilityLabel={label} style={navStyle} hoverStyle={controlHover} onPress={() => pluginsOpen.set(true)}>{content()}</Button> : managed() && icon === 'more' ? <Menu placement="right" margin={8} popupStyle={{ ...popup(), minWidth: 154 }}
               trigger={<Button testID="nav-more" onLayout={measured('nav-more')} accessibilityLabel={label} style={navStyle}
                 disabled={snapshot().loading || !snapshot().projectId} hoverStyle={controlHover}>{content()}</Button>}>
               {backgroundAvailable() && <MenuItem testID="export-session-log" style={menuItem}
@@ -1738,9 +1780,10 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
           imageCopy() === 'copying' ? '正在复制…' : imageCopy() === 'error' ? '复制失败，点击重试' : '复制图片'}</Text></Button>
         <Image testID="expanded-image" src={imagePreview()!.url} style={{ width: '100%', flex: 1, objectFit: 'contain' }} />
       </Dialog>}
+      {pluginsOpen() && <DesktopPlugins dark={dark()} scope={pickerScope()} close={() => pluginsOpen.set(false)} onComputer={computerAvailable() ? computerSettings : undefined} onSkills={skillsAvailable() && selectedProject() ? skillSettings : undefined} />}
       {settingsOpen() && <DesktopSettings onClose={() => settingsOpen.set(false)} dark={dark()} art={artAvailable}
         appearance={appearance()} onAppearance={changeAppearance} characters={showCharacters()} onCharacters={showCharacters.set}
-        statistics={showStatistics()} onStatistics={showStatistics.set} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
+        statistics={showStatistics()} onStatistics={showStatistics.set} skillScope={pickerScope()} onSkills={skillsAvailable() && selectedProject() ? skillSettings : undefined} onComputer={computerAvailable() ? computerSettings : undefined} defaultModel={defaultModelLabel()} onModels={managed() ? modelSettings : undefined}
         onUsage={managed() ? readUsage : undefined} onExecution={backgroundAvailable() ? executionSettings : undefined}
         onDesktopPermissions={backgroundAvailable() ? desktopPermissions : undefined}
         shortcuts={shortcuts()} shortcutStatus={shortcutStatus()} onShortcuts={backgroundAvailable() ? saveShortcuts : undefined} onImage={managed() ? imageSettings : undefined} onLayout={measured('settings-content')} />}

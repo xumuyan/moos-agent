@@ -11,8 +11,8 @@ function fixture() {
   const updates = [];
   return { controller, events, goal, options, updates, update(patch) { updates.push(patch); Object.assign(goal, patch); } };
 }
-async function verdict(options, { passed = true, evidence = true, failed = false, summary = '核实完整目标', wrongEvidence = false } = {}) {
-  if (evidence) options.emit('tool_end', { toolName: 'bash', toolCallId: 'check', isError: failed });
+async function verdict(options, { passed = true, evidence = true, failed = false, summary = '核实完整目标', wrongEvidence = false, toolName = 'bash' } = {}) {
+  if (evidence) options.emit('tool_end', { toolName, toolCallId: 'check', isError: failed });
   const report = options.sessionPolicy.customTools.find(t => t.name === 'goal_verdict');
   await report.execute('report', { coversObjective: true, summary,
     checks: [{ requirement: '完整目标的全部要求', passed, evidence: wrongEvidence ? ['foreign'] : evidence ? ['check'] : [] }] }, options.signal);
@@ -41,6 +41,17 @@ test('goal streams work and repeats the same gap until independent evidence pass
   const auditEvent = box.events.findLast(e => e.type === 'tool_end' && e.payload.phase === 'checking');
   assert.deepEqual(box.goal.checks[0].evidence, [auditEvent.payload.toolCallId]);
   assert.ok(auditEvent.payload.toolCallId.length < 200);
+});
+
+test('goal audit accepts a fresh background window observation as GUI evidence', async () => {
+  const box = fixture();
+  await runPiGoal(box.options, box.goal, box.update, { run: async options => {
+    if (!options.sessionPolicy.customTools?.length) return { text: '后台操作结束，等待核验' };
+    return verdict(options, { toolName: 'desktop_backgroundobserve' });
+  } });
+  assert.equal(box.goal.phase, 'verified');
+  const observation = box.events.findLast(e => e.type === 'tool_end' && e.payload.toolName === 'desktop_backgroundobserve');
+  assert.deepEqual(box.goal.checks[0].evidence, [observation.payload.toolCallId]);
 });
 
 test('success prose and a verdict without successful current audit evidence never complete a goal', async () => {

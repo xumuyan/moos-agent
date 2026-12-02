@@ -29,7 +29,7 @@ const controlHover = process.argv.includes('--control-hover');
 const composer = process.argv.includes('--composer');
 const capture = management || process.argv.includes('--capture') || evidence || typography || chrome || activity || cards || icons || composer || controlHover || sessionPreview || turnQueue || statistics || settings, native = process.argv.includes('--native') || capture || rich || live;
 const nativeCheck = settings ? 'desktop-settings-check.tsx' : statistics ? 'desktop-composer-statistics-check.tsx' : turnQueue ? 'desktop-turn-queue-check.tsx' : sessionPreview ? 'desktop-session-preview-check.tsx' : controlHover ? 'desktop-control-hover-check.tsx' : composer ? 'desktop-composer-check.tsx' : icons ? 'desktop-icons-check.tsx' : cards ? 'desktop-chat-cards-check.tsx' : activity ? 'desktop-sidebar-activity-check.tsx' : chrome ? 'desktop-window-chrome-check.tsx' : typography ? 'desktop-typography-check.tsx' : live ? 'desktop-live-sidebar-check.tsx' : rich ? 'desktop-theme-rich-check.tsx' : evidence ? 'desktop-style-capture.tsx' : capture ? 'desktop-theme-capture.tsx' : 'desktop-theme-native-check.tsx';
-const files = ['DesktopView.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts', 'desktop-turn-queue.ts', 'DesktopTurnQueue.tsx', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts', 'DesktopIcon.tsx', 'desktop-control-style.ts', 'desktop-icon-paths.ts', 'DSH-ICONS-LICENSE.txt', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts', 'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-theme-fixture.ts', 'desktop-style-assert.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts', 'desktop-ui-transport.ts', 'desktop-contract.ts',
+const files = ['DesktopView.tsx', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts', 'desktop-turn-queue.ts', 'DesktopTurnQueue.tsx', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts', 'DesktopIcon.tsx', 'desktop-control-style.ts', 'desktop-icon-paths.ts', 'DSH-ICONS-LICENSE.txt', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts', 'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-theme-fixture.ts', 'desktop-style-assert.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts', 'desktop-ui-transport.ts', 'desktop-contract.ts',
   ...(management ? ['desktop-management-check.tsx', 'desktop-management-fixture.ts', 'desktop-image-copy-fixture.tsx'] : !native ? ['desktop-theme.test.tsx', 'DesktopApp.test.tsx'] : []), ...(turnQueue ? ['ThemeTurnQueue.tsx'] : []), ...(statistics || settings ? ['ThemeStatistics.tsx'] : [])];
 for (const file of files) await cp(resolve('probes/nsh-validation', file), join(source, file));
 await cp(resolve('probes/nsh-validation/assets/desktop'), join(source, 'assets/desktop'), { recursive: true });
@@ -46,10 +46,10 @@ if (management) {
 }
 if (native && !management) await cp(resolve('probes/nsh-validation', nativeCheck), join(source, 'native.test.tsx'));
 await writeFile(join(source, 'nsh.json'), JSON.stringify({ name: '沐码主题视图测试夹具', id: 'dev.muma.probe.nsh.theme', capabilities: { statusBar: true, ...(management && { notifications: true, clipboard: true }), host: ['projects.list','sessions.list','sessions.create','tasks.submit','tasks.events','tasks.cancel', ...(management ? ['sessions.history', 'sessions.manage', 'models.manage', 'images.stage'] : [])] }, window: { title: 'NSH 原生主题验证 · 合成响应 · 非实际任务', defaultSize: { width: 1240, height: 820 } } }));
-const managementEntry = (switching = false, maintenance = false, directories = false, activeGoal = false) => `import { mount, signal, Text, View, type Bounds } from 'nsh';
+const managementEntry = (switching = false, maintenance = false, directories = false, activeGoal = false, conversationFlow = false, plugins = false) => `import { mount, signal, Text, View, type Bounds } from 'nsh';
 import { DesktopView } from './DesktopView';
 import { managementFixture } from './desktop-management-fixture';
-const { handlers } = managementFixture(${switching}, ${maintenance}, ${directories}, ${activeGoal});
+const { handlers } = managementFixture(${switching}, ${maintenance}, ${directories}, ${activeGoal}, ${conversationFlow}, ${plugins});
 let browses = 0;
 const calls = signal<{ name: string; data: unknown }[]>([]);
 const recorded: { name: string; data: unknown }[] = [];
@@ -84,6 +84,8 @@ mount(() => <View style={{ flex: 1 }}>
 `;
 await writeFile(join(source, 'App.tsx'), management ? managementEntry() : "import './DesktopApp';\n");
 if (management) {
+  await writeFile(join(source, 'Plugins.tsx'), managementEntry(false, false, false, false, false, true));
+  await writeFile(join(source, 'ConversationFlow.tsx'), managementEntry(false, false, false, false, true));
   await writeFile(join(source, 'GoalActive.tsx'), managementEntry(false, false, false, true));
   await writeFile(join(source, 'SessionSwitch.tsx'), managementEntry(true));
   const reconnectEntry = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let first = true;')

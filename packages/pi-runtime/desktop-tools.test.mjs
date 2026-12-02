@@ -504,7 +504,12 @@ process.exit(2);
   }
 });
 
-test('post-click AX element geometry drift between refresh and capture stops without replay even in the same window', async () => {
+test('post-click AX element geometry drift between refresh and capture stops without replay even in the same window', async t => {
+  // Geometry integration uses spawned Node fixtures, not the fast native helper.
+  // Keep their machine-dependent startup cost outside the focus-settling clock.
+  // Deadline/cancellation behavior is covered separately by desktop-focus-settle.test.mjs.
+  let clock = 0;
+  t.mock.method(performance, 'now', () => clock++);
   // E131 strict-stop history stays in evidence; E132 bounds oscillation before capture.
   // Fake helper only, not native AX identity or delivery.
   const dir = await mkdtemp(join(tmpdir(), 'moos-post-click-ax-drift-'));
@@ -537,7 +542,12 @@ process.exit(2);
   } finally { await tools.dispose(); }
 });
 
-test('settled click geometry still needs a fresh observation and rejects drift during capture', async () => {
+test('settled click geometry still needs a fresh observation and rejects drift during capture', async t => {
+  // Geometry integration uses spawned Node fixtures, not the fast native helper.
+  // Keep their machine-dependent startup cost outside the focus-settling clock.
+  // Deadline/cancellation behavior is covered separately by desktop-focus-settle.test.mjs.
+  let clock = 0;
+  t.mock.method(performance, 'now', () => clock++);
   for (const midCaptureDrift of [false, true]) {
     const dir = await mkdtemp(join(tmpdir(), 'moos-click-settle-'));
     const state = join(dir, 'state.json');

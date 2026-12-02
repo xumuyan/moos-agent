@@ -120,6 +120,7 @@ await cp(join(source, 'execution.patch.yml'), join(resources, 'execution.patch.y
   for (const file of ['packages/pi-runtime/sdk-runtime.mjs', 'packages/pi-runtime/image-tool.mjs', 'packages/pi-runtime/tool-policy.mjs', 'packages/pi-runtime/toolchain.mjs',
     'packages/pi-runtime/image-policy.mjs', 'packages/pi-runtime/team-runtime.mjs',
     'packages/pi-runtime/repair-routing.mjs', 'packages/pi-runtime/session-fork.mjs', 'packages/pi-adapter/index.mjs',
+    'packages/pi-runtime/skill-store.mjs', 'packages/pi-runtime/managed-process.mjs', 'packages/pi-runtime/computer-client.mjs', 'packages/pi-runtime/computer-tools.mjs',
     'packages/pi-runtime/desktop-queue.mjs', 'packages/pi-runtime/desktop-tools.mjs', 'packages/pi-runtime/desktop-transaction.mjs', 'packages/pi-runtime/desktop-focus-settle.mjs',
     'services/agent/store.mjs', 'services/agent/scheduler.mjs',
     'services/agent/task-policy.mjs', 'services/agent/timeline-view.mjs', 'services/agent/errors.mjs',

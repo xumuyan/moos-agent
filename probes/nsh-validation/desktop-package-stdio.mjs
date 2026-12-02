@@ -27,8 +27,10 @@ if (process.stdin.isTTY || process.argv.length !== 2) {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
   try {
     const helperPath = join(dirname(process.execPath), 'moos-desktop-helper');
+    const computerHelperPath = join(dirname(process.execPath), '../Helpers/MuMa Computer Use.app/Contents/MacOS/muma-computer-use');
     const result = await serveDesktopPipe({ start: async () => startDesktopHost({
       ...await profile(), ...(existsSync(helperPath) && { desktopHelperPath: helperPath }),
+      ...(existsSync(computerHelperPath) && { computerHelperPath }),
     }) });
     if (result.failed) process.exitCode = 1;
   } catch {

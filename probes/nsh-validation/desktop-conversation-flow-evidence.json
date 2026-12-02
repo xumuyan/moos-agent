@@ -1,0 +1,186 @@
+{
+  "base": "1c6b8a20e4b5e0e203969f8b49f3cf9c86bc9f74",
+  "previousInputs": {
+    "PLAN.md": "ede38db8b77d0c89899dd5f333a9b13c382d10589eeae552ef59b2740dbadc99",
+    "operatelog.md": "e844a4d72687c0e9b16b88310ded77ee67a79e0f78a2f95e12d3b1b00ec83b3b",
+    "packages/pi-runtime/desktop-tools.test.mjs": "8ef803eb5224895afaf1cd1ec6f011e5a1640d4d83ded15e687cf35ed4eadc40",
+    "probes/nsh-validation/DesktopView.tsx": "75f3e146da2d6277e755bfa6d725b6b26092dfe833c798783d97026ecc21c9b6",
+    "probes/nsh-validation/desktop-contract.ts": "e4f306bcca4c5793b7ed936117c7b65112752cc034604c85bbc06e506ac6c0bd",
+    "probes/nsh-validation/desktop-goal-events.mjs": "af878b053dbaf8d7afdc7b107f043d27adc856d76e3c2f4ea9e951cf78726499",
+    "probes/nsh-validation/desktop-goal-stream.test.mjs": "9cc45d9b2fa70925ee39b4c1b4ec44cde12b9c01180df381609453bffe47b715",
+    "probes/nsh-validation/desktop-host.mjs": "5ad09792cbcbbb35080e4ddc4aff9311d2fcdf5c4da3166ac0d28a8c3f9b14b5",
+    "probes/nsh-validation/desktop-management-check.tsx": "67d98aa2a5c6a42e87cb31c21ec5c11ef271f8c14dc52f148841fe7c759ec7b7",
+    "probes/nsh-validation/desktop-management-fixture.ts": "18e764b02fdc24dfe79194de9d7a530a385b09c90d82c7eb2b5ecdddb87050e7",
+    "probes/nsh-validation/desktop-message-rows.test.mjs": "6124d47f0fb221730ad7f9a35d85662c402237c2ebaee535d872e3a9bbe1f360",
+    "probes/nsh-validation/desktop-session-controller.ts": "65a2597e543d86d465fb2626cca177170398a5ed9edf3ffe48acb6956167ecd6",
+    "probes/nsh-validation/desktop-theme.ts": "c8aa048de120f31b379b3292ef861ddf8b0751ec3fddbade248c3db9b56ac2fa",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "5961bae81612c4afc0d49df8e91bf911137155a5b43f4c06a88f84be07e03fe0",
+    "services/agent/store.mjs": "43b9dd7c7b9f9441a2306a0e9a019311f84f665a18762c372fb858a215ed0708",
+    "tests/nsh_composer_provenance.py": "906cf513b89ecfd9c774c91c9cd841661be308d82aac0451258b0f7513fccea0",
+    "tests/test_nsh_desktop_appkit_chat.py": "0333b3bdf1ad89b38b78d720281593747ac1c6ffa1cae285973e1a604560ea31",
+    "tests/test_nsh_desktop_appkit_package.py": "21e497f4388923029dfae86c2b193e5703f6f9d159b20d47593cd324cd4aeb71",
+    "tests/test_nsh_goal_mode.py": "e765ad74fe18f05f093a4ba6b5e32c5c7a78f537d07f5ec402d6dc0d1fc7dd78",
+    "tests/test_nsh_style_fix.py": "2e28a7bcefe60ffdaa6d3c39ca434d1c81e147ca5c675218f3223917fa219c68"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 372593,
+      "sha256": "a720e083fb40b9536e47b23005822fe353606caab99793bd10d613d99d023d0e"
+    },
+    "operatelog.md": {
+      "bytes": 1141839,
+      "sha256": "2067dd2a06b4bb7529384514bc5f5bcb97c97906f37f2ad073e9832bc5f0a14e"
+    },
+    "packages/pi-runtime/desktop-tools.test.mjs": {
+      "bytes": 42371,
+      "sha256": "27c615bd221ff1415c8001eb7a0812cbbbecd7c1ee0b1e58143ec4fb3af3c20e"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 133102,
+      "sha256": "2bc1184da24f648dc00a3a19c275e7191acf3a44276a759bdefc2b7149a054d6"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 13677,
+      "sha256": "c0d456cd17b3ff18b8b3de82fcbf64f7e24c01aaf5f2a989fc7e48297478efee"
+    },
+    "probes/nsh-validation/desktop-goal-events.mjs": {
+      "bytes": 2936,
+      "sha256": "830a621e48a5559d69e9e191b1f40c158073f13c3014f231b0ce6450a55f721d"
+    },
+    "probes/nsh-validation/desktop-goal-stream.test.mjs": {
+      "bytes": 3041,
+      "sha256": "4218a87e855c85efdf84322a8cd949be04915de998ac5a951e91d4663b2816e7"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 52448,
+      "sha256": "b26a302a5239f3a35fec3be3e2f27a494e4d0b139c37dca8bcc057541b364337"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 32619,
+      "sha256": "e5f3de8b519bfd76d9d8da76d1582a0b0b6d1b80844bc4ecd6ffe5826ebb065a"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 14965,
+      "sha256": "f00d28ae653ba3346378a6cb754e07a6a231cf4493204de6927f39e0bb408717"
+    },
+    "probes/nsh-validation/desktop-message-rows.test.mjs": {
+      "bytes": 4760,
+      "sha256": "af374abfd2a6cb9bf909566ccea928cc08464deb610575b53c2acad2f9dfc509"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 14558,
+      "sha256": "6117599daa59f02faca4955120440e564dca113ac1c4f755b9c48b096a27447d"
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "bytes": 15398,
+      "sha256": "76ab4972e49c3ec4848f817f18486374b04fa9e7b6561955c56915be39bf601e"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21478,
+      "sha256": "50573c9b564a2a29241c7cd76aa900e5590c0a565cb9fdeba3e9510316be0dd6"
+    },
+    "services/agent/store.mjs": {
+      "bytes": 27631,
+      "sha256": "5d02860bea51d172dae6cddbed178c0a2efd382a2b18677b9f9f115a3048c976"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 9151,
+      "sha256": "03dcf522b17a95eb5c0a71a642d3a01fa7d5b9dbc6991f1bde7c6e6d0e54d296"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 45925,
+      "sha256": "ae335d58a420c5f229f255239081fe455b3d38ae85165f88ee4f82d6363b7b67"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8164,
+      "sha256": "3010b9f8ac5ea1a75c8c0564efc0b128e0cbe0d4ad3ffa575847985d3f63a2ce"
+    },
+    "tests/test_nsh_goal_mode.py": {
+      "bytes": 2756,
+      "sha256": "d1c9e0ac6c53ce42bd5cf1bbe115522258ca8126ef8480d8aa65db477ac22d32"
+    },
+    "tests/test_nsh_style_fix.py": {
+      "bytes": 3388,
+      "sha256": "9b36fb89c7a9d6182b97ba82a10b916c87c3f66f1fbc9a84ed2f1098a8df140e"
+    }
+  },
+  "addedInputs": {
+    "docs/superpowers/plans/2026-12-01-codex-conversation-flow.md": {
+      "bytes": 3691,
+      "sha256": "8ca1ae13c3ec31c7f279e7f918f4bdb6a825def20c4ab0de4ba3d5428d353e7e"
+    },
+    "docs/superpowers/specs/2026-12-01-codex-conversation-flow-design.md": {
+      "bytes": 1860,
+      "sha256": "1297b8157d5fb4bb1fbfc41241a75d5ba73eec983f0fa7f3100383f7a0f4db42"
+    },
+    "probes/nsh-validation/desktop-conversation-flow.test.mjs": {
+      "bytes": 5355,
+      "sha256": "0a0e23550470dcea6597450288c131c012e7eab4cb854823ed0a96b7cdd20800"
+    },
+    "probes/nsh-validation/desktop-conversation-history.test.mjs": {
+      "bytes": 2768,
+      "sha256": "613de65963cd8fad2e1df05fac9104129a6d1300b0ce881aab4dd092a8e88ce9"
+    }
+  },
+  "installed": false,
+  "committed": false,
+  "pushed": false,
+  "fullAcceptancePassed": false,
+  "waitRequestedByUser": true,
+  "resumeCondition": "用户通知其他任务结束后复验",
+  "tests": {
+    "targeted": "projection-wired.log17/17; flow-integration.log14/14",
+    "coreFirst": {
+      "passed": 468,
+      "failed": 1,
+      "skipped": 1
+    },
+    "coreSecond": {
+      "passed": 467,
+      "failed": 2,
+      "skipped": 1
+    },
+    "coreThird": "interrupted after old PI test deadlines under high system load",
+    "electron": {
+      "passed": 133,
+      "skipped": 10,
+      "failed": 0
+    },
+    "docsIntermediate": {
+      "passed": 276,
+      "failed": 0
+    },
+    "docsAfterFinalLog": "not run; user requested waiting"
+  },
+  "native": {
+    "earlierWhole": {
+      "directory": "artifacts/nsh-validation/desktop-theme/run-CgAZi5",
+      "passed": 26,
+      "failed": 0,
+      "currentSource": false
+    },
+    "readableBeforeLastIcon": {
+      "directory": "artifacts/nsh-validation/desktop-theme/run-dnDimO",
+      "runtimePassed": 26,
+      "commandAccepted": false,
+      "reason": "workspace source hash changed during capture"
+    },
+    "currentArtwork": {
+      "directory": "artifacts/conversation-flow/artwork-readable",
+      "passed": 1,
+      "failed": 0,
+      "filtered": true,
+      "viewSha256": "2bc1184da24f648dc00a3a19c275e7191acf3a44276a759bdefc2b7149a054d6",
+      "testSha256": "e5f3de8b519bfd76d9d8da76d1582a0b0b6d1b80844bc4ecd6ffe5826ebb065a"
+    }
+  },
+  "package": {
+    "previousCheck": "artifacts/nsh-validation/appkit-chat-check.PfxT2I/result.json",
+    "currentSource": false,
+    "latestBuild": "artifacts/nsh-validation/appkit-chat-interactive.rody7i",
+    "latestBuildPassed": false,
+    "latestBuildReason": "offline dependency command failed; exact reason not established"
+  },
+  "artifacts": "artifacts/conversation-flow",
+  "historicalReceiptsUnchanged": true
+}

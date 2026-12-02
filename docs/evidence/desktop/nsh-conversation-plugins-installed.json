@@ -1,0 +1,57 @@
+{
+  "task": "N01-D4-D6 NSH authorized installation",
+  "installedAt": "2026-12-02 21:16:36 +08:00",
+  "authorization": "用户明确要求：那你部署一下新版",
+  "target": "~/Applications/沐码 NSH/沐码.app",
+  "identity": "dev.muma.probe.nsh.appkit.chat",
+  "previousDataCounts": {
+    "projects": 10,
+    "conversations": 14,
+    "messages": 1931,
+    "tasks": 128,
+    "usage_records": 0
+  },
+  "verification": {
+    "databaseQuickCheck": true,
+    "allHistoricalRowsPreserved": true,
+    "existingSettingsPreserved": true,
+    "credentialsBytesAndModePreserved": true,
+    "protectedProfileFilesPreserved": true,
+    "artworkStartupAssetsAndIconPreserved": true,
+    "guiOldConversationVisible": true,
+    "guiModelsVisible": true,
+    "skillsEntryVisible": true,
+    "computerUseEntryVisible": true,
+    "singleAppAndHost": true,
+    "openCalledOnce": true,
+    "backupAndOldAppCleanedAfterVerification": true,
+    "archiveUpdated": true
+  },
+  "computerUse": {
+    "enabled": false,
+    "screenPermission": false,
+    "accessibilityPermission": false,
+    "actualBackgroundInputValidated": false
+  },
+  "build": {
+    "release": "artifacts/nsh-validation/appkit-chat-interactive.AE2yFH/result.json",
+    "scriptedCheck": "artifacts/nsh-validation/appkit-chat-check.eFTbgt/result.json",
+    "firstChecks": 6,
+    "reopenChecks": 19,
+    "zipBytes": 81402523,
+    "bundleKiB": 241556,
+    "fixtureOnly": false,
+    "signed": "ad-hoc deep strict",
+    "runtimeDownloadBytes": 0,
+    "runtime": "bundled Node/PI; cached offline dependencies",
+    "platform": "27.2.1",
+    "arch": "arm64"
+  },
+  "excluded": [
+    "actual background AX input",
+    "new permission grants/revocations",
+    "pointer and focus coexistence performance",
+    "idle CPU/RSS benchmark"
+  ],
+  "codeCommitSubject": "feat(N01-D4-D6): integrate and install NSH conversation and plugin pages"
+}

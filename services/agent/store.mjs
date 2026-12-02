@@ -163,6 +163,10 @@ export class Store {
     this.#db.prepare('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)').run(id, conversationId, taskId, role, content, now());
     return this.#one('SELECT * FROM messages WHERE id = ?', id);
   }
+  taskAnswer(taskId) {
+    this.getTask(taskId);
+    return this.#one("SELECT content FROM messages WHERE taskId = ? AND role = 'assistant' ORDER BY rowid DESC LIMIT 1", taskId)?.content;
+  }
   createTask({ conversationId, message, timeoutMs = 7200000 }) {
     const conversation = this.getConversation(conversationId); text(message, 'message');
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 600000 || timeoutMs > 86400000) throw new Error('Invalid task timeout');

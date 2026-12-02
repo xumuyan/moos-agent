@@ -1,6 +1,6 @@
 import type { Calls, Method, Project, Session, Scope, Task, TaskRef } from './desktop-contract';
 export type DesktopCall = <M extends Method>(method: M, params: Calls[M]['params']) => Promise<Calls[M]['result']>;
-export type Row = { role: string; body: string; sequence?: number; commandPreview?: string; outputPreview?: string; phase?: string; round?: number; toolName?: string };
+export type Row = { role: string; body: string; key?: string; toolCallId?: string; sequence?: number; commandPreview?: string; outputPreview?: string; phase?: string; round?: number; toolName?: string };
 export type Conversation = { scope: Scope; rows: Row[]; task: Task | null; busy: boolean; stopping: boolean;
   error: string; sequence: number; cursor: string | null; drained: boolean; polls: number; droppedRows?: number };
 const statuses = ['queued', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted'];
@@ -40,7 +40,7 @@ export function eventRows(events: unknown[], after: number, durable: boolean): {
           || (p.commandPreview !== undefined && (typeof p.commandPreview !== 'string' || p.commandPreview.length > 4096))
           || (p.outputPreview !== undefined && (typeof p.outputPreview !== 'string' || p.outputPreview.length > 4096))) throw Error('invalid_response');
       rows.push({ role: '工具', body: `${event.type} · ${p.toolName}${event.type === 'tool_end' && p.isError ? ' · 错误' : ''}`,
-        ...meta, toolName: p.toolName, commandPreview: p.commandPreview, outputPreview: p.outputPreview });
+        ...meta, toolCallId: p.toolCallId, toolName: p.toolName, commandPreview: p.commandPreview, outputPreview: p.outputPreview });
     } else if (event.type === 'task_state') {
       if (!statuses.includes(p.status) || !(p.errorCode === null || typeof p.errorCode === 'string')) throw Error('invalid_response');
       rows.push({ role: '状态', body: p.status, ...meta });
@@ -123,7 +123,7 @@ export class DesktopController {
     if (isTerminal(task.status) || (c.busy && c.task?.id === task.id && !c.error) || (c.busy && c.task?.id !== task.id)) return false;
     const same = c.task?.id === task.id;
     const timer = this.timers.get(c); if (timer) clearTimeout(timer); this.timers.delete(c);
-    if (!same) { c.rows.push({ role: '你', body: objective }); c.cursor = null; c.sequence = 0; }
+    if (!same) { c.rows.push({ role: '你', body: objective, key: `user:${task.id}` }); c.cursor = null; c.sequence = 0; }
     Object.assign(c, { task, busy: true, stopping: false, drained: false, error: '' });
     this.emit(); if (!this.polling.has(c)) this.schedule(c, 0);
     return true;
@@ -132,7 +132,7 @@ export class DesktopController {
     const c = this.current; if (this.disposed || !c || c.busy || c.error || !text.trim()) return false;
     if (new TextEncoder().encode(text).length > 4096 || text.includes('\0')) { c.error = 'invalid_request'; this.emit(); return false; }
     Object.assign(c, { busy: true, drained: false, sequence: 0, cursor: null, polls: 0, stopping: false });
-    c.rows.push({ role: '你', body: text }); this.emit();
+    c.rows.push({ role: '你', body: text, key: `user:${this.nonce}:${this.request + 1}` }); this.emit();
     try {
       const v = object(await this.call('tasks.submit', { ...c.scope, text, requestId: `${this.nonce}-${++this.request}` }));
       if (this.disposed) return false;
@@ -169,6 +169,7 @@ export class DesktopController {
       const page = eventRows(v.events, c.sequence, v.eventProtocol === 'durable-v1');
       if (v.cursor !== `${ref.taskId}:${page.sequence}`) throw Error('invalid_response');
       for (const row of page.rows) {
+        row.key = `${ref.taskId}:${row.sequence}`;
         const previous = c.rows.at(-1);
         if (row.role === 'PI 公开文本' && previous?.role === row.role && previous.phase === row.phase && previous.round === row.round && previous.body.length + row.body.length <= 16384) previous.body += row.body;
         else c.rows.push(row);

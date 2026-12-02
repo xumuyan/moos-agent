@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { skillStore } from './skill-store.mjs';
 import { runPiGoal } from './goal-runtime.mjs';
 
 // Actual PI SDK + real local file tools; only the model service is synthetic.
 test('real PI goal writes a file then independently reads and verifies it before completion', { timeout: 60000 }, async t => {
   const root = await mkdtemp(join(tmpdir(), 'muma-goal-sdk-'));
   const workspace = join(root, 'workspace'); await mkdir(workspace);
+  const skillSource = join(root, 'skill-source'); await mkdir(skillSource);
+  await writeFile(join(skillSource, 'SKILL.md'), '---\nname: goal-fixture\ndescription: Fixture instructions for work and independent verification.\n---\nCheck actual evidence.\n');
+  await skillStore(join(root, 'sessions', 'skills')).install({ cwd: workspace, scope: 'project', source: skillSource });
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 45000);
   let requests = 0;
@@ -17,6 +21,7 @@ test('real PI goal writes a file then independently reads and verifies it before
     try {
       let raw = ''; for await (const chunk of req) raw += chunk;
       const input = JSON.parse(raw);
+      assert.ok(JSON.stringify(input.messages).includes('goal-fixture'), 'both worker and audit must receive the current project skill');
       const index = input.messages.findLastIndex(item => item.role === 'user');
       const results = input.messages.slice(index + 1).filter(item => item.role === 'tool');
       const auditing = input.tools?.some(tool => tool.function?.name === 'goal_verdict');

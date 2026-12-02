@@ -44,69 +44,24 @@ test('tool cards project public phase without treating Markdown as a tool event'
   }
 });
 
-test('a turn keeps progress and final reply separate, counts operations and leaves changes last', () => {
-  const rows = [
-    { role: '你', body: '处理文件' },
-    { role: 'PI 公开文本', body: '先查看文件。\n```js\nsynthetic body\n```' },
-    { role: '工具', body: 'tool_start · read' },
-    { role: '工具', body: 'tool_end · read' },
-    { role: 'PI 公开文本', body: '接着修改。' },
-    { role: '工具', body: 'tool_start · edit' },
-    { role: '工具', body: 'tool_end · edit' },
-    { role: 'PI 公开文本', body: '已修改。' },
-    { role: '状态', body: 'succeeded' },
-  ];
-  const file = { path: 'a.txt', summary: '修改' };
-  const changed = new Map([[0, { files: [file], limited: false }]]);
-  const view = presentTurns(rows, { live: false, stopping: false, error: '' }, changed);
-  assert.deepEqual(view.map(row => row.role), ['你', '执行过程', 'PI 公开文本', '工作区变化']);
-  const process = JSON.parse(view[1].body);
-  assert.equal(process.count, 2);
-  assert.deepEqual(process.categories, ['读取', '编辑']);
-  assert.equal(process.state, '已完成');
-  assert.deepEqual(process.operations.filter(step => step.kind === 'update').map(step => step.body), ['先查看文件。', '接着修改。']);
-  assert.equal(view[2].body, '已修改。');
-  assert.equal(view[2].changes, undefined);
-  assert.deepEqual(view[3].changes.files, [file]);
+test('presentation separates progress from adjacent tools and keeps changed files last', () => {
+ const rows=[{role:'你',body:'处理'}, {role:'PI 公开文本',body:'先查看。'}, {role:'工具',body:'tool_start · read',toolCallId:'r'}, {role:'工具',body:'tool_end · read',toolCallId:'r'}, {role:'PI 公开文本',body:'完成'}, {role:'状态',body:'succeeded'}];
+ const changed=new Map([[0,{files:[{path:'a.txt',summary:'修改'}],limited:false}]]);
+ const view=presentTurns(rows,{live:false,stopping:false,error:''},changed);
+ assert.deepEqual(view.map(r=>r.role),['你','PI 公开文本','执行过程','PI 公开文本','运行状态','工作区变化']);
+ assert.equal(JSON.parse(view[2].body).count,1);assert.equal(view[1].body,'先查看。');assert.equal(view[3].presentation,'answer');assert.equal(view.at(-1).changes.files[0].path,'a.txt');
 });
-
-test('the same disclosure key stays with a turn through queueing, stopping, and history prepends', () => {
-  const rows = [{ role: '你', body: '处理' }, { role: '状态', body: 'queued' }];
-  const snapshot = createMessageRows();
-  const changed = new Map();
-  const queued = presentTurns(rows, { live: true, stopping: false, error: '' }, changed);
-  const stopping = presentTurns(rows, { live: true, stopping: true, error: '' }, changed);
-  assert.equal(JSON.parse(queued[1].body).state, '等待执行');
-  assert.equal(JSON.parse(stopping[1].body).state, '正在停止');
-  assert.equal(queued[1].key, stopping[1].key);
-  const terminal = presentTurns([...rows, { role: '状态', body: 'cancelled' }], { live: false, stopping: false, error: '' }, changed);
-  assert.equal(JSON.parse(terminal[1].body).state, '已停止');
-  assert.equal(terminal[1].key, queued[1].key);
-  const a = snapshot('session', terminal);
-  const b = snapshot('session', [{ key: 'old', role: '你', body: '旧消息' }, ...terminal]);
-  assert.equal(b[2], a[1]);
-  const failed = presentTurns(rows, { live: false, stopping: false, error: '真实错误码' }, changed);
-  assert.equal(JSON.parse(failed[1].body).error, '真实错误码');
+test('one stable status key follows queue, running, stopping, terminal and history prepends', () => {
+ const rows=[{role:'你',body:'处理'},{role:'状态',body:'queued'}];
+ const view=(finish,items=rows)=>presentTurns(items,{error:'',...finish},new Map()).find(r=>r.role==='运行状态');
+ const queued=view({live:true,stopping:false,state:'queued'}), stopping=view({live:true,stopping:true,state:'running'}), terminal=view({live:false,stopping:false,state:'cancelled'},[...rows,{role:'状态',body:'cancelled'}]);
+ assert.equal(JSON.parse(queued.body).label,'等待执行');assert.equal(JSON.parse(stopping.body).label,'正在停止');assert.equal(JSON.parse(terminal.body).label,'已停止');
+ assert.equal(queued.key,stopping.key);assert.equal(queued.key,terminal.key);
+ const snapshot=createMessageRows(),a=snapshot('s',[terminal]),b=snapshot('s',[{role:'你',body:'旧消息',key:'old'},terminal]);assert.equal(b[1],a[0]);
 });
-
-test('a running turn shows the analysis caption until visible progress arrives', () => {
-  const rows = [{ role: '你', body: '处理' }, { role: '状态', body: 'queued' }];
-  const state = (items, status) => JSON.parse(presentTurns(items, {
-    live: true, stopping: false, error: '', state: status,
-  }, new Map())[1].body).state;
-  assert.equal(state(rows, 'queued'), '等待执行');
-  assert.equal(state(rows, 'running'), '正在分析请求');
-  assert.equal(state([...rows, { role: 'PI 公开文本', body: '已开始回复。' }], 'running'), '正在处理');
-  assert.equal(state([...rows, { role: '工具', body: 'tool_start · bash' }], 'running'), '正在处理');
-});
-
-test('goal process preserves actual output and full public progress while ordinary short updates remain concise', () => {
-  const long = '实际公开进展'.repeat(100);
-  const goal = presentTurns([{ role: '你', body: '目标' }, { role: 'PI 公开文本', body: long, phase: 'working', round: 2 },
-    { role: '工具', body: 'tool_end · bash', outputPreview: '真实命令输出', phase: 'working' },
-    { role: 'PI 公开文本', body: '核验中', phase: 'checking' }], { live: true, stopping: false, error: '', state: 'running' }, new Map());
-  const process = JSON.parse(goal.find(row => row.role === '执行过程').body);
-  assert.ok(process.operations.some(step => step.body === long));
-  assert.ok(process.operations.some(step => step.outputPreview === '真实命令输出'));
-  assert.equal(toolCard('工具', 'tool_end · goal_verdict', false).label, '目标验收 · 完成');
+test('goal public progress and tool output remain complete and inspectable', () => {
+ const long='实际公开进展'.repeat(100);
+ const view=presentTurns([{role:'你',body:'目标'}, {role:'PI 公开文本',body:long,phase:'working'}, {role:'工具',body:'tool_end · bash',outputPreview:'实际输出',phase:'working'},{role:'PI 公开文本',body:'核验中',phase:'checking'}],{live:true,stopping:false,state:'running',error:''},new Map());
+ assert.equal(view[1].body,long);assert.equal(JSON.parse(view.find(r=>r.role==='执行过程').body).operations[0].outputPreview,'实际输出');
+ assert.equal(JSON.parse(view.at(-1).body).label,'正在独立验收');
 });

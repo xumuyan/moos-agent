@@ -37,7 +37,7 @@ class GoalNativeBuildEvidenceTests(unittest.TestCase):
             self.assertEqual(digest, hashlib.sha256((ROOT / 'probes/nsh-validation' / name).read_bytes()).hexdigest(), name)
         for record in evidence['inputs'].items():
             name, value = record
-            self.assertEqual(value['sha256'], hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), name)
+            self.assertEqual(current_composer_input(self, name, value['sha256'], after=desktop_goal_native_build_evidence), hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), name)
         for key in ('check', 'candidate'):
             result = evidence[key]
             self.assertTrue(result['nativePipeBuiltFromCurrentSource'])

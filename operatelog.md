@@ -3842,3 +3842,49 @@
 - 验证结果：`node probes/nsh-validation/verify-desktop-appkit-chat.mjs --check artifacts/nsh-validation/appkit-chat.JIAdtD` 实际首启6项、重开19项通过，工具进程收尾通过；`node probes/nsh-validation/verify-desktop-reconnect.mjs` 通过，Host两次启动且无提交重放。可交互构建/解包/严格签名通过、非fixture；图标和三段开屏字节与原包相同。`node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs` 463项462通过1跳过0失败；`npm run test:electron` 133通过10跳过0失败；文档初轮276/276，最终文档同步后重验。日志在artifacts/goal-mode/current-native-*.log及native-build-*.log。
 - 遗留问题：正式安装授权问题仍待回复，本次未退出/替换/重启正式应用，未写用户数据，不能声明正式版已更新。只读预检数据库完整、10项目14会话1931消息128任务，当时无活动任务；安装时仍需重新核对。新回执对应9f7b8b7后提交前工作区，旧回执保留；覆盖arm64/macOS27.2.1，不外推其他平台。
 - 对应 Git 提交：唯一说明 `fix(N01-D3.G06): rebuild current native pipe in goal packages`；查询 `git log --oneline --grep='rebuild current native pipe in goal packages'`，提交及推送核对在差异复核后执行，不虚构哈希。
+
+
+## 2026-12-01 12:23:17 +08:00｜N01-D4 Codex式过程与加载状态，等待空闲复验
+
+- 修改或新增内容：用户确认按已列出的Codex流程修改。记录设计和计划；实现公开进展直显、相邻工具按ID合并、完整命令/输出、唯一尾部状态和按需原生动画，错误原文可展开；皮肤下增加可读底板，等待/停止不显示成功勾。保留图片、现有皮肤、会话滚动与按任务分页。普通任务公开过程重开仍可读、不重放；目标最终回复从成功事务的实际已存结果投影。
+- 遇到的难题：旧实现把全部中途说明藏进整轮折叠，工具开始/完成重复；普通任务过程依赖内存。原生初轮类型检查失败（缺sequence类型、phase推导过宽）；后续测试的旧选择顺序、多个工具组选择器及分段夹具等待时限不匹配。完整回归出现既有原生管道不稳定及假helper耗时/旧PI测试超时。最后原生一轮全部运行断言通过，但测试期间最后图标更改导致工作区摘要守卫失败；保留失败不伪称验收通过。
+- 处理方式：先写6个反例得到失败，再修纯呈现和真实协议；保留toolCallId及稳定key，历史只公开有持久投影的任务ID。调整测试顺序和明确nth选择器，动画场景等待12秒覆盖四个1.6秒夹具响应；两项几何集成测试只局部模拟performance.now，启动假Node成本不冒充几何变化时间，生产焦点/请求期限及取消断言未放宽。最后用户明确等其他任务结束再复验。仅正常中断精确归属本轮的测试进程，未终止正式沐码或其他项目。
+- 验证结果：projection-red.log先红；projection-wired.log17/17、flow-integration.log14/14；普通历史重开及作用域测试通过，目标流包含实际已存最终答复。core.log完整470项468通过1失败1跳过，管道单项private-pipe-recheck.log1/1；core-verified.log467通过2失败1跳过，几何两项desktop-clock-hardened.log2/2。core-final.log因旧PI用例超时且系统负载达273.53被本轮SIGINT停止，未完整通过。Electron133通过10跳过；文档后继初轮276/276，最终日志/计划同步后尚未复验。原生run-CgAZi5整套26/26为当时源码；run-dnDimO运行26/26而摘要失败，不计整体验收。当前原皮肤artwork-readable场景1/1通过，保留截图；PfxT2I隔离PI包首启/重开及严格签名通过，但早于最后样式修订。
+- 遗留问题：当前源码全套原生、核心全套单次绿灯、最终文档与候选构建均待用户通知空闲后复验；最新rody7i离线依赖阶段失败，日志缺少足够诊断，原因不臆测。当前不交付为全部完成、不安装旧候选、不推送未验收改动。正式应用和真实聊天/密钥/配置均未写入。Computer Use和Skills另案。全部证据在artifacts/conversation-flow；新增后继回执对应1c6b8a2后未提交工作区。
+- 对应 Git 提交：本项未提交，拟唯一说明 `feat(N01-D4): show Codex-style conversation flow and active status`；通过全部验收后提交并推送，查询命令 `git log --oneline --grep='show Codex-style conversation flow and active status'`。当前不存在本项哈希，不虚构。
+
+
+## 2026-12-01 13:21:48 +08:00｜N01-D5/D6 按用户要求先补源码，测试待CPU负载恢复
+
+- 修改或新增内容：新增独立后台Computer Use辅助应用、Node客户端与工具、插件管理接口和设置页，接入随包构建清单；新增Skills本地/公开GitHub安装、全局/项目范围、索引原子写入、启停卸载、项目优先与运行租约；PI加载器、受限只读技能目录及普通/目标工作/独立验收接线。补充目标审计后台窗口观察证据与窗口/文档/控件过期检查，编写/更新对应专项和原生管理案例。
+- 遇到的难题：此前技能列表固定为空，旧电脑操作依赖全局输入；仅加开关不能达到后台并用目标。后台AX动作可能不支持或返回不确定，原权限不能冒充新辅助应用权限；安装下载不能阻塞目标下一轮。当前高负载下完整测试已不可靠，用户明确要求本轮仅改源码、以后联合测试。
+- 处理方式：独立身份的按需AX服务，不调用全局输入注入/前台激活或自动回退；保留实际AX引用并绑定窗口文档和启动身份，每次动作消耗观察，使用共享事务锁，取消须等自身原生进程关闭；独立权限查询与用户申请入口。技能来源复制后索引提交，受大小/路径/链接限制，下载不占索引串行锁；运行租约保护在用文件。保留D4历史回执，追加仅待测源码摘要后继。
+- 验证结果：本轮仅阅读源码、Apple官方API文档与本机PI 1.5.0类型/技能文档，并修改源码及测试；没有执行测试、Swift编译、应用构建、打包、安装或正式数据读写。新增测试未运行，不引用此前D4通过结果证明本轮功能可用。收尾仅执行git diff --check检查空白，具体结果以本轮工具输出为准。
+- 遗留问题：全部新源码尚待运行验证，不能宣称Computer Use/Skills已经可用或占用已下降；真实后台焦点/鼠标并用、权限授予/撤销、观察失效、停止/退出、实际GitHub安装、PI调用、原生界面和完整包验收均待CPU负载恢复，与D4一起测试。未替换/退出/启动正式应用；七份既有未跟踪文件未编辑或收编。未验收不提交推送。
+- 对应 Git 提交：本项未提交，拟唯一说明 `feat(N01-D5-D6): add background computer use and managed skills`；查询 `git log --oneline --grep='add background computer use and managed skills'`。当前没有本项哈希，不虚构；全部验收通过后再按仓库流程提交推送核对。
+
+
+## 2026-12-02 20:37:28 +08:00｜N01-D5/D6.R1 回归失败与并发警告修复
+
+- 修改或新增内容：修正执行设置测试的确定性顺序，显式验证插件实时开关及任务命令权限；权限返回保留helperVersion断言。后台Swift输入缓冲区改为NSLock封装，消除Sendable闭包可变捕获。移除两份新页面三处NSH Text不支持的selectable属性，更新源码回归与证据后继链。
+- 遇到的难题：初轮完整核心477通过3失败1跳过；其中npm不在Codex终端PATH，非应用故障。Electron默认并发时团队停止隔离子进程触及40秒期限；原生页面首次类型检查失败。Swift原编译成功但存在Swift6并发警告，不能忽略共享状态风险。
+- 处理方式：按investigate流程核对日志与真实调用；不将实时设置改成失效快照，不删版本字段，不放宽生产/测试期限。本机验证显式PATH=/Users/xuguopeng/.nvm/versions/node/v22.22.0/bin:$PATH；Electron整套串行复验。缓冲区仅经锁读写，Swift用-warnings-as-errors检查；独立辅助程序只做被动查询、清理与关闭，无系统授权请求或桌面输入。
+- 验证结果：定向node --test --test-concurrency=1 desktop-management/computer-plugin-source/packaging共19/19；完整核心node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs共481项480通过0失败1跳过。npm run test:electron首轮132通过1失败10跳过；npm --prefix apps/electron test -- --test-concurrency=1复验133通过0失败10跳过。Swift严格编译退出0且无警告，被动真实原生协议通过。verify-desktop-theme.mjs --management首次类型检查失败；修复后run-t5BvMB的NSH类型检查与实际窗口27/27，合成数据、未执行PI任务。日志artifacts/computer-skills-recheck，原失败保留；文档与空白检查在收尾另执行，不提前声明通过。
+- 遗留问题：真实后台AX动作/引用失效/授权撤销/并用与性能、当前源码隔离包以及皮肤下最终完整验收仍未完成。原生窗口有View内字符串的框架警告，当前未定位来源，保留记录不宣称无警告。正式应用和真实聊天/模型/密钥均未操作。整项D4/D5/D6未达到最终交付，不提前提交推送或安装；旧回执保留，新后继明确本轮实际覆盖及未覆盖范围。
+- 对应 Git 提交：本轮未提交，拟唯一说明 `fix(N01-D5-D6.R1): verify live preferences and synchronize native input framing`；查询 `git log --oneline --grep='verify live preferences and synchronize native input framing'`。待剩余实际验收与全部检查通过后按流程提交推送，不虚构哈希。
+
+- 文档复验首轮补记：276项274通过2失败，两个旧历史回执的path分支未接D5与本轮后继，仍比较D4源码摘要；补齐后继链而不删除原摘要或放宽比对。新回执仅冻结当前待交付工作区，不覆盖此前失败记录。随后重跑全部文档检查。
+
+- 文档最终补记：完整文档276/276通过（docs-recheck.log），git diff --check退出0。核心480通过1跳过、Electron串行133通过10跳过、原生管理27/27与Swift严格编译/真实被动协议均已记录。完整后台AX/权限/并用/性能及隔离发布包尚待执行，因此整项仍保持未交付、未提交推送、未安装。
+
+
+## 2026-12-02 21:16:36 +08:00｜N01-D4-D6 按明确授权更新 NSH 正式应用
+
+- 修改或新增内容：用户要求“那你部署一下新版”。构建NSH交互候选和脚本验收包，保留原主题/图标/三段开屏，安装NSH新对话、Skills及Computer Use页面和Host接线。收回旧Electron后台辅助应用接线和额外构建调用，仅保留共享运行时依赖复制，未安装Electron。
+- 遇到的难题：首次使用Node22构建触发固定Node24.15.0断言，未产生可安装包，随后切回规定运行时；终端登录shell后续部分只读命令延迟，改用非登录/bin/sh核对独立更新结果，不重复安装或启动。应用原本未运行且无活动任务。Computer Use独立权限没有授权，不能将旧应用权限冒充新辅助应用权限。
+- 处理方式：当前源码交互包AE2yFH构建/解包/验签，脚本包eFTbgt首次6项及重开19项、真实PI本地回环和自有进程收尾通过。独立Python更新进程核验祖先不属于沐码、同卷暂存、完整停机备份profile/storage、比较备份原文件摘要后原子移包；只open一次，核对旧数据库逐行内容、模型设置/凭据与保护文件。GUI只读检查旧正文、项目和模型列表及新插件页面，未发送真实任务、未申请权限。
+- 验证结果：签名深度严格通过，当前固定NSH标识dev.muma.probe.nsh.appkit.chat，原10项目14会话1931消息128任务完整原记录保留，quick_check=ok，设置原行保留、凭据原字节和0600保留。原皮肤/视频/图标字节一致，NSH AppKitPI与Host各一实例。GUI旧聊天和模型可读，Skills及Computer Use页可见，两项权限分别显示未授权、插件关闭。独立result.json确认ok/dataVerified后，按现有更新规则删除仅本次备份及旧app，并更新NSH本机ZIP；ZIP81402523字节、bundle241556KiB、随包运行时无需首次下载。脚本/日志在artifacts/nsh-deploy-current与computer-skills-recheck；公开脱敏证据见docs/evidence/desktop/nsh-conversation-plugins-installed.json。
+- 遗留问题：D5实际后台AX动作、权限撤销、鼠标/焦点并用和性能尚待实测，未标完成；独立权限需用户系统手动授权。未动旧Electron应用和既有其他备份目录。源码作为已验证接线和本机部署的阶段提交，不能据此宣称上述未测能力已验收。最终文档和兼容性复验及GitHub推送结果以工具实际输出核对。
+- 对应 Git 提交：本次唯一说明 `feat(N01-D4-D6): integrate and install NSH conversation and plugin pages`；查询 `git log --oneline --grep='integrate and install NSH conversation and plugin pages'`，提交前不虚构哈希。推送后以本地HEAD与远程分支一致确认。
+
+- 安装收尾复验：收回旧Electron辅助应用接线后，兼容性串行测试133通过0失败10跳过（artifacts/nsh-deploy-current/compatibility.log）；文档276/276通过，差异空白检查通过。正式更新结果已实读确认成功，数据和GUI双重核对后仅本次备份已清理。最终日志追加后再复验文档，随后阶段提交推送。

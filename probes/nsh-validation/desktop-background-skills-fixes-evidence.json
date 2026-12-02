@@ -1,0 +1,337 @@
+{
+  "base": "1c6b8a20e4b5e0e203969f8b49f3cf9c86bc9f74",
+  "createdAt": "2026-12-02T20:37:50.484963+08:00",
+  "previousReceipt": "probes/nsh-validation/desktop-background-skills-evidence.json",
+  "previousReceiptSha256": "33444b072d1b05654878d5f4a6e61b4b75aa3bed25f5488a1ec31a822c9d0b74",
+  "previousInputs": {
+    "PLAN.md": "cbcced2ba8bfa5c4f0fd65079cea117fa02405be1503eb5b452e14e652d53a70",
+    "apps/electron/computer-use-helper.swift": "a939ab46fdf8a856db59c8053f9af7c44eed30b4103f312e72395f88082045f0",
+    "apps/electron/plugin/host.js": "1bb2980b0bd2cfca61e3dc350d6c49609a2ce2f5e35ed57e41eac340538ee731",
+    "apps/electron/prepare-local.mjs": "bc1f257562595c3c670bab4239a21338b575921da2b933a02af9eb1a7a9a9bf9",
+    "docs/evidence/desktop/computer-use-skills-acceptance-pending.md": "c65442b3a42d852839ea19fe4bc662f555e67110637f293f06d92c683b2dbbe1",
+    "docs/superpowers/plans/2026-12-01-codex-conversation-flow.md": "8ca1ae13c3ec31c7f279e7f918f4bdb6a825def20c4ab0de4ba3d5428d353e7e",
+    "docs/superpowers/plans/2026-12-01-computer-use-skills.md": "35a458a370fdb497afc98befd544b051a5d51d0bb2063bab3ef2cfc44c9cd32a",
+    "docs/superpowers/specs/2026-12-01-codex-conversation-flow-design.md": "1297b8157d5fb4bb1fbfc41241a75d5ba73eec983f0fa7f3100383f7a0f4db42",
+    "docs/superpowers/specs/2026-12-01-computer-use-skills-design.md": "af8843123a79a51953a51d0469632d66a7021c115566a5b19efbedb5e6305e00",
+    "operatelog.md": "8e0102c8d380b8e4a3cda084f8237229c1b568955771100372667ed0f71eb585",
+    "packages/pi-runtime/computer-client.mjs": "14bb464b9deb2d247da7b3e8d71ccea582a8242e3870655c7ad258a57e86ce2a",
+    "packages/pi-runtime/computer-tools.mjs": "9c64bec45a7b044732c5dbd0eb746ad0d185cd72910de252e3f15f4bff019c76",
+    "packages/pi-runtime/computer-tools.test.mjs": "638e56f2284f7deee75349943afe46887e1e676b3fa60f525ad769bab1277380",
+    "packages/pi-runtime/desktop-tools.test.mjs": "27c615bd221ff1415c8001eb7a0812cbbbecd7c1ee0b1e58143ec4fb3af3c20e",
+    "packages/pi-runtime/goal-runtime.mjs": "11c6cd221395b291e1bb7f53a13544907492396bf1c1b883b7707c409162599b",
+    "packages/pi-runtime/goal-runtime.test.mjs": "3d64bb19ea76d4bbd0a67bf8fed5cbfd75788e2dc0b9bc9b7096baed1124d98e",
+    "packages/pi-runtime/goal-sdk.test.mjs": "0f636793839ce29dd168ee08baaccc3aa7a65575ab96317212b0e300b478e49b",
+    "packages/pi-runtime/managed-process.mjs": "9c6e2b3e2075388a64a33baaed33ce7bee6ba0d778e5f81a7148bd474c100cbb",
+    "packages/pi-runtime/sdk-runtime.mjs": "18555976518d42870d1a9c27ac0cb6049486d66e7f705136519a3683b913730c",
+    "packages/pi-runtime/skill-sdk.test.mjs": "ddd4bc5a22edaf133fa6fb13a9685774ab4bd7cd4cab5b857c9da2b8f7e78c31",
+    "packages/pi-runtime/skill-store.mjs": "3270dd9a28bb1e3b838b4f7ae673fe047b58c640c71c7b5c011c55cd8996346c",
+    "packages/pi-runtime/skill-store.test.mjs": "4ac7038987f878c38e20054d0eed1f55643e5eb45159d6f2af19f525cd0ad04a",
+    "packages/pi-runtime/tool-policy.mjs": "bf9559bd42a86473d53edb118cb1ab2cc7eee0224f296c9baf97b73ba734db6a",
+    "probes/nsh-validation/DesktopPlugins.tsx": "1dd9dcce8b2c5050d55bd876eb6d2e563c23ce530cd4cfa901736e3c97b3f6ce",
+    "probes/nsh-validation/DesktopSettings.tsx": "3a467ddd70a448a4134ae38c2650d5eb1ede969b5a5a3e81ef9fc3e4775cf6d0",
+    "probes/nsh-validation/DesktopSkills.tsx": "694dc8a43de63cc894efde8cbee7b598bac87b5dcd481238de38869ffff1dd96",
+    "probes/nsh-validation/DesktopView.tsx": "90cfe68c5af11876e82f5cefc66ef550a555d38e8dda5c898341d23be300051c",
+    "probes/nsh-validation/computer-plugin-source.test.mjs": "02a9f7619527d2b9641d1cafbd7b73c66d8b60eb7788469181a0fc1a51d8fb15",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "a4433e36e96ce7721b61b6eed2bf32d6ef1881d1c324be1bafcd385df4c51ec3",
+    "probes/nsh-validation/desktop-computer-plugin.mjs": "ec701a15de4d0fd8adfba023dda154565068e330d86a9fb2779f86f319f477a6",
+    "probes/nsh-validation/desktop-contract.ts": "c43031a68fa21c691cbf43e5967d4451cac293f439ea09cda7c5ad63873a0eb5",
+    "probes/nsh-validation/desktop-conversation-flow.test.mjs": "0a0e23550470dcea6597450288c131c012e7eab4cb854823ed0a96b7cdd20800",
+    "probes/nsh-validation/desktop-conversation-history.test.mjs": "613de65963cd8fad2e1df05fac9104129a6d1300b0ce881aab4dd092a8e88ce9",
+    "probes/nsh-validation/desktop-extensions.mjs": "5204bbe897268ef8b1fbeb40ebf2ba6f22d764374d353f13e8894a68895530a4",
+    "probes/nsh-validation/desktop-extensions.test.mjs": "a8f3869aa16b94cce4df16f593e38ea3bb6b9ff112c13e5364eedef543736b64",
+    "probes/nsh-validation/desktop-goal-events.mjs": "fd9b91cc5ea8d9f4e667494ea34bbac76843d927e1c3467b3c9c3133a9635030",
+    "probes/nsh-validation/desktop-goal-stream.test.mjs": "4218a87e855c85efdf84322a8cd949be04915de998ac5a951e91d4663b2816e7",
+    "probes/nsh-validation/desktop-host.mjs": "44ca2be96809b197431c366d39ab0662343e8426e32f19eb2458dcc11cdb4ff0",
+    "probes/nsh-validation/desktop-live-models.test.mjs": "640896662c5018feb6d559ba1d31342db2d70464b4240a9d6a6ad068520eb960",
+    "probes/nsh-validation/desktop-management-check.tsx": "3ec9fb0ea93ca4691c649b62a48f8290cc04f114f6d7b3be30b621f3cbe77e76",
+    "probes/nsh-validation/desktop-management-fixture.ts": "2756ca971898cceb49f76af0933f2a693bafbffdc5b74d2b7197445fcb419777",
+    "probes/nsh-validation/desktop-management.test.mjs": "b1956d1a7c7939abe9cfede87b9448b79fa26f50def8bfeab7289680c6e12b7a",
+    "probes/nsh-validation/desktop-message-rows.test.mjs": "af374abfd2a6cb9bf909566ccea928cc08464deb610575b53c2acad2f9dfc509",
+    "probes/nsh-validation/desktop-package-stdio.mjs": "f3fef716ac1e96ceb4d26bcadaa79f5478ce13f5b663cf49b582c2dcc8e4e2d0",
+    "probes/nsh-validation/desktop-package.mjs": "bc7bb08eea4198b02537b839a19f0cb8bb4923e612553394bb625bbf0fb80bf9",
+    "probes/nsh-validation/desktop-session-controller.ts": "6117599daa59f02faca4955120440e564dca113ac1c4f755b9c48b096a27447d",
+    "probes/nsh-validation/desktop-theme.ts": "76ab4972e49c3ec4848f817f18486374b04fa9e7b6561955c56915be39bf601e",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "13368ee3a3532d7cb288f6bf3b890e87f981e846f5c0fcd3e6ce0e803b810d94",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "057f2869dfe8473dfa1a331f8f6257df55e28dd1cb5d4be4bc3a9dc0921dd5e7",
+    "services/agent/store.mjs": "5d02860bea51d172dae6cddbed178c0a2efd382a2b18677b9f9f115a3048c976",
+    "tests/nsh_composer_provenance.py": "cf7668c22893bb62dfc3abd27cbabba8fd1fc3bca00d67cf889a20e5736d81a6",
+    "tests/test_nsh_desktop_appkit_chat.py": "a1f4620506a7cbf5a2f49843a0e066958001100469042e41ea78f2e2152cc482",
+    "tests/test_nsh_desktop_appkit_package.py": "bfcbc74850df5485b689e9ccf5020e6e2a742debdbb95258c6f4aff3ad5102bb",
+    "tests/test_nsh_goal_mode.py": "d1c9e0ac6c53ce42bd5cf1bbe115522258ca8126ef8480d8aa65db477ac22d32",
+    "tests/test_nsh_style_fix.py": "9b36fb89c7a9d6182b97ba82a10b916c87c3f66f1fbc9a84ed2f1098a8df140e"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 376646,
+      "sha256": "4f07e3fe947c6e23f8c80be4aeece3fd01637f477455a02f2ebaeba20e5c245a"
+    },
+    "apps/electron/computer-use-helper.swift": {
+      "bytes": 17410,
+      "sha256": "b38d4fc33693acb510ad98e6f7bde6aa7e9f9b23f74fad605891ca5cecc497ec"
+    },
+    "apps/electron/plugin/host.js": {
+      "bytes": 8057,
+      "sha256": "1bb2980b0bd2cfca61e3dc350d6c49609a2ce2f5e35ed57e41eac340538ee731"
+    },
+    "apps/electron/prepare-local.mjs": {
+      "bytes": 11192,
+      "sha256": "bc1f257562595c3c670bab4239a21338b575921da2b933a02af9eb1a7a9a9bf9"
+    },
+    "docs/evidence/desktop/computer-use-skills-acceptance-pending.md": {
+      "bytes": 2915,
+      "sha256": "c65442b3a42d852839ea19fe4bc662f555e67110637f293f06d92c683b2dbbe1"
+    },
+    "docs/superpowers/plans/2026-12-01-codex-conversation-flow.md": {
+      "bytes": 3691,
+      "sha256": "8ca1ae13c3ec31c7f279e7f918f4bdb6a825def20c4ab0de4ba3d5428d353e7e"
+    },
+    "docs/superpowers/plans/2026-12-01-computer-use-skills.md": {
+      "bytes": 2082,
+      "sha256": "35a458a370fdb497afc98befd544b051a5d51d0bb2063bab3ef2cfc44c9cd32a"
+    },
+    "docs/superpowers/specs/2026-12-01-codex-conversation-flow-design.md": {
+      "bytes": 1860,
+      "sha256": "1297b8157d5fb4bb1fbfc41241a75d5ba73eec983f0fa7f3100383f7a0f4db42"
+    },
+    "docs/superpowers/specs/2026-12-01-computer-use-skills-design.md": {
+      "bytes": 3112,
+      "sha256": "af8843123a79a51953a51d0469632d66a7021c115566a5b19efbedb5e6305e00"
+    },
+    "operatelog.md": {
+      "bytes": 1147898,
+      "sha256": "06dd61e30ca39c1ef877964d5701e2026ad3983c30e0871b8d0c1e2a14c2bd02"
+    },
+    "packages/pi-runtime/computer-client.mjs": {
+      "bytes": 4854,
+      "sha256": "14bb464b9deb2d247da7b3e8d71ccea582a8242e3870655c7ad258a57e86ce2a"
+    },
+    "packages/pi-runtime/computer-tools.mjs": {
+      "bytes": 8911,
+      "sha256": "9c64bec45a7b044732c5dbd0eb746ad0d185cd72910de252e3f15f4bff019c76"
+    },
+    "packages/pi-runtime/computer-tools.test.mjs": {
+      "bytes": 2884,
+      "sha256": "638e56f2284f7deee75349943afe46887e1e676b3fa60f525ad769bab1277380"
+    },
+    "packages/pi-runtime/desktop-tools.test.mjs": {
+      "bytes": 42371,
+      "sha256": "27c615bd221ff1415c8001eb7a0812cbbbecd7c1ee0b1e58143ec4fb3af3c20e"
+    },
+    "packages/pi-runtime/goal-runtime.mjs": {
+      "bytes": 10199,
+      "sha256": "11c6cd221395b291e1bb7f53a13544907492396bf1c1b883b7707c409162599b"
+    },
+    "packages/pi-runtime/goal-runtime.test.mjs": {
+      "bytes": 10408,
+      "sha256": "3d64bb19ea76d4bbd0a67bf8fed5cbfd75788e2dc0b9bc9b7096baed1124d98e"
+    },
+    "packages/pi-runtime/goal-sdk.test.mjs": {
+      "bytes": 4790,
+      "sha256": "0f636793839ce29dd168ee08baaccc3aa7a65575ab96317212b0e300b478e49b"
+    },
+    "packages/pi-runtime/managed-process.mjs": {
+      "bytes": 1951,
+      "sha256": "9c6e2b3e2075388a64a33baaed33ce7bee6ba0d778e5f81a7148bd474c100cbb"
+    },
+    "packages/pi-runtime/sdk-runtime.mjs": {
+      "bytes": 23639,
+      "sha256": "18555976518d42870d1a9c27ac0cb6049486d66e7f705136519a3683b913730c"
+    },
+    "packages/pi-runtime/skill-sdk.test.mjs": {
+      "bytes": 3181,
+      "sha256": "ddd4bc5a22edaf133fa6fb13a9685774ab4bd7cd4cab5b857c9da2b8f7e78c31"
+    },
+    "packages/pi-runtime/skill-store.mjs": {
+      "bytes": 17047,
+      "sha256": "3270dd9a28bb1e3b838b4f7ae673fe047b58c640c71c7b5c011c55cd8996346c"
+    },
+    "packages/pi-runtime/skill-store.test.mjs": {
+      "bytes": 4120,
+      "sha256": "4ac7038987f878c38e20054d0eed1f55643e5eb45159d6f2af19f525cd0ad04a"
+    },
+    "packages/pi-runtime/tool-policy.mjs": {
+      "bytes": 7496,
+      "sha256": "bf9559bd42a86473d53edb118cb1ab2cc7eee0224f296c9baf97b73ba734db6a"
+    },
+    "probes/nsh-validation/DesktopPlugins.tsx": {
+      "bytes": 6374,
+      "sha256": "3083f3139108775069223fa8f6f0d65c6902fdc6c3620c91fc085cc1a27a7071"
+    },
+    "probes/nsh-validation/DesktopSettings.tsx": {
+      "bytes": 41438,
+      "sha256": "3a467ddd70a448a4134ae38c2650d5eb1ede969b5a5a3e81ef9fc3e4775cf6d0"
+    },
+    "probes/nsh-validation/DesktopSkills.tsx": {
+      "bytes": 5891,
+      "sha256": "6ec5b024f465285fc708a00c0c3bf8942cb27d48daa891aaf5d9c16647b44e50"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 135008,
+      "sha256": "90cfe68c5af11876e82f5cefc66ef550a555d38e8dda5c898341d23be300051c"
+    },
+    "probes/nsh-validation/computer-plugin-source.test.mjs": {
+      "bytes": 1842,
+      "sha256": "3bbead48482c63c6ef5cdea21c12417cf1a144949ad8cc291e399bd661b3febd"
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "bytes": 8721,
+      "sha256": "a4433e36e96ce7721b61b6eed2bf32d6ef1881d1c324be1bafcd385df4c51ec3"
+    },
+    "probes/nsh-validation/desktop-computer-plugin.mjs": {
+      "bytes": 2202,
+      "sha256": "ec701a15de4d0fd8adfba023dda154565068e330d86a9fb2779f86f319f477a6"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 14919,
+      "sha256": "c43031a68fa21c691cbf43e5967d4451cac293f439ea09cda7c5ad63873a0eb5"
+    },
+    "probes/nsh-validation/desktop-conversation-flow.test.mjs": {
+      "bytes": 5355,
+      "sha256": "0a0e23550470dcea6597450288c131c012e7eab4cb854823ed0a96b7cdd20800"
+    },
+    "probes/nsh-validation/desktop-conversation-history.test.mjs": {
+      "bytes": 2768,
+      "sha256": "613de65963cd8fad2e1df05fac9104129a6d1300b0ce881aab4dd092a8e88ce9"
+    },
+    "probes/nsh-validation/desktop-extensions.mjs": {
+      "bytes": 4896,
+      "sha256": "5204bbe897268ef8b1fbeb40ebf2ba6f22d764374d353f13e8894a68895530a4"
+    },
+    "probes/nsh-validation/desktop-extensions.test.mjs": {
+      "bytes": 2017,
+      "sha256": "a8f3869aa16b94cce4df16f593e38ea3bb6b9ff112c13e5364eedef543736b64"
+    },
+    "probes/nsh-validation/desktop-goal-events.mjs": {
+      "bytes": 2962,
+      "sha256": "fd9b91cc5ea8d9f4e667494ea34bbac76843d927e1c3467b3c9c3133a9635030"
+    },
+    "probes/nsh-validation/desktop-goal-stream.test.mjs": {
+      "bytes": 3041,
+      "sha256": "4218a87e855c85efdf84322a8cd949be04915de998ac5a951e91d4663b2816e7"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 52992,
+      "sha256": "44ca2be96809b197431c366d39ab0662343e8426e32f19eb2458dcc11cdb4ff0"
+    },
+    "probes/nsh-validation/desktop-live-models.test.mjs": {
+      "bytes": 15898,
+      "sha256": "640896662c5018feb6d559ba1d31342db2d70464b4240a9d6a6ad068520eb960"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 33827,
+      "sha256": "3ec9fb0ea93ca4691c649b62a48f8290cc04f114f6d7b3be30b621f3cbe77e76"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 16406,
+      "sha256": "2756ca971898cceb49f76af0933f2a693bafbffdc5b74d2b7197445fcb419777"
+    },
+    "probes/nsh-validation/desktop-management.test.mjs": {
+      "bytes": 39550,
+      "sha256": "d4745d17452e8f6e07289af8ff8a78a598c562a728073e477dfc285e50110fa5"
+    },
+    "probes/nsh-validation/desktop-message-rows.test.mjs": {
+      "bytes": 4760,
+      "sha256": "af374abfd2a6cb9bf909566ccea928cc08464deb610575b53c2acad2f9dfc509"
+    },
+    "probes/nsh-validation/desktop-package-stdio.mjs": {
+      "bytes": 2037,
+      "sha256": "f3fef716ac1e96ceb4d26bcadaa79f5478ce13f5b663cf49b582c2dcc8e4e2d0"
+    },
+    "probes/nsh-validation/desktop-package.mjs": {
+      "bytes": 6147,
+      "sha256": "bc7bb08eea4198b02537b839a19f0cb8bb4923e612553394bb625bbf0fb80bf9"
+    },
+    "probes/nsh-validation/desktop-session-controller.ts": {
+      "bytes": 14558,
+      "sha256": "6117599daa59f02faca4955120440e564dca113ac1c4f755b9c48b096a27447d"
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "bytes": 15398,
+      "sha256": "76ab4972e49c3ec4848f817f18486374b04fa9e7b6561955c56915be39bf601e"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 19550,
+      "sha256": "13368ee3a3532d7cb288f6bf3b890e87f981e846f5c0fcd3e6ce0e803b810d94"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 21656,
+      "sha256": "057f2869dfe8473dfa1a331f8f6257df55e28dd1cb5d4be4bc3a9dc0921dd5e7"
+    },
+    "services/agent/store.mjs": {
+      "bytes": 27631,
+      "sha256": "5d02860bea51d172dae6cddbed178c0a2efd382a2b18677b9f9f115a3048c976"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 9578,
+      "sha256": "a95efdc1c5a5525c7d3c664c518dd4995939e464b06e471f01712fea73b827d0"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 47211,
+      "sha256": "513e0501a28defae866ff437c19a0f16adcaf832b3288642adf32312f63decdb"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 8442,
+      "sha256": "17c020211df887ca040c33c24eb527a017bb794ce6f5cbf691865eb2e6fcfd3d"
+    },
+    "tests/test_nsh_goal_mode.py": {
+      "bytes": 2756,
+      "sha256": "d1c9e0ac6c53ce42bd5cf1bbe115522258ca8126ef8480d8aa65db477ac22d32"
+    },
+    "tests/test_nsh_style_fix.py": {
+      "bytes": 3388,
+      "sha256": "9b36fb89c7a9d6182b97ba82a10b916c87c3f66f1fbc9a84ed2f1098a8df140e"
+    }
+  },
+  "addedInputs": {},
+  "validation": {
+    "focused": "19/19",
+    "core": "480 passed, 0 failed, 1 skipped",
+    "electronFirst": "132 passed, 1 child timeout, 10 skipped",
+    "electronSerial": "133 passed, 0 failed, 10 skipped",
+    "swift": "warnings-as-errors compile passed",
+    "nativePassive": "artifacts/computer-skills-recheck/native-passive.json",
+    "nativeManagement": "artifacts/nsh-validation/desktop-theme/run-t5BvMB/result.json",
+    "nativeManagementResult": "27/27 synthetic UI; no PI task",
+    "docs": "276/276 (docs-recheck.log); final log/plan append rechecked separately",
+    "docsFirst": "274 passed, 2 missing successor chain failures; fixed and rechecking"
+  },
+  "pending": [
+    "actual AX background input and stale controls",
+    "screen and accessibility grants/revocation",
+    "foreground and pointer coexistence",
+    "idle CPU/memory",
+    "current isolated release package",
+    "final artwork acceptance"
+  ],
+  "installed": false,
+  "committed": false,
+  "pushed": false,
+  "localUpdate": {
+    "previousInputs": {
+      "PLAN.md": "4f07e3fe947c6e23f8c80be4aeece3fd01637f477455a02f2ebaeba20e5c245a",
+      "apps/electron/plugin/host.js": "1bb2980b0bd2cfca61e3dc350d6c49609a2ce2f5e35ed57e41eac340538ee731",
+      "apps/electron/prepare-local.mjs": "bc1f257562595c3c670bab4239a21338b575921da2b933a02af9eb1a7a9a9bf9",
+      "operatelog.md": "06dd61e30ca39c1ef877964d5701e2026ad3983c30e0871b8d0c1e2a14c2bd02"
+    },
+    "inputs": {
+      "PLAN.md": {
+        "bytes": 378380,
+        "sha256": "82b77ca9f5cba2e6f2ad05167af0eef7103098822ea08c046e21196c005f3915"
+      },
+      "apps/electron/plugin/host.js": {
+        "bytes": 7975,
+        "sha256": "aa40af3b5be46018fab521b08b915faa43077cd30ecb68fed3adf70dd3ada19f"
+      },
+      "apps/electron/prepare-local.mjs": {
+        "bytes": 10853,
+        "sha256": "bc46ae48cdf3d27c51cf1740545b9eb01e11fd5e8ce7b4cbf1223275af2fe48f"
+      },
+      "operatelog.md": {
+        "bytes": 1151060,
+        "sha256": "2d19a8722ac1d05bbdb305b70c3ac171a11aa46792b598eb7e9140cd2557d70c"
+      }
+    },
+    "reason": "Authorized NSH installation log/plan and removal of legacy Electron background wiring; installed NSH payload sources unchanged."
+  },
+  "installationEvidence": "docs/evidence/desktop/nsh-conversation-plugins-installed.json"
+}

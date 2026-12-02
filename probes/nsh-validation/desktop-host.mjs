@@ -12,6 +12,7 @@ import { desktopCommandPreview } from '../../services/agent/timeline-view.mjs';
 import { desktopFixtureModels, startDesktopModelFixture } from './desktop-model-fixture.mjs';
 
 import { readDesktopUsage } from './desktop-usage.mjs';
+import { desktopExtensions } from './desktop-extensions.mjs';
 import { goalPublicEvents } from './desktop-goal-events.mjs';
 import { desktopTaskStatistics } from './desktop-statistics.mjs';
 import { workspaceAttachment, workspaceDirectory, workspaceLink, workspacePreview, workspaceReveal } from './desktop-workspace-files.mjs';
@@ -83,7 +84,7 @@ function revealChatTarget(target) {
  * selected in its native panel; it is not an operation exposed with a TSX path.
  * Keep trustedProjects and close outside the renderer; expose only call via a private pipe.
  */
-export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, workspaceFolders = false, revealLink = revealChatTarget, runGoal = runDesktopTeamGoal } = {}) {
+export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B'], run = runDesktopPi, liveModels, profileDir, desktopHelperPath, computerHelperPath, workspaceFolders = false, revealLink = revealChatTarget, runGoal = runDesktopTeamGoal } = {}) {
   if (!Array.isArray(projectNames) || projectNames.length < 1) throw new Error('Invalid trusted registry');
   projectNames.forEach(title);
   const lease = profileDir === undefined ? null : await leaseDesktopProfile(profileDir);
@@ -185,8 +186,9 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
     function executionSettings() {
       const saved = JSON.parse(store.getSetting('desktop.execution') ?? '{}');
       return { mode: saved.mode === 'danger-full-access' ? saved.mode : 'workspace-write',
-        desktopEnabled: saved.desktopEnabled === true && Boolean(desktopHelperPath), desktopAvailable: Boolean(desktopHelperPath) };
+        desktopEnabled: extensions.enabled(), desktopAvailable: extensions.available() };
     }
+    const extensions = desktopExtensions({ store, dataDir, computerHelperPath, project });
     const directory = () => modelServices ? modelServices.catalog() : catalog;
     const metadata = id => JSON.parse(store.getSetting(`desktop.session.${id}`) ?? '{}');
     const saveMetadata = (id, value) => store.setSetting(`desktop.session.${id}`, JSON.stringify(value));
@@ -241,7 +243,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           .filter(m => m.taskId === null && ['user', 'assistant'].includes(m.role))
           .map(m => ({ role: m.role, text: m.content, timestamp: Date.parse(m.createdAt) })) } : undefined,
         permissions: { getMode: () => policy.mode },
-        ...(policy.desktopEnabled && { desktop: { helperPath: desktopHelperPath } }),
+        ...(extensions.available() && { desktop: { helperPath: computerHelperPath, mode: 'background', isEnabled: extensions.enabled } }),
         sessionPolicy: { allowedTools, allowDesktopTools: policy.desktopEnabled } };
       try {
         const execute = async () => {
@@ -271,7 +273,11 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         journal.configured = undefined;
       }
       journal.statistics.observe(event);
-      if (journal.goal) {
+      if (journal.goal || history) {
+        if (journal.goal && event.type === 'task_state' && event.payload.status === 'succeeded') {
+          const answer = store.taskAnswer(event.taskId);
+          if (typeof answer === 'string') for (const item of goalPublicEvents('text_delta', { delta: answer, phase: 'verified', round: journal.goal.round })) store.appendEvent(event.taskId, 'desktop_public', item);
+        }
         for (const item of goalPublicEvents(event.type, event.payload, journal.configured?.apiKey ?? liveModels?.routes.get(journal.modelId)?.apiKey)) {
           store.appendEvent(event.taskId, 'desktop_public', item);
         }
@@ -334,7 +340,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             .slice(offset, offset + pageSize).map(projectView);
           const end = offset + projects.length;
           return { projects, ...(end < trustedProjects.length && { nextOffset: end }),
-            ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true } : {}),
+            ...(canAdopt && { workspaceFolders: true }), models: directory(), ...(migrated && { workspaceMigration: true }), ...(history ? { teamGoals: true, desktopManagement: true, backgroundTasks: true, desktopSkills: true, computerUsePlugin: true } : {}),
           };
         }
         case 'projects.adopt': {
@@ -547,6 +553,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           return { sessions: sessionList(p.projectId, trusted) };
         }
         case 'models.manage': {
+          if (history && extensions.accepts(p?.action)) return extensions.dispatch(p);
           if (!modelServices) reject('unsupported_method');
           if (p?.action === 'execution-status') {
             exact(p, ['action']);
@@ -554,18 +561,15 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           }
           if (p?.action === 'execution-permissions') {
             exact(p, ['action']);
-            if (!desktopHelperPath) return { desktopPermissions: { status: 'unavailable' } };
-            return import('../../packages/pi-runtime/desktop-tools.mjs')
-              .then(({ readDesktopPermissions }) => readDesktopPermissions(desktopHelperPath, { timeoutMs: 4000 }))
-              .then(({ screenCaptureGranted, accessibilityGranted }) => ({
-                desktopPermissions: { status: 'ready', screenCaptureGranted, accessibilityGranted },
-              }))
-              .catch(() => ({ desktopPermissions: { status: 'unknown' } }));
+            if (!computerHelperPath) return { desktopPermissions: { status: 'unavailable' } };
+            return extensions.status().then(status => ({ desktopPermissions: status.permissions ? { status: 'ready', ...status.permissions } : { status: status.available ? 'unknown' : 'unavailable' } }));
           }
           if (p?.action === 'execution-save') {
             exact(p, ['action', 'mode', 'desktopEnabled']);
             if (!['workspace-write', 'danger-full-access'].includes(p.mode) || typeof p.desktopEnabled !== 'boolean' ||
-                (p.desktopEnabled && !desktopHelperPath)) reject('invalid_request');
+                (p.desktopEnabled && !extensions.available())) reject('invalid_request');
+            store.setSetting('desktop.computer-plugin', JSON.stringify({ enabled: p.desktopEnabled }));
+            if (!p.desktopEnabled && computerHelperPath) return import('../../packages/pi-runtime/computer-tools.mjs').then(async ({ stopComputerTools }) => { await stopComputerTools(computerHelperPath); store.setSetting('desktop.execution', JSON.stringify({ mode: p.mode, desktopEnabled: false })); return { execution: executionSettings() }; });
             store.setSetting('desktop.execution', JSON.stringify({ mode: p.mode, desktopEnabled: p.desktopEnabled }));
             return { execution: executionSettings() };
           }
@@ -633,7 +637,8 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
                 files: changes.files.slice(0, 12), limited: changes.limited || changes.files.length > 12,
               };
             }
-            delete message.taskId;
+            // Only advertise records that can be read without the old in-memory journal.
+            if (store.getSetting('desktop.events-version.' + message.taskId) !== '1') delete message.taskId;
           }
           const last = store.latestTask(p.sessionId);
           const retryTaskId = last && ['failed', 'cancelled', 'interrupted'].includes(last.status) &&
@@ -723,8 +728,9 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
             onCreate: t => {
               if (goal) {
                 saveDesktopGoal(store, p.sessionId, Object.assign(goal, { taskId: t.id }));
-                store.setSetting('desktop.events-version.' + t.id, '1');
+                // Goal state is saved above; public projection is also retained for ordinary desktop tasks.
               }
+              if (goal || history) store.setSetting('desktop.events-version.' + t.id, '1');
               if (history) store.setSetting(receiptKey, JSON.stringify({
                 id: t.id, projectId: p.projectId, opening, teamGoal: p.teamGoal, imageBatch: p.imageBatch, modelId, reasoningEffort, retryOf: p.retryOf,
               }));
@@ -806,7 +812,7 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
         await adoption?.catch(() => {});
         const drained = await scheduler.shutdown({ timeoutMs: 15000 });
         if (!drained.drained) throw new Error('Desktop drain incomplete; state retained');
-        await fixture?.close(); imported?.close(); history?.close(); store.close(); await release();
+        await extensions.close(); await fixture?.close(); imported?.close(); history?.close(); store.close(); await release();
       })();
       return closing;
     }
