@@ -3970,3 +3970,15 @@
 - N01-D12中间复验：完整核心493项492通过0失败1跳过（queue-core-all.log），旧Electron兼容133通过10跳过（queue-electron.log）；原生仍在运行。文档首轮1项失败（queue-docs.log），历史审计断言只认识“停止/发送”两态图标，未覆盖用户本次要求的排队第三态；更新严格三态断言并额外检查独立停止入口及主按钮先入队分支，保留原icon-stop/icon-send标识及旧失败记录，不放宽为任意图标存在。
 
 - N01-D12最终源码验收：NSH原生41/41（queue-native-all.log，35项现有管理回归+6项队列验收），完整核心493项492通过0失败1跳过（非本机架构pruning分支，queue-core-all.log），定向单元10/10，NSH check通过；旧Electron兼容133通过10跳过；文档276/276（queue-docs-fixed.log）。原生浅/深色680/1240窗完成编辑切换保留、停止后编辑/手动继续、状态不明暂停、目标Enter/主发送、切换项目后台FIFO并保持当前选择、满队列不误停止且保留新输入。已查看goal-two-queued-above-editor.png核对逐条文字位于输入区域上方，队列模型/档位快照与调用记录一致；均为隔离合成任务，不使用真实凭据。截图复制到artifacts/computer-skills-recheck/queue-goal.png、queue-dark-edit.png、queue-full.png。最终计划/日志/摘要同步后以queue-docs-final.log复查，随后按唯一说明提交推送并核对远端。正式应用尚未更新；图片/文件仍不支持排队，维持独立草稿保留，未新增跨重启队列或撤回已发送任务功能。
+
+
+## 2026-12-03 11:08:33 +08:00｜N01-D7—D12 授权安装NSH新版并核验数据
+
+- 修改或新增内容：按用户“安装更新吧”明确授权，构建源码1d0fe10的非fixture候选pCWEkv，独立更新进程沿用既有NSH路径及dev.muma.probe.nsh.appkit.chat标识，停机备份后仅换程序，启动一次。包含D7—D12源码改动，重点为草稿保留和后续文字排队；本机安装ZIP同步。
+- 遇到的难题：本机Python旧SQLite对冷WAL格式常规只读查询报unable to open，不能据此误判数据库丢失；目标在新窗口启动后正常继续，进度保存在settings导致过严字节比较拦截清理；只读复核SQL还误用了project_id。
+- 处理方式：确认应用已退出、无活动task、无WAL文件，再以immutable冷只读检查，并改用与应用兼容的Node24只读事务逐行哈希，完整备份逐文件对照。后续异常均先保留旧包/备份，不重复安装/启动；只读定位唯一变化为原目标进度，验证目标身份/原文/模型与其他设置不变，再继续。查询按实际schema修正projectId，未修改用户数据库/密钥来通过验收。
+- 验证结果：构建/解包/重定位/深度严格签名通过，包81405495字节、bundle241568KiB、缓存离线依赖下载0，内置Node24.15.0/PI；同路径代码树与候选一致，原皮肤/图标/启动资源一致。初检10项目14会话1936消息131任务（无排队/运行task），启动全历史表行指纹保留；GUI旧会话、模型列表和默认组合控件可见，返回原聊天。最终只读确认旧消息/ID/项目归属保留、非目标设置及凭据字节/0600权限不变，原目标正常恢复为1937消息132任务（1项运行），未为验收提交聊天。仅1个正式App和Host，独立回执complete/ok/dataVerified/cleanup均true；确认GUI和模型后，仅本次备份/旧包已清理。
+- 遗留问题：未新增系统权限、未作资源占用基准、未承诺其他架构/最低系统。队列仍仅文字/内存，不跨重启；不把源码41项合成界面测试冒充真实远程请求。此前完整核心492通过1跳过、原生41/41、文档276/276适用于已安装源码；本轮未改运行时代码，安装记录与计划同步后重跑文档和差异检查。
+- 对应 Git 提交：唯一说明 `docs(N01-D12): record verified NSH queue and draft installation`；查询 `git log --oneline --grep='record verified NSH queue and draft installation'`。收尾通过后提交推送并核对远端，不虚构提前哈希。脱敏证据docs/evidence/desktop/nsh-queue-drafts-installed.json，本机回执artifacts/nsh-deploy-d12-20261203/result.json；不将凭据或用户聊天正文写入日志。
+
+- N01-D12安装收尾：`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 276/276通过（artifacts/nsh-deploy-d12-20261203/docs.log），`git diff --check`通过；独立更新回执已确认为complete/ok/cleanup，正式NSH窗口与模型已核对。补记同步后再次文档复核，运行时代码仍为已验证1d0fe10，随后仅提交安装记录并推送，远端HEAD一致性作为推送完成依据。

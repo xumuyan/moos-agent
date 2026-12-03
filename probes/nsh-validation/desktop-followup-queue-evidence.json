@@ -150,5 +150,30 @@
       "bytes": 333583,
       "sha256": "8afd7baf921094a7831efafd33ef415c11b4ee781cbb2dcbb56b8ad3c53a8fe7"
     }
+  },
+  "localUpdate": {
+    "installed": true,
+    "installedEvidence": "docs/evidence/desktop/nsh-queue-drafts-installed.json",
+    "previousInputs": {
+      "PLAN.md": "7bf8756fc827c5224b1f1ea7354001ac8e6c42be8130d38978f3dbac61b4648e",
+      "operatelog.md": "e177a72fd2c90591c33208f9a6eb223ab149e6085fecd9ef25397d203fc36983"
+    },
+    "inputs": {
+      "PLAN.md": {
+        "bytes": 390451,
+        "sha256": "77689964d15a52767374e94236b32e01d083d1b568c8a933f0e1791e7888251d"
+      },
+      "operatelog.md": {
+        "bytes": 1175642,
+        "sha256": "7a69c0e6a9e0d4a5747afb20db9c3fe7fef1b7512e6ba98db948e11887dc38b5"
+      }
+    },
+    "commitSubject": "docs(N01-D12): record verified NSH queue and draft installation",
+    "validation": {
+      "docsPassed": 276,
+      "docsLog": "artifacts/nsh-deploy-d12-20261203/docs.log",
+      "finalLogAppendCheck": "artifacts/nsh-deploy-d12-20261203/docs-final.log",
+      "diffCheck": "passed"
+    }
   }
 }

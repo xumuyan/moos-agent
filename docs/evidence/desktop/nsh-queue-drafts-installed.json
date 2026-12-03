@@ -1,0 +1,87 @@
+{
+  "task": "N01-D7-D12 authorized NSH installation",
+  "installedAt": "2026-12-03 11:08:33 +08:00",
+  "authorization": "用户明确要求：安装更新吧",
+  "target": "~/Applications/沐码 NSH/沐码.app",
+  "identity": "dev.muma.probe.nsh.appkit.chat",
+  "sourceCommit": "1d0fe107bc8ade0120b9b1c090970ee5647d3a7b",
+  "previousDataCounts": {
+    "projects": 10,
+    "conversations": 14,
+    "messages": 1936,
+    "tasks": 131,
+    "usage_records": 0
+  },
+  "postGuiDataCounts": {
+    "projects": 10,
+    "conversations": 14,
+    "messages": 1937,
+    "tasks": 132,
+    "usage_records": 0
+  },
+  "verification": {
+    "allHistoricalRowsPreservedAtInitialLaunch": true,
+    "historicalMessagesIdsAndProjectOwnershipPreservedAfterGUI": true,
+    "nonGoalSettingsPreserved": true,
+    "goalIdentityObjectiveAndConfigurationPreserved": true,
+    "credentialsBytesAnd0600ModePreserved": true,
+    "protectedProfileFilesPreserved": true,
+    "artworkStartupAssetsAndIconPreserved": true,
+    "gui": {
+      "oldHistoryVisible": true,
+      "projectListVisible": true,
+      "existingModelListVisible": true,
+      "newDefaultModelEffortControlVisible": true,
+      "returnedToOriginalChat": true
+    },
+    "singleAppAndHost": true,
+    "independentInstaller": true,
+    "openCalledOnce": true,
+    "backupAndOldAppCleanedAfterVerification": true,
+    "archiveUpdated": true
+  },
+  "normalProgress": {
+    "existingGoalResumed": true,
+    "activeTasksAfterLaunch": 1,
+    "goalProgressMetadataChanged": 1,
+    "oldHistoryAndConfigurationUnchanged": true
+  },
+  "build": {
+    "release": "artifacts/nsh-validation/appkit-chat-interactive.pCWEkv/result.json",
+    "fixtureOnly": false,
+    "signature": "ad-hoc deep strict",
+    "zipBytes": 81405495,
+    "bundleKiB": 241568,
+    "runtimeDownloadBytes": 0,
+    "runtime": "bundled Node24.15.0/PI; cached offline dependencies",
+    "platform": "macOS arm64; local build only"
+  },
+  "priorChecks": {
+    "core": {
+      "pass": 492,
+      "skip": 1,
+      "fail": 0
+    },
+    "nshNativeSynthetic": {
+      "pass": 41,
+      "fail": 0
+    },
+    "docs": {
+      "pass": 276,
+      "fail": 0
+    }
+  },
+  "checkCorrections": [
+    "System Python read-only SQLite could not read the cold WAL-format database; immutable cold read and packaged-compatible Node24 read-only transactions passed without altering history.",
+    "Strict post-GUI settings comparison stopped cleanup on normal goal-progress metadata. Verified unchanged goal identity/objective/model and all other settings before continuing.",
+    "Post-GUI verifier initially used SQL project_id; checked schema and corrected it to projectId. No second replacement or launch."
+  ],
+  "excluded": [
+    "No real chat was submitted for testing. Existing goal resumed its original work.",
+    "No newly granted system permissions.",
+    "No cross-restart persistence for unsent drafts or queue.",
+    "No fresh CPU/RSS benchmark."
+  ],
+  "localResult": "artifacts/nsh-deploy-d12-20261203/result.json",
+  "commitSubject": "docs(N01-D12): record verified NSH queue and draft installation"
+}
