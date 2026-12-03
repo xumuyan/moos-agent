@@ -4066,3 +4066,15 @@
 
 - 2026-12-03 23:40:44 +08:00 最终源码验收：Node22执行完整串行核心命令 `node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs`，504项502通过0失败1取消1平台跳过（goal-time-core-complete.log）；取消项为旧browser bridge诊断15秒超时，同源码 `node --test --test-name-pattern="browser bridge diagnoses only its fixture" services/agent/provider-diagnostics.test.mjs` 1/1通过（goal-time-diagnostics-final.log）。先前adapter续聊、Swift管道、控制器及目标超时项在完整复验均通过，另有原样专项通过记录。单项续聊再次1/1通过（goal-time-resume-final.log），未改超时掩盖失败。
 - 同源码原生管理37/37、排队6/6、Electron兼容133通过10跳过，文档276/276（goal-time-docs-final.log）；最后计划/日志补记后再执行文档复核及diff检查。原生源码验收全部对应当前工作区，未安装或修改正式数据。候选和旧包签名、同标识、非fixture、原皮肤/三段片头内容相同已在预检核实。独立安装脚本已准备并语法检查，执行前仍复核活动任务。
+
+
+## 2026-12-03 23:55:18 +08:00 | N01-D16 NSH正式替换与数据核验
+
+- 修改或新增内容：按本会话更新授权，将源码3a157540ca9bf81f28754bdbd81203b11fb805a7的非fixture候选sVgShQ替换到既有NSH路径/标识，统一包含D13原文错误、D14终态收尾、D15原生Dock同步和D16累计用时。未改数据库结构、模型端点/凭据或目标内容。
+- 遇到的难题：CUA正常退出调用/随后库存读取超时；独立进程已确认旧App/Host退出，未强杀。首次更新open后完成数据核验，但GUI前观察到进程已退出；仅见exit handler日志、没有AppKitPI崩溃报告，原因未确立，不能推断用户/工具或代码。GUI绑定随后重新打开；总已知启动请求2次，未同时运行多个实例。Dock AX查找超时，未把API返回当正式数字可见证据。
+- 处理方式：执行前检查0活动任务、源/目标签名及标识、素材一致；更新由独立进程接手并记录handoff/result，正常退出后0700停机整份备份，核对数据库行指纹、模型/凭据/配置再同卷移包。只替换程序，未覆盖真实数据。未重复安装或备份；初次退出后读取日志，再通过CUA查看已安装版本并核对GUI。
+- 验证结果：独立result为complete/ok，签名deep strict、实际代码与候选一致，全历史表/ID/归属、非目标配置及目标身份、密钥字节和0600、原皮肤/图标/三段开屏保留；GUI旧历史、模型/默认档位、目标已记录用时/停止控制确认。11项目、15会话、1947消息、138任务及usage_records0保持；活动任务0，当前单App/Host。安装器open1次加GUI重开1次，真实模型新请求0。回执artifacts/nsh-deploy-d16-20261203/result.json；脱敏证据docs/evidence/desktop/nsh-goal-time-dock-installed.json。
+- 遗留问题：首次退出具体原因待查，未标成首次连续启动成功；正式Dock肉眼数字未核实，原生隔离2→1→0读回与正式窗口未显示失败重试已确认。旧目标只显示可记录用时，不补造之前暂停/恢复间隔。GUI与数据全部核验后仅清理本次停机备份和对应旧包，更新同目录ZIP为81407827字节，其他历史备份未触碰。
+- 对应 Git 提交：唯一说明 `docs(N01-D16): record NSH goal time and Dock installation verification`；查询 `git log --oneline --grep="record NSH goal time and Dock installation verification"`。本次仅证据/文档更新，Python检查及差异复核后提交推送核对远端，源码提交3a15754已与远端一致。
+
+- 本次安装证据的文档检查 `python3 -m unittest discover -s tests -v` 276/276通过（artifacts/nsh-deploy-d16-20261203/docs-final.log），差异检查通过；补记本句后以docs-complete.log最终复核。没有再构建/重复执行产品测试或重复安装，当前仅同步验收记录。

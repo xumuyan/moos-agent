@@ -20,12 +20,12 @@
   },
   "inputs": {
     "PLAN.md": {
-      "bytes": 395765,
-      "sha256": "3ab3a47d3399f3e30a2255eab38b06dc90dd4a2fef94fcd714664892ba7711da"
+      "bytes": 396573,
+      "sha256": "bfe4f4da9f2a0729cb2fc6f93fbfca2778ab05d493896a2d9e6fa8e9f9896b78"
     },
     "operatelog.md": {
-      "bytes": 1193976,
-      "sha256": "2267231230c6e85c7481c97e1f35ccc657baf9b2401541228d7a10f4a4ce85b4"
+      "bytes": 1196861,
+      "sha256": "a790589b6ffe5d3564d78810a4fdc0dfb664088f68986041f90cb97d7fe4f1f4"
     },
     "probes/nsh-validation/DesktopView.tsx": {
       "bytes": 142679,
@@ -100,10 +100,14 @@
     "docs/superpowers/specs/2026-12-03-nsh-goal-elapsed-design.md": {
       "bytes": 1897,
       "sha256": "7c15a9dee2564d5398f2c9a5ec67fa46a79c411de6bf41780de4988aea41fb41"
+    },
+    "docs/evidence/desktop/nsh-goal-time-dock-installed.json": {
+      "bytes": 2765,
+      "sha256": "eaf61376358621e01febddb02f27804f116c158ca3f87448de08f0b71cd8aed3"
     }
   },
   "validation": {
-    "status": "source and isolated acceptance verified; authorized formal installation pending",
+    "status": "installed and GUI/data verified; first exit cause and formal Dock visual remain unverified",
     "focused": {
       "pass": 25,
       "log": "artifacts/computer-skills-recheck/goal-time-focused.log",
@@ -146,7 +150,8 @@
       "installed": false
     },
     "formalInstallation": {
-      "status": "authorized, pending full verification"
+      "status": "installed and GUI/data verified; initial exit cause and formal Dock visual remain unverified",
+      "receipt": "docs/evidence/desktop/nsh-goal-time-dock-installed.json"
     },
     "core": {
       "tests": 504,
@@ -167,9 +172,16 @@
       "pass": 276,
       "log": "artifacts/computer-skills-recheck/goal-time-docs-complete.log"
     },
-    "diffCheckPassed": true
+    "diffCheckPassed": true,
+    "installationDocumentation": {
+      "pass": 276,
+      "log": "artifacts/nsh-deploy-d16-20261203/docs-complete.log"
+    }
   },
-  "installed": false,
-  "productionTouched": false,
-  "commitSubject": "feat(N01-D16): persist goal execution time across pause and resume"
+  "installed": true,
+  "productionTouched": true,
+  "commitSubject": "feat(N01-D16): persist goal execution time across pause and resume",
+  "installationReceipt": "docs/evidence/desktop/nsh-goal-time-dock-installed.json",
+  "sourceCommit": "3a157540ca9bf81f28754bdbd81203b11fb805a7",
+  "documentationCommitSubject": "docs(N01-D16): record NSH goal time and Dock installation verification"
 }

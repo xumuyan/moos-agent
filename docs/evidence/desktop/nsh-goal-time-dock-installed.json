@@ -1,0 +1,74 @@
+{
+  "task": "N01-D13-D16 authorized NSH installation",
+  "installedAt": "2026-12-03 23:55:18 +08:00",
+  "sourceCommit": "3a157540ca9bf81f28754bdbd81203b11fb805a7",
+  "authorization": "user requested replacement, then approved cumulative goal timing before combined update",
+  "target": "~/Applications/沐码 NSH/沐码.app",
+  "identity": "dev.muma.probe.nsh.appkit.chat",
+  "previousDataCounts": {
+    "projects": 11,
+    "conversations": 15,
+    "messages": 1947,
+    "tasks": 138,
+    "usage_records": 0
+  },
+  "postGuiDataCounts": {
+    "projects": 11,
+    "conversations": 15,
+    "messages": 1947,
+    "tasks": 138,
+    "usage_records": 0
+  },
+  "verification": {
+    "allHistoricalTablesPreserved": true,
+    "historicalIdsAndMessagesPreservedAfterGUI": true,
+    "credentialsBytesAnd0600ModePreserved": true,
+    "nonGoalSettingsAndGoalIdentityPreserved": true,
+    "protectedProfileFilesPreserved": true,
+    "artworkStartupAssetsAndIconPreserved": true,
+    "gui": {
+      "oldHistoryVisible": true,
+      "projectListVisible": true,
+      "existingModelListVisible": true,
+      "originalChatRestored": true,
+      "stoppedGoalClockVisible": true,
+      "legacyTimeLabeledAsRecorded": true,
+      "stoppedControlsCorrect": true,
+      "noBadgeRetryErrorVisible": true,
+      "dockVisualVerified": false,
+      "dockVisualReason": "Dock accessibility lookup timed out; native bridge 2/1/0 readback passed in isolated acceptance",
+      "unexpectedFirstLaunchExitObserved": true,
+      "subsequentGuiBindingLaunchObserved": true,
+      "concurrentInstances": 1
+    },
+    "singleAppAndHost": true,
+    "independentInstaller": true,
+    "backupAndOldAppCleanedAfterVerification": true,
+    "zipUpdated": true
+  },
+  "launches": {
+    "installerOpenRequests": 1,
+    "guiReopenAfterObservedExit": true,
+    "totalKnownLaunchRequests": 2,
+    "firstExitCauseEstablished": false,
+    "note": "first launch later observed exited; exit-handler logs present, no AppKitPI crash report found. GUI binding reopened it; later single-instance GUI and data checks passed. Not claimed as one continuous first-launch success."
+  },
+  "dock": {
+    "isolatedNativeReadback": [
+      2,
+      1,
+      0
+    ],
+    "formalVisualBadgeVerified": false,
+    "reason": "Dock accessibility lookup timed out; no badge retry error visible in installed window"
+  },
+  "activeTasksAfterLaunch": 0,
+  "zipBytes": 81407827,
+  "localReceipt": "artifacts/nsh-deploy-d16-20261203/result.json",
+  "platform": "arm64 macOS 27.2.1",
+  "limits": [
+    "no new real model request submitted for verification",
+    "legacy goal timing labels only the recorded current execution; missing prior intervals are not reconstructed",
+    "initial post-install exit cause remains unestablished"
+  ]
+}
