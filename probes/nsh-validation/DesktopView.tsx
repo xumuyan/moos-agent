@@ -783,7 +783,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     return !!current?.task && !isTerminal(current.task.status) &&
       !current.stopping && !submitting.has(sessionId) && !cancelling.has(sessionId);
   };
-  const stopMode = () => busy() || canStop();
+  const stopMode = () => canStop() || (busy() && !isTerminal(snapshot().current?.task?.status ?? ''));
   const queueIntent = () => (busy() || hasQueuedRows()) && !!draft().trim();
   const pickerDisabled = () => switchingSession() !== 'idle' || blocked() || uploading() || !catalog();
   const queueHeld = () => queue.paused(pickerScope()) || !nextTurnReady(snapshot().current);

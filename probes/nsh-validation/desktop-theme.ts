@@ -142,9 +142,9 @@ export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; 
     if (start < 0) { output.push(...parts.map(p => p.row)); return; }
     const anchor = rows[start].key ?? `turn-${start}`;
     const error = last ? finish.error : '';
-    const rawState = parts.findLast(p => p.row.role === '状态')?.row.body ?? (last ? finish.state : undefined);
-    const live = last && finish.live;
-    const terminal = !live && ['succeeded', 'failed', 'cancelled', 'interrupted'].includes(rawState ?? '');
+    const rawState = (last ? finish.state : undefined) ?? parts.findLast(p => p.row.role === '状态')?.row.body;
+    const terminal = ['succeeded', 'failed', 'cancelled', 'interrupted'].includes(rawState ?? '');
+    const live = last && finish.live && !terminal;
     const finalIndex = parts.findLastIndex(p => !['状态', '目标状态'].includes(p.row.role));
     const groups: { value: TurnActivity; row: TurnRow }[] = [];
     const tools = new Map<string, Operation>();
@@ -189,7 +189,7 @@ export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; 
       row.body = JSON.stringify(value);
     }
     let label = error ? '执行失败' : turnStatuses[rawState ?? ''] ?? '';
-    let animate = false, detail = '';
+    let animate = false, detail = last && finish.live && terminal ? '正在读取剩余执行记录…' : '';
     if (live) {
       if (finish.stopping) label = '正在停止';
       else if (latest?.phase === 'waiting' || latest?.phase === 'recovering') { label = latest.phase === 'waiting' ? '等待恢复' : '正在恢复'; }

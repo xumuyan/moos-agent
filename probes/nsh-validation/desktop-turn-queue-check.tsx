@@ -60,7 +60,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await app.press('id:fixture-success');
     await app.waitUntil(() => state(app).trace.includes('terminal with backlog'));
     expect(state(app).submissions.length).toBe(1);
-    expect(app.shows('id:icon-stop')).toBe(true);
+    expect(app.shows('id:icon-stop')).toBe(false);
+    expect(app.shows('id:icon-send')).toBe(true);
     expect(app.enabled('id:primary-action')).toBe(false);
     await app.press('id:fixture-drain');
     await app.waitUntil(() => state(app).trace.includes('first drained'));

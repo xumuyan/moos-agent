@@ -50,3 +50,14 @@ test('failed and stopped operations are not marked successful when their owner d
  assert.equal(group(failed).state,'有操作失败');assert.equal(group(failed).operations[0].state,'error');
  const stopped=show([tool('tool_start','a','bash',1)],'cancelled');assert.equal(group(stopped).operations[0].state,'stopped');assert.equal(group(stopped).activeCommand,'');
 });
+
+test('authoritative terminal state stops loading and overrides older running events while records drain',()=>{
+ for(const [state,label]of [['cancelled','已停止'],['interrupted','已中断'],['failed','执行失败'],['succeeded','已完成']]){
+  const rows=show([tool('tool_start','a','bash',1),{role:'状态',body:'running'}],state,{live:true,stopping:true});
+  assert.equal(status(rows).label,label);assert.equal(status(rows).active,false);
+  assert.equal(status(rows).detail,'正在读取剩余执行记录…');
+  assert.equal(group(rows).activeCommand,'');
+ }
+ assert.equal(status(show([],'cancelled')).detail,'');
+ assert.equal(status(show([],'running',{stopping:true})).label,'正在停止');
+});

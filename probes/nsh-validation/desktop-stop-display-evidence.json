@@ -1,0 +1,92 @@
+{
+  "base": "890b1f07cca40aeb6f954d08e7e9492f57654740",
+  "previousInputs": {
+    "PLAN.md": "ffd1eff785356b0375845c325ac1fa2d238aae383b3cc0e1425b6c4193b4cdd0",
+    "operatelog.md": "e57b7fece8e27f2e677a42c7d38d71c7ece869b31bc47e01da3ea6f1afc25e84",
+    "probes/nsh-validation/DesktopView.tsx": "d2d87beafb9fa39bf36bb57e4aee89c65168eb4722cf169fa38b8fa81e93509a",
+    "probes/nsh-validation/desktop-conversation-flow.test.mjs": "0a0e23550470dcea6597450288c131c012e7eab4cb854823ed0a96b7cdd20800",
+    "probes/nsh-validation/desktop-theme.ts": "4ca6f4a455f79e7b186d39f6d6d9e8c27dae2474736ad7315741fa81a3d081f9",
+    "probes/nsh-validation/desktop-turn-queue-check.tsx": "0a635814000fb3edff877240573f785883113f833b19d97d325b9b6fc7a22354",
+    "tests/nsh_composer_provenance.py": "886c18f50fbd6457e06f1b1d716cf7e3b350abbf9cec889d6bfa1da8e1578ca8",
+    "tests/test_nsh_desktop_appkit_chat.py": "51563bfdb94ca2f45bb2ba6882cabf36c38eb3784fae22fa1075fdde8b0467be",
+    "tests/test_nsh_desktop_appkit_package.py": "6415674c4596ad8384d28546599737df1d1473bae3dcc772ff4d0f944f3c97cb"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 392953,
+      "sha256": "8ba9553320b5e1746c25a42b70375580c03929d6ab578f69126912f7a3aa2448"
+    },
+    "operatelog.md": {
+      "bytes": 1180397,
+      "sha256": "b8e58945362888a861615c6393fa522f42d7c39a23e825b820ca41322a0db28a"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 141679,
+      "sha256": "1b7b0de7c858b04097cabb7372ef1e6fa3c8e3266ac12176763f2a3e7d425b53"
+    },
+    "probes/nsh-validation/desktop-conversation-flow.test.mjs": {
+      "bytes": 6064,
+      "sha256": "e6e45dd358fdb2634a508b5d0b63e474cc26b30eb0990778a199dd09e0654a3e"
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "bytes": 15873,
+      "sha256": "f58a0b15515799436d97921bceb43dba6ac561e514cfb11976760e21460858ec"
+    },
+    "probes/nsh-validation/desktop-turn-queue-check.tsx": {
+      "bytes": 9621,
+      "sha256": "0db88fd6b505405183932454b698095f3589bb7b79c75b7ca129fa1af4e0196f"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10842,
+      "sha256": "40d7a8d792fd79437fcc762f0c16f02c51ae4928d2351920d4e0fd91a3b2c43e"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 52019,
+      "sha256": "b94f2540bb7c68ed5376e1a26a64007dc28a53e998605af4c6ecdcf4931146d2"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9458,
+      "sha256": "0022a05b97c528d43a02a4ce78286e3d686eea9b469169e4132abf094227e34a"
+    }
+  },
+  "addedInputs": {},
+  "validation": {
+    "unit": {
+      "pass": 8,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/stop-state-unit.log"
+    },
+    "core": {
+      "tests": 496,
+      "pass": 495,
+      "fail": 0,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/stop-state-core.log"
+    },
+    "native": {
+      "pass": 41,
+      "fail": 0,
+      "syntheticBridge": true,
+      "log": "artifacts/computer-skills-recheck/stop-state-native.log"
+    },
+    "electronCompatibility": {
+      "pass": 133,
+      "fail": 0,
+      "skip": 10
+    },
+    "docs": {
+      "pass": 276,
+      "log": "artifacts/computer-skills-recheck/stop-state-docs.log",
+      "finalAppendCheck": "artifacts/computer-skills-recheck/stop-state-docs-final.log"
+    },
+    "nshCheck": "artifacts/computer-skills-recheck/stop-state-check.log"
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "fix(N01-D14): separate terminal task display from event draining",
+  "limitations": [
+    "Exact live screenshot/task timestamp not reproduced; fixes the demonstrated terminal-state plus backlog display path.",
+    "Busy/drained state and queue admission guards remain intact.",
+    "No formal app restart/install or user task intervention."
+  ]
+}

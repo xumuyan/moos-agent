@@ -3993,3 +3993,15 @@
 - 对应 Git 提交：唯一说明 `fix(N01-D13): display provider error messages directly in NSH chats`；查询 `git log --oneline --grep='display provider error messages directly in NSH chats'`。通过后提交推送核对远端，不虚构提前哈希。
 
 - N01-D13收尾：完整核心495项494通过0失败1跳过（raw-error-core.log），旧Electron兼容133通过10跳过（raw-error-electron.log），新增单元2/2及NSH check通过。原生首轮41场景39通过2超时（图片生成设置、聊天文件链接，raw-error-native.log）；复验40通过1超时（会话菜单，raw-error-native-recheck.log），该项原样独立1/1通过（raw-error-native-timeout-recheck.log）。同一源码全部41场景已取得通过记录，但没有整套单轮全绿，失败原样保留。原文显示专项两轮均通过，不用展开、不显示中文解释。系统负载曾从110升至613再回落；尝试定位本轮原生测试进程时没有匹配到PID，未发出终止信号，后续串行完成复验，不宣称已成功停止测试。文档初检276/276（raw-error-docs.log），最终补记/计划/摘要同步后再次检查并提交推送。正式应用、活动目标和配置未操作，未安装本轮修复。
+
+
+## 2026-12-03 20:59:49 +08:00 | N01-D14 terminal task display
+
+- 修改或新增内容：修复任务终态已知但事件尚未排空时仍显示思考/运行和停止按钮的问题。当前轮以控制器验证的任务状态优先于旧running事件；终态关闭动画与活动命令提示，显示“正在读取剩余执行记录…”。已知终态时恢复发送图标（记录读取期间仍禁用），不显示停止图标。
+- 遇到的难题：busy同时承载执行与剩余记录读取，旧presentTurns把busy当作live覆盖cancelled等终态，旧stopMode也直接依赖busy。截图对应时点未直接复现实机；本轮定位并以可重现的“终态+积压+旧running事件”代码路径修复，不能保证所有其他状态不同步根因都已排除。
+- 处理方式：只修改展示层，不提前清除busy/drained、不停止轮询、不提前发送队列。任务取消/成功/失败/中断四态都测试；停止未确认仍显示正在停止。现有读取排空及不重复派发保护保留。
+- 验证结果：会话呈现单元8/8、NSH check通过；更新原生积压验收，确认已终态时无停止按钮且发送仍禁用。完整核心、原生回归中；未提前标记全通过。
+- 遗留问题：正式应用未更新；未中止、重启或修改用户任务。截图未确定对应当前哪个任务，未把只读最新数据库状态冒充截图时点证据。
+- 对应 Git 提交：唯一说明 `fix(N01-D14): separate terminal task display from event draining`；查询 `git log --oneline --grep='separate terminal task display from event draining'`。收尾通过后提交推送并核对远端，不虚构哈希。
+
+- N01-D14收尾：完整核心496项495通过0失败1跳过（stop-state-core.log），原生41/41（stop-state-native.log），旧Electron兼容133通过10跳过（stop-state-electron.log），呈现单元8/8、NSH check及文档276/276（stop-state-docs.log）通过。原生积压案例确认：任务终态不显示停止图标，发送图标恢复但禁用；编辑/队列/手动继续及其他管理场景通过。没有通过清空busy/drained或丢弃未读记录来隐藏问题。真实截图时点未复现的边界保留，正式应用/任务未操作。最终补记、计划和摘要同步后再次文档及差异检查，然后按本轮唯一说明提交推送核对远端。
