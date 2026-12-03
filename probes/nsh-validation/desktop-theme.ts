@@ -212,3 +212,12 @@ export function presentTurns(rows: readonly TurnRow[], finish: { live: boolean; 
   }
   flush(true); return output;
 }
+
+// Older task records contain a localized summary followed by this provider marker.
+// Display the preserved provider message directly, including its language.
+export function displayedTaskError(text: string) {
+  const marker = '\n服务端原文：';
+  const at = text.indexOf(marker);
+  const original = at < 0 ? '' : text.slice(at + marker.length);
+  return original.trim() ? original : text;
+}

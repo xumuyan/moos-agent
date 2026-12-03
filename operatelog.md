@@ -3982,3 +3982,14 @@
 - 对应 Git 提交：唯一说明 `docs(N01-D12): record verified NSH queue and draft installation`；查询 `git log --oneline --grep='record verified NSH queue and draft installation'`。收尾通过后提交推送并核对远端，不虚构提前哈希。脱敏证据docs/evidence/desktop/nsh-queue-drafts-installed.json，本机回执artifacts/nsh-deploy-d12-20261203/result.json；不将凭据或用户聊天正文写入日志。
 
 - N01-D12安装收尾：`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` 276/276通过（artifacts/nsh-deploy-d12-20261203/docs.log），`git diff --check`通过；独立更新回执已确认为complete/ok/cleanup，正式NSH窗口与模型已核对。补记同步后再次文档复核，运行时代码仍为已验证1d0fe10，随后仅提交安装记录并推送，远端HEAD一致性作为推送完成依据。
+
+## 2026-12-03 20:26:57 +08:00｜N01-D13 直接显示模型服务错误原文
+
+- 修改或新增内容：按用户要求，当前轮与历史失败直接显示已保存的服务端原文，移除附加中文概要、解释和折叠原文入口；没有原文时保留本地提示。
+- 遇到的难题：旧记录把中文概要、解释与服务端原文组合成字符串，旧UI默认只显示概要。需要兼容历史记录，不改写数据库。
+- 处理方式：共用纯展示函数提取原文，保留语言及已有格式；现有密钥脱敏、采集长度边界和错误分类/重试不变，不显示未保存的响应头或凭据。
+- 验证结果：新增单元2/2，NSH check通过；原生错误验收更新为不用展开就看见英文且没有中文解释。完整核心、原生和文档回归执行中，不提前宣称全通过。日志生成的Python编码错误已改用明确UTF-8文本追加，不影响运行时代码。
+- 遗留问题：正式应用未更新，不重启或停止活动任务、不修改模型配置；只显示已脱敏保存的消息，不承诺恢复此前采集时截断的内容。
+- 对应 Git 提交：唯一说明 `fix(N01-D13): display provider error messages directly in NSH chats`；查询 `git log --oneline --grep='display provider error messages directly in NSH chats'`。通过后提交推送核对远端，不虚构提前哈希。
+
+- N01-D13收尾：完整核心495项494通过0失败1跳过（raw-error-core.log），旧Electron兼容133通过10跳过（raw-error-electron.log），新增单元2/2及NSH check通过。原生首轮41场景39通过2超时（图片生成设置、聊天文件链接，raw-error-native.log）；复验40通过1超时（会话菜单，raw-error-native-recheck.log），该项原样独立1/1通过（raw-error-native-timeout-recheck.log）。同一源码全部41场景已取得通过记录，但没有整套单轮全绿，失败原样保留。原文显示专项两轮均通过，不用展开、不显示中文解释。系统负载曾从110升至613再回落；尝试定位本轮原生测试进程时没有匹配到PID，未发出终止信号，后续串行完成复验，不宣称已成功停止测试。文档初检276/276（raw-error-docs.log），最终补记/计划/摘要同步后再次检查并提交推送。正式应用、活动目标和配置未操作，未安装本轮修复。

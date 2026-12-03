@@ -1,0 +1,107 @@
+{
+  "base": "425ea0ac252234dcad39c65e6308e572d6f26ea7",
+  "previousInputs": {
+    "PLAN.md": "77689964d15a52767374e94236b32e01d083d1b568c8a933f0e1791e7888251d",
+    "probes/nsh-validation/DesktopView.tsx": "2dbd2aa60004fa1799cc4cfe9231fb7e7e43faf8fe3f3fc547a33a692258d3fb",
+    "probes/nsh-validation/desktop-management-check.tsx": "ad9049fb86b4021402eefb563c8970d40d9725b41eaabed45f7e3a8dcefcaeb1",
+    "probes/nsh-validation/desktop-theme.ts": "76ab4972e49c3ec4848f817f18486374b04fa9e7b6561955c56915be39bf601e",
+    "tests/nsh_composer_provenance.py": "6cb1862f451ca2db09e8a84ac15eb87ffae28b82c8be12314b610647bfa8c84b",
+    "tests/test_nsh_desktop_appkit_chat.py": "2c5f18099702cfd0f8b747828fa33480d5526f6b7839839348732e61d3fba816",
+    "tests/test_nsh_desktop_appkit_package.py": "db000aad8ee5f1a161ed0a368835c0e1dacf5484163d11420fd0824386b7c94e",
+    "operatelog.md": "7a69c0e6a9e0d4a5747afb20db9c3fe7fef1b7512e6ba98db948e11887dc38b5"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 391660,
+      "sha256": "ffd1eff785356b0375845c325ac1fa2d238aae383b3cc0e1425b6c4193b4cdd0"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 141622,
+      "sha256": "d2d87beafb9fa39bf36bb57e4aee89c65168eb4722cf169fa38b8fa81e93509a"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 44307,
+      "sha256": "df4b044db8a283c97a8840b3d6ce0d73e5a683d2f6f2488b29e67a97c52b13c1"
+    },
+    "probes/nsh-validation/desktop-theme.ts": {
+      "bytes": 15797,
+      "sha256": "4ca6f4a455f79e7b186d39f6d6d9e8c27dae2474736ad7315741fa81a3d081f9"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10690,
+      "sha256": "886c18f50fbd6457e06f1b1d716cf7e3b350abbf9cec889d6bfa1da8e1578ca8"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 51432,
+      "sha256": "51563bfdb94ca2f45bb2ba6882cabf36c38eb3784fae22fa1075fdde8b0467be"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9335,
+      "sha256": "6415674c4596ad8384d28546599737df1d1473bae3dcc772ff4d0f944f3c97cb"
+    },
+    "operatelog.md": {
+      "bytes": 1178021,
+      "sha256": "e57b7fece8e27f2e677a42c7d38d71c7ece869b31bc47e01da3ea6f1afc25e84"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/desktop-error-display.test.mjs": {
+      "bytes": 1058,
+      "sha256": "85c321c035116fb79f4a581691ae4738ff4d254ce2b34550e391ea1dcc48434f"
+    }
+  },
+  "installed": false,
+  "productionTouched": false,
+  "validation": {
+    "core": {
+      "tests": 495,
+      "pass": 494,
+      "fail": 0,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/raw-error-core.log"
+    },
+    "newUnit": {
+      "pass": 2
+    },
+    "native": {
+      "allScenarioCount": 41,
+      "initial": {
+        "pass": 39,
+        "timeout": 2,
+        "log": "artifacts/computer-skills-recheck/raw-error-native.log"
+      },
+      "recheck": {
+        "pass": 40,
+        "timeout": 1,
+        "log": "artifacts/computer-skills-recheck/raw-error-native-recheck.log"
+      },
+      "remainingTimeoutIsolatedRecheck": {
+        "pass": 1,
+        "fail": 0,
+        "log": "artifacts/computer-skills-recheck/raw-error-native-timeout-recheck.log"
+      },
+      "allScenariosHavePassEvidence": true,
+      "singleFullRunClean": false,
+      "rawErrorScenarioPassedBothRuns": true,
+      "syntheticBridge": true
+    },
+    "electronCompatibility": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0
+    },
+    "docs": {
+      "pass": 276,
+      "log": "artifacts/computer-skills-recheck/raw-error-docs.log",
+      "finalAppendRecheck": "artifacts/computer-skills-recheck/raw-error-docs-final.log"
+    },
+    "nshCheck": "artifacts/computer-skills-recheck/raw-error-check.log"
+  },
+  "commitSubject": "fix(N01-D13): display provider error messages directly in NSH chats",
+  "limitations": [
+    "No install/restart or user task cancellation.",
+    "Shows preserved sanitized provider message, not full HTTP response/headers.",
+    "Legacy capture length/redaction rules remain unchanged.",
+    "Full native runs had environmental timeouts; isolated original recheck passed, no timeout relaxation."
+  ]
+}

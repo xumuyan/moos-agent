@@ -20,7 +20,7 @@ import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-session-controller';
 import { desktopCall } from './desktop-ui-transport';
 import { desktopViewRefresh } from './desktop-view-refresh';
-import { desktopTheme as t, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity, type TurnStatus } from './desktop-theme';
+import { desktopTheme as t, displayedTaskError, desktopLayout, styleLayout, composerAttachmentHeight, composerFrame, createMessageRows, presentTurns, toolCard, type TurnActivity, type TurnStatus } from './desktop-theme';
 import { Art, NineSlice, Wallpaper, TopTrim, BottomTrim, SidebarCorners, artAvailable } from './desktop-theme-layers';
 import { liveSidebar } from './desktop-live-sidebar';
 import { sidebarTree as tree, projectTreeHeight, sessionCompletions, sessionTreeState } from './desktop-sidebar-tree';
@@ -1340,11 +1340,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               <Text testID="turn-status-label" style={{ ...menuLabel(), color: liveStatus()!.error ? t.danger : muted() }}>{liveStatus()!.label}</Text>
             </View>
             {!!liveStatus()!.detail && <Text testID="turn-current-command" class="line-clamp-2" style={{ ...menuLabel(), fontSize: 12, fontFamily: t.monoFont }}>{liveStatus()!.detail}</Text>}
-            {!!liveStatus()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{liveStatus()!.error.split('服务端原文：')[0].trim()}</Text>}
-            {liveStatus()!.error.includes('服务端原文：') && <>
-              <Button testID="turn-status-toggle" onPress={toggleGroup} hoverStyle={controlHover}><Text style={menuLabel()}>{expanded() ? '收起服务端原文' : '查看服务端原文'}</Text></Button>
-              {expanded() && <Text testID="turn-error-original" style={menuLabel()}>{liveStatus()!.error.slice(liveStatus()!.error.indexOf('服务端原文：'))}</Text>}
-            </>}
+            {!!liveStatus()!.error && <Text testID="turn-error" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{displayedTaskError(liveStatus()!.error)}</Text>}
           </View> : historyProcess() ? <Button testID="history-process-open" onPress={() => goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: r().body })} hoverStyle={controlHover} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3 }}>
             <DesktopIcon name="chevronRight" size={12} color={muted()} /><Text style={menuLabel()}>查看这一轮执行过程</Text>
           </Button> : activity() ? <>
@@ -1365,11 +1361,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </View>)}
             </View>}
           </> : savedFailure() ? <>
-            <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{r().body.split('服务端原文：')[0].trim()}</Text>
-            {r().body.includes('服务端原文：') && <>
-              <Button onPress={toggleGroup} style={{ paddingVertical: 5 }}><Text style={menuLabel()}>{expanded() ? '收起服务端原文' : '查看服务端原文'}</Text></Button>
-              {expanded() && <Text style={menuLabel()}>{r().body.slice(r().body.indexOf('服务端原文：'))}</Text>}
-            </>}
+            <Text testID="saved-task-failure" style={{ ...menuLabel(), color: dark() ? '#ffc1cb' : t.danger }}>{displayedTaskError(r().body)}</Text>
           </>
             : r().role === '工作区变化' ? null : tool() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <DesktopIcon name={tool()?.phase === 'error' ? 'toolError' : tool()?.phase === 'end' ? 'toolDone' : 'toolStart'} size={12} color={tool()?.color ?? muted()} testID="icon-tool" />

@@ -523,14 +523,14 @@ test('workspace transport failure exposes reconnect and retains the original his
   expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(0);
 });
 
-test('provider errors show Chinese explanation and expandable original text', async () => {
+test('provider errors show the original message directly without a translated summary', async () => {
   const app = await open('./ProviderFailure.tsx', { width: 1240, height: 820, reducedMotion: true });
   await app.waitFor('id:prompt');
   await app.type('id:prompt', '查看合成图片');
   await app.press('id:primary-action');
-  await app.waitUntil(() => app.texts().some(text => text.includes('每分钟 Token 用量限制')));
-  expect(app.texts().some(text => text.includes('HTTP 429'))).toBe(false);
-  await app.press('id:turn-status-toggle');
+  await app.waitUntil(() => app.texts().some(text => text.includes('HTTP 429')));
+  expect(app.texts().some(text => text.includes('每分钟 Token 用量限制'))).toBe(false);
+  expect(app.shows('id:turn-status-toggle')).toBe(false);
   await app.waitUntil(() => app.texts().some(text => text.includes('HTTP 429: Rate limit reached')));
 });
 
