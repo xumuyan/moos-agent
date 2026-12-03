@@ -1,0 +1,191 @@
+{
+  "base": "e403978ea1c34fe316489173a66e2c3b1bf2cbd8",
+  "previousInputs": {
+    "PLAN.md": "8ba9553320b5e1746c25a42b70375580c03929d6ab578f69126912f7a3aa2448",
+    "operatelog.md": "b8e58945362888a861615c6393fa522f42d7c39a23e825b820ca41322a0db28a",
+    "probes/nsh-validation/DesktopView.tsx": "1b7b0de7c858b04097cabb7372ef1e6fa3c8e3266ac12176763f2a3e7d425b53",
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": "5d27194a6b86a53aa8ac0afcdd39ed46078a745feb89b6ac63108e7657bfae3d",
+    "probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx": "b16490c155c3ae8402bd6342a325a17304891601692151289e915249380bfef5",
+    "probes/nsh-validation/appkit-hostcheck/chat-main.patch": "2fc47919cae49c4fa3a59e2bda60a3f086a25a0d575fff90d429d84ea60a8d7b",
+    "probes/nsh-validation/desktop-baseline.test.mjs": "f5f752690b45bb767d9cde79775f4fe6174e3a46296164ead4fcb8132ed1435a",
+    "probes/nsh-validation/desktop-contract.ts": "d2e4609b3779ff63b8e919412c3fa622cd7e65b216c4286d4bf39e8599413f3f",
+    "probes/nsh-validation/desktop-management-check.tsx": "df4b044db8a283c97a8840b3d6ce0d73e5a683d2f6f2488b29e67a97c52b13c1",
+    "probes/nsh-validation/desktop-management-fixture.ts": "608d3e861831a3b3c9a0a1c357505063586dc83b69822fbe5d981f41c8bca50d",
+    "probes/nsh-validation/desktop-theme-fixture.ts": "27fe10c9952eaa45cbd90eb06ff07bff8175b0e291373404f9516a5f43cab489",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "df0b9c92e9b06b1622826cf98751a13096e44bbc500fb213ab13c01f2cbc7d25",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "dae97e9e65de5de8957d79c9d26810b5636211a4ef0d19794f5e0f8a6d193bba",
+    "tests/nsh_composer_provenance.py": "40d7a8d792fd79437fcc762f0c16f02c51ae4928d2351920d4e0fd91a3b2c43e",
+    "tests/test_nsh_desktop_appkit_chat.py": "b94f2540bb7c68ed5376e1a26a64007dc28a53e998605af4c6ecdcf4931146d2",
+    "tests/test_nsh_desktop_appkit_package.py": "0022a05b97c528d43a02a4ce78286e3d686eea9b469169e4132abf094227e34a",
+    "tests/test_nsh_goal_mode.py": "d1c9e0ac6c53ce42bd5cf1bbe115522258ca8126ef8480d8aa65db477ac22d32",
+    "tests/test_nsh_style_audit.py": "c5920000722ddfe70714646dd7f20ed13d37433b0c2e5bb0367a3791f8b0adb2"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 394263,
+      "sha256": "8edbaa79cb8ad7ce7a7874af00389c0c5b8c2e9b483f23963d16277a1357d840"
+    },
+    "operatelog.md": {
+      "bytes": 1189056,
+      "sha256": "1ebedda237f653b39f0f80ee63fe57d9b9f68d93b70902ce911a564153195e8e"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 142243,
+      "sha256": "61a787a6c4724e1fe983f76ab02ca8f194eec2339745cd3e1295608e256739f1"
+    },
+    "probes/nsh-validation/appkit-hostcheck/AppKitPipe.swift": {
+      "bytes": 5070,
+      "sha256": "63f012606f7193feb84d188647ef906223ce9dcb9baf146298dafb5c5d277fed"
+    },
+    "probes/nsh-validation/appkit-hostcheck/ChatCheck.tsx": {
+      "bytes": 11585,
+      "sha256": "e74eff96b2d4a82be0b23e3381666a0bdcfea70399941d1f226d2cc6337b6d25"
+    },
+    "probes/nsh-validation/appkit-hostcheck/chat-main.patch": {
+      "bytes": 4691,
+      "sha256": "a69114d0bb5414c7a812ba7b2612adee67b05f2828203af57671a669addd2f49"
+    },
+    "probes/nsh-validation/desktop-baseline.test.mjs": {
+      "bytes": 8807,
+      "sha256": "dc72d0e45f93c0f425d01f0d346eb4c3969d173d1df91cef20a909dcc459bba5"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 15324,
+      "sha256": "eb84cd91476359d34dd3f3928b9fed7906511053e67438a6ffda1e9ae50ccf3d"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 45272,
+      "sha256": "ac67e503a9833e5f1eeafe0f57e80772f3d0f32500e404f8adc8cee0e91d690d"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 18677,
+      "sha256": "2739a7a5b8e555906f0d2236819c593fb6f28a532eacb298dbce711a5e5347ef"
+    },
+    "probes/nsh-validation/desktop-theme-fixture.ts": {
+      "bytes": 4486,
+      "sha256": "d0bd77447df21d5e45907b357d9a917844fd3f16203d40858223c86f0edf98f6"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 20002,
+      "sha256": "cabaaaf67a9fea09b2b07f6a671aee8be129284b3a67f4d065b1c4e379844cf8"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 22245,
+      "sha256": "91aa7f41e137a1401970a751bb04069eae3ec35901888fa978f8f78661e7108e"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 10988,
+      "sha256": "1a112c5d5111dffbe3646ce380f64ccce422ee473348a70e819a12097e8a9cb3"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 52694,
+      "sha256": "c29bd64189541a1da0af92b285985081463b30bb31035e236095cef49d1d61bb"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9577,
+      "sha256": "4dca554a33de1d9272f1f96c6ac8b63f49d76f1033422894f2a4c0401cfb3117"
+    },
+    "tests/test_nsh_goal_mode.py": {
+      "bytes": 2861,
+      "sha256": "b78657ba37669f9423252c8ae07fa85675746150f06918c89b791e7b75bb83b7"
+    },
+    "tests/test_nsh_style_audit.py": {
+      "bytes": 7746,
+      "sha256": "f6d0d9a61e76bc9069c605b1e73a6bf658a75edafb2ab5080dcbfa023129c7e5"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/desktop-dock-badge.ts": {
+      "bytes": 1161,
+      "sha256": "7cf8ab89bd211e778f253bfa932f70ae7a7447d3270d8e2318c824347a8082f1"
+    },
+    "probes/nsh-validation/desktop-dock-badge.test.mjs": {
+      "bytes": 4059,
+      "sha256": "85d6fd67c864f649b6f1fceaf3ab55a2a583ce0b6ab9d5af9825cbaa1b843196"
+    },
+    "probes/nsh-validation/appkit-hostcheck/DockBadgeCheck.swift": {
+      "bytes": 2716,
+      "sha256": "b3422ec1fbea63a7f742279c86120b05ed9dca63afe06caaa5dd218e5366c139"
+    }
+  },
+  "validation": {
+    "status": "source and isolated native package verified; formal install and visible Dock check pending",
+    "core": {
+      "tests": 501,
+      "pass": 500,
+      "fail": 0,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/dock-badge-core-final.log"
+    },
+    "focused": {
+      "pass": 5,
+      "log": "artifacts/computer-skills-recheck/dock-badge-focused-final.log",
+      "nativeAppKitAssertions": 10
+    },
+    "electron": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/dock-badge-electron.log"
+    },
+    "nativeUiPrevious": {
+      "tests": 42,
+      "pass": 33,
+      "timeouts": 9,
+      "log": "artifacts/computer-skills-recheck/dock-badge-native-ui-final.log",
+      "unchangedSourceIsolatedRerunsPass": 9,
+      "rerunLogs": [
+        "artifacts/computer-skills-recheck/dock-badge-ui-retry-focused.log",
+        "artifacts/computer-skills-recheck/dock-badge-ui-timeout-results.json"
+      ]
+    },
+    "packageCheck": {
+      "result": "artifacts/nsh-validation/appkit-chat-check.nNxwwG/result.json",
+      "firstChecks": 6,
+      "reopenedChecks": 19,
+      "nativeDockTileReadback": [
+        2,
+        1,
+        0
+      ],
+      "verifiedOnBothLaunches": true,
+      "realUpstreamRequests": 0,
+      "isolatedBundleIdentifier": "dev.muma.check.nsh.appkit.chat"
+    },
+    "interactiveCandidate": {
+      "result": "artifacts/nsh-validation/appkit-chat-interactive.2Ya477/result.json",
+      "fixtureOnly": false,
+      "installed": false,
+      "launched": false,
+      "zipBytes": 81406915,
+      "signature": "ad-hoc deep strict"
+    },
+    "formalDockVisible": {
+      "verified": false,
+      "reason": "formal application not installed or restarted in this source task"
+    },
+    "nativeUiManagementFinal": {
+      "tests": 36,
+      "pass": 36,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/dock-badge-native-clean.log",
+      "result": "artifacts/nsh-validation/desktop-theme/run-uHLDbi/result.json"
+    },
+    "nativeUiQueue": {
+      "tests": 6,
+      "pass": 6,
+      "log": "artifacts/computer-skills-recheck/dock-badge-native-ui-final.log",
+      "note": "queue scenarios all passed in earlier same-source 42-case run; management failures separately rerun clean 36/36"
+    },
+    "documentationFinal": {
+      "tests": 276,
+      "pass": 276,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/dock-badge-docs-complete.log"
+    },
+    "diffCheckPassed": true
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "fix(N01-D15): verify native Dock badge writes and resynchronize unread counts"
+}

@@ -27,6 +27,7 @@ export function managementFixture(switching = false, maintenance = false, direct
   let goal: TeamGoal | undefined = activeGoal ? { id: 'goal', taskId: task.id, projectId: 'demo', sessionId: 'one',
     objective: '原目标', revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
   return { handlers: {
+    'app.badge': (p: { count: number }) => ok({ count: p.count }),
     'projects.list': (p: { offset?: number }) => {
       const visible = workspaceRegistry.filter(item => !archivedWorkspaces.has(item.id)), offset = p.offset ?? 0;
       const projects = visible.slice(offset, directories && !p.offset ? offset + 2 : visible.length);

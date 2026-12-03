@@ -13,6 +13,7 @@ export function fixture(options: { long?: boolean; error?: boolean; empty?: bool
   const ok = (result: unknown) => ({ version: 1, id: 'theme-fixture', ok: true, result });
   const task = (p: any, status: string) => ({ id: p.taskId ?? 'theme-task', projectId: p.projectId, sessionId: p.sessionId, status, errorCode: null });
   return {
+    'app.badge': (p: { count: number }) => ok({ count: p.count }),
     'projects.list': () => ok({ models, projects: options.empty ? [] : options.dense ? Array.from('abcdefgh', (id, i) => ({ id, name: `主题验证 ${String.fromCharCode(65 + i)}` })) : [{ id: 'a', name: options.longNames ? '主题验证 A 很长的项目名称用于检查丝带文字安全域与截断' : '主题验证 A' }, { id: 'b', name: '主题验证 B' }] }),
     'sessions.list': (p: any) => ok({ sessions: options.dense ? Array.from({ length: 16 }, (_, i) => ({ id: `${p.projectId}-${i}`, projectId: p.projectId, title: `合成会话 ${i + 1}` })) : [{ id: `s-${p.projectId}`, projectId: p.projectId, title: '独立会话' }, { id: `other-${p.projectId}`, projectId: p.projectId, title: '第二会话' }] }),
     'sessions.create': (p: any) => ok({ session: { id: 'created', projectId: p.projectId, title: p.title } }),

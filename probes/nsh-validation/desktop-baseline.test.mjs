@@ -86,7 +86,7 @@ test('one regressed workload, zero improvement or jitter covering the gain is no
 test('desktop management adds scoped actions without arbitrary renderer paths or credential reads', async () => {
   const text=await readFile(new URL('./desktop-contract.ts',import.meta.url),'utf8');
   const block=text.split('export type Calls = {')[1].split('\n};')[0];
-  assert.deepEqual([...block.matchAll(/^  '([^']+)':/gm)].map(m=>m[1]),['projects.list','projects.choose','sessions.list','sessions.create','sessions.manage','models.manage','images.stage','sessions.history','tasks.submit','tasks.cancel','tasks.events']);
+  assert.deepEqual([...block.matchAll(/^  '([^']+)':/gm)].map(m=>m[1]),['app.badge','projects.list','projects.choose','sessions.list','sessions.create','sessions.manage','models.manage','images.stage','sessions.history','tasks.submit','tasks.cancel','tasks.events']);
   assert.match(block, /'projects.choose': \{ params: Record<string, never>; result: \{ project: Project \| null \} \}/);
   assert.doesNotMatch(block, /projects\.adopt/);
   assert.match(block, /'sessions.history': \{ params: Scope & \{ before: string \| null \}/);

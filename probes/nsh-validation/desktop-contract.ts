@@ -90,6 +90,7 @@ export type ComputerPluginStatus = { available: boolean; enabled: boolean; backg
 export type ExtensionRequest = (SkillsRequest & { projectId: string }) | ComputerRequest;
 export type ExtensionResult = { skills?: ManagedSkill[]; computer?: ComputerPluginStatus; extensionError?: string };
 export type Calls = {
+  'app.badge': { params: { count: number }; result: { count: number } };
   'projects.list': { params: { offset?: number }; result: { projects: Project[]; nextOffset?: number; workspaceFolders?: true; workspaceArchive?: true; models?: DesktopModelCatalog; teamGoals?: true; desktopManagement?: true; backgroundTasks?: true; workspaceMigration?: true; desktopSkills?: true; computerUsePlugin?: true } };
   'projects.choose': { params: Record<string, never>; result: { project: Project | null } };
   'sessions.list': { params: { projectId: string; forDraft?: true }; result: { sessions: Session[]; imported?: ImportedSession[] } };

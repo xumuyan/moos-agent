@@ -39,8 +39,9 @@ async function call<M extends Method>(method: M, params: Calls[M]['params']): Pr
     const current = ui!.controller.current;
     check(current?.task?.status === 'cancelled' && current.busy && !current.drained, 'controller observes terminal backlog');
     const before = submissions;
-    ui!.type('MUST_NOT_SEND_DURING_DRAIN'); ui!.send();
-    prematureSendBlocked = submissions === before;
+    // Enter can enqueue follow-ups now; test actual admission without leaving a synthetic queued message.
+    const accepted = await ui!.controller.submit('MUST_NOT_SEND_DURING_DRAIN');
+    prematureSendBlocked = !accepted && submissions === before;
   }
   if (holdCheck && query.cursor === null) {
     const deadline = Date.now() + 8000;
@@ -63,6 +64,11 @@ mount(() => <DesktopView persistentHistory call={call} ready={value => { ui = va
   onGeometry={(name, { size }) => { if (size.width > 0 && size.height > 0) geometry.add(name); }} />);
 
 async function run() {
+  for (const count of [2, 1, 0]) {
+    const result = await desktopCall('app.badge', { count });
+    if (result.count !== count) throw Error('native Dock badge readback mismatch');
+  }
+  console.log('N01_APPKIT_BADGE [2,1,0]');
   await until('history before Send', () => ui?.history());
   const actions = ui!, c = actions.controller, current = c.current!;
   const { scope } = current, page = actions.history()!;

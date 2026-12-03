@@ -1,4 +1,4 @@
-import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect, host, Image, keymap, List, Notifications, openUrl, Picker, platform, reduceMotion, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
+import { batch, cleanup, Clipboard, colorScheme, computed, createMotion, effect, host, Image, keymap, List, openUrl, Picker, platform, reduceMotion, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type Bounds, type InputRef, type ListRef, type ScrollEvent } from 'nsh';
 import { currentWindow, isAvailable as desktopAvailable } from 'nsh/desktop';
 import { Button, Dialog, Input, Menu, MenuItem, MenuSeparator, TextView, Tooltip } from 'nsh/base';
 import { sessionAge, sessionPreviews, sessionPreviewStatus } from './desktop-session-preview';
@@ -15,6 +15,7 @@ import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
+import { dockBadgeSync } from './desktop-dock-badge';
 import { editorDrafts } from './desktop-editor-drafts';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
 import { DesktopController, isTerminal, type DesktopCall, type Conversation } from './desktop-session-controller';
@@ -174,6 +175,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const completions = sessionCompletions();
   const unread = signal(completions.snapshot());
   const saveCompletions = props.persistentHistory === true && !props.call && platform.os === 'macos';
+  const badgeFailed = signal(false);
+  const badge = dockBadgeSync(async count => {
+    const result = await (props.call ?? desktopCall)('app.badge', { count });
+    if (result?.count === count) props.onDockBadge?.(count);
+    return result?.count;
+  }, badgeFailed.set);
   function syncCompletions(persist = true) {
     const previous = unread();
     const next = completions.snapshot();
@@ -181,7 +188,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     unread.set(next);
     if (persist && saveCompletions) void Storage.setItem(completionStorageKey, JSON.stringify([...next])).catch(() => {});
     if (platform.os === 'macos' && previous.size !== next.size) {
-      void Notifications.setBadge(next.size).then(() => props.onDockBadge?.(next.size)).catch(() => {});
+      badge.sync(next.size);
     }
   }
   function viewCompletion(scope: Scope) {
@@ -760,7 +767,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     closeImagePreview();
     imagePreview.set({ ...preview, source: 'history' });
   }
-  const dispose = () => { disposed = true; cancelSessionSwitch(); historyCache.clear(); editorDraftCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
+  const dispose = () => { disposed = true; badge.dispose(); cancelSessionSwitch(); historyCache.clear(); editorDraftCache.clear(); closeImagePreview(); removeImages(); queue.clear(); statistics.clear(); outboundChoices.clear(); controller.dispose(); };
   const detach = host.on('desktop.dispose', dispose);
   cleanup(() => { detach(); dispose(); });
   const busy = computed(() => !!snapshot().current?.busy || submitting.has(snapshot().sessionId) || cancelling.has(snapshot().sessionId));
@@ -1194,7 +1201,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (projects.length) { await controller.selectProject(projects[0].id); restoreEditor(); }
     } catch (error) {
       if (!disposed) controller.error = error instanceof Error && error.message === 'invalid_response' ? 'invalid_response' : 'desktop_unavailable';
-    } finally { if (!disposed) { controller.loading = false; refresh(); } }
+    } finally { if (!disposed) { controller.loading = false; refresh(); if (saveCompletions) badge.sync(unread().size, true); } }
   }
   const reconnecting = signal(false);
   async function reconnectWorkbench() {
@@ -1750,6 +1757,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               </View>
             </View>
           </View>
+          {badgeFailed() && <Button testID="dock-badge-retry" onPress={() => badge.sync(unread().size, true)} style={{ alignSelf: 'center', padding: 6 }}>
+            <Text style={menuLabel()}>应用角标未更新，点此重试</Text>
+          </Button>}
           {!!attachmentError() && <Text testID="attachment-error" style={{ alignSelf: 'center', backgroundColor: dark() ? t.dark.glass : t.paper,
             borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>{attachmentError()}</Text>}
           {showStatistics() && <DesktopComposerStatistics scope={pickerScope()} data={statistics.read(snapshot().current?.scope)} dark={dark()} art={artAvailable}

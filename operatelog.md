@@ -4005,3 +4005,44 @@
 - 对应 Git 提交：唯一说明 `fix(N01-D14): separate terminal task display from event draining`；查询 `git log --oneline --grep='separate terminal task display from event draining'`。收尾通过后提交推送并核对远端，不虚构哈希。
 
 - N01-D14收尾：完整核心496项495通过0失败1跳过（stop-state-core.log），原生41/41（stop-state-native.log），旧Electron兼容133通过10跳过（stop-state-electron.log），呈现单元8/8、NSH check及文档276/276（stop-state-docs.log）通过。原生积压案例确认：任务终态不显示停止图标，发送图标恢复但禁用；编辑/队列/手动继续及其他管理场景通过。没有通过清空busy/drained或丢弃未读记录来隐藏问题。真实截图时点未复现的边界保留，正式应用/任务未操作。最终补记、计划和摘要同步后再次文档及差异检查，然后按本轮唯一说明提交推送核对远端。
+
+
+## 2026-12-03 22:08:28 +08:00 | N01-D15 native Dock badge synchronization
+
+- 修改或新增内容：用户确认Dock角标不工作后，补充原生app.badge受限接口：主线程写NSApp.dockTile.badgeLabel并display，读回一致才确认；0清除，严格拒绝布尔/小数/负数/超范围/额外字段。仅应用内0—9999计数，不接受路径/进程/权限操作，不经过PI或Node Host。
+- 遇到的难题：此前仅有未读圆点及Promise回调证据，不能证明真实Dock显示。只读确认本机Storage有2条未读，但Dock读取工具反复超时；系统通知列表没有沐码，不能据此断言缺权限。原NSH原生实现/二进制有setBadgeLabel且run_app启用通知，不把默认false误判为根因。真实OS显示失效的单一底层原因尚未确定，不能宣称已定位系统根因。
+- 处理方式：正式与测试都使用同一原生计数协议，串行合并旧写入，最新计数/清零不会被延迟旧请求覆盖；恢复及工作台准备后强制同步同值。读回失败提示重试，不再吞掉错误，重试不提交任务。复用NSH Host桥，保持Node管道白名单不变；旧缓存runner缺接口时打包直接拒绝，必须重新编译原生入口。API依据Apple NSDockTile/badgeLabel文档，仅操作自身Dock，不申请通知声音/横幅或隐私权限。
+- 验证结果：定向5/5，其中生产Swift handler在隔离AppKit应用验证实际dockTile 2→1→0及7种非法输入，共10项；不启动模型Host。首轮界面回归38通过3超时（图片设置、行内图片、原文错误），作为中间源码/高负载失败保留；统一正式与测试接口、补重试场景后进行最终整套复验，不把前轮当作最终通过。脚本检查中的积压Send用例已按现有排队语义验证控制器拒绝实际重叠提交，不留下假排队消息；将加上JS→Rust→Swift角标读回验收。核心、原生、原生runner编译及文档仍在执行，不提前标记全通过。
+- 遗留问题：未修改正式安装或真实未读计数/任务，未改系统通知设置；Dock可见性尚未在当前正式包复验。NSDockTile读回不冒充用户看见真实图标。原文错误与终态收尾前两项也仍待用户明确安装，后续更新会统一包含。
+- 对应 Git 提交：唯一说明 `fix(N01-D15): verify native Dock badge writes and resynchronize unread counts`；查询 `git log --oneline --grep='verify native Dock badge writes and resynchronize unread counts'`。完整验证后提交推送核对远端，不虚构哈希。
+
+
+## 2026-12-03 22:44:45 +08:00 | N01-D15 隔离原生通路验收补记
+
+- 工作区状态：对应本轮唯一提交说明的未提交源码，基线e403978；未修改正式安装、数据、未读记录或系统设置。新Rust入口离线release编译成功，耗时31分40秒（高系统负载），位置artifacts/nsh-validation/appkit-chat.n1gjsz1f。
+- 命令与结果：PATH指定Node22后执行 `node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs`：501项500通过0失败1跳过（非本机架构分支），dock-badge-core-final.log；`node --test probes/nsh-validation/desktop-dock-badge.test.mjs`：5/5（dock-badge-focused-final.log）；`npm run test:electron`：133通过10跳过0失败（dock-badge-electron.log）；NSH check通过（dock-badge-check-final.log）；`python3 -m unittest discover -s tests -v`：276/276（dock-badge-docs-recheck.log），文档收尾后再复核。上述日志位于artifacts/computer-skills-recheck。
+- 原生UI回归：最终源码整套42项33通过9超时（dock-badge-native-ui-final.log），系统负载曾超过400。未改时限；同源码9项分别串行复验全部通过（dock-badge-ui-retry-focused.log及dock-badge-ui-timeout-results.json所列8份日志）。这证明每项均有通过证据，不冒充单轮整套全绿。负载下降后另跑整套结果补记。
+- 打包验收：Node24执行 `node probes/nsh-validation/verify-desktop-appkit-chat.mjs --check artifacts/nsh-validation/appkit-chat.n1gjsz1f --trim-maps --strip-node --prune-runtime`，原生JS→Rust→Swift的2→1→0写入读回在首次/重启两轮均通过；首次6项、重启19项真实PI与本地模型验收通过，退出清理及双协议loopback通过，上游真实请求0。证据artifacts/nsh-validation/appkit-chat-check.nNxwwG/result.json及first.log/reopened.log，dock-badge-package-check-fixed.log。
+- 中间失败保留：首次脚本包把OS Bundle ID和NSH内部app_id一并改成隔离身份，触发Rust内置ID检查退出1（appkit-chat-check.8Nk04w）。改为只隔离OS身份，保留编译时内部ID，随后完整打包验收通过。文档首轮3失败来自历史摘要未串联当前输入及旧11方法断言；补充本轮来源链并严格验证12方法/原生badge不经过Node白名单后276通过，旧失败日志不删除。
+- 边界：native dockTile读回不是用户肉眼看到当前正式Dock；正式应用尚未更新，真实可见效果留待授权安装后核对。非fixture交互候选仅构建签名、不启动、不安装；保留原皮肤/三段开屏/图标。提交关联沿用本轮唯一说明，推送后核对远端。
+
+- 修改或新增内容：本轮Dock角标修复的隔离验收与候选收尾，详细命令/证据见以上条目。
+- 遇到的难题：高负载UI超时、包内身份校验及日志审计字段遗漏；原失败证据保留。
+- 处理方式：使用本轮已验证源码逐项复验及管理整套复验，隔离OS身份，补齐本节审计字段，不改产品测试阈值。
+- 验证结果：核心500通过1跳过，管理36/36，排队6项及打包首次/重启通过；文档首轮补记缺审计字段2失败，补齐后再复核（dock-badge-docs-final.log保留）。
+- 遗留问题：正式应用未安装，正式Dock肉眼可见性待授权更新后核对。
+- 对应 Git 提交：唯一说明 `fix(N01-D15): verify native Dock badge writes and resynchronize unread counts`；查询 `git log --oneline --grep="verify native Dock badge writes and resynchronize unread counts"`，推送后核对远端。
+
+
+## 2026-12-03 22:48:40 +08:00 | N01-D15 最终源码与候选收尾
+
+- 原生管理整套 `TMPDIR=<独立0700目录> node probes/nsh-validation/verify-desktop-theme.mjs --management` 在负载下降后36/36通过，未改时限；证据artifacts/computer-skills-recheck/dock-badge-native-clean.log及artifacts/nsh-validation/desktop-theme/run-uHLDbi/result.json。同源码先前包含队列的42项整套中6项queue均通过，故所有42项有通过证据，且管理整套单轮已全绿；不把不同轮合为一次42/42。
+- Node24用相同native runner执行 `node probes/nsh-validation/verify-desktop-appkit-chat.mjs --interactive artifacts/nsh-validation/appkit-chat.n1gjsz1f --trim-maps --strip-node --prune-runtime --art-root artifacts/nsh-validation/maid-atelier.u3b7yO --splash-root <当前安装包原三段素材目录>`：构建、签名深严格验证和ZIP解包验证通过；fixtureOnly=false，未启动、未安装，ZIP81406915字节，bundle241568KiB。证据artifacts/nsh-validation/appkit-chat-interactive.2Ya477/result.json及relocation.txt；解包候选中clip-0/1/2.mp4均存在，DesktopView源摘要与当前一致。仅构建候选，不修改正式应用。
+- 文档更新命令中临时Python脚本曾报未声明编码，确认内容为有效UTF-8并显式声明后成功；未修改产品源码以绕过。最终文档复核/差异检查后按本轮唯一说明提交并推送，远端结果以Git核对为准。
+
+- 修改或新增内容：本轮Dock角标修复的隔离验收与候选收尾，详细命令/证据见以上条目。
+- 遇到的难题：高负载UI超时、包内身份校验及日志审计字段遗漏；原失败证据保留。
+- 处理方式：使用本轮已验证源码逐项复验及管理整套复验，隔离OS身份，补齐本节审计字段，不改产品测试阈值。
+- 验证结果：核心500通过1跳过，管理36/36，排队6项及打包首次/重启通过；文档首轮补记缺审计字段2失败，补齐后再复核（dock-badge-docs-final.log保留）。
+- 遗留问题：正式应用未安装，正式Dock肉眼可见性待授权更新后核对。
+- 对应 Git 提交：唯一说明 `fix(N01-D15): verify native Dock badge writes and resynchronize unread counts`；查询 `git log --oneline --grep="verify native Dock badge writes and resynchronize unread counts"`，推送后核对远端。

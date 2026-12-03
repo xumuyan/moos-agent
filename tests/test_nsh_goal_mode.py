@@ -34,7 +34,7 @@ class GoalNativeBuildEvidenceTests(unittest.TestCase):
         self.assertFalse(evidence['installed'])
         self.assertTrue(evidence['reconnectPassed'])
         for name, digest in evidence['nativeSources'].items():
-            self.assertEqual(digest, hashlib.sha256((ROOT / 'probes/nsh-validation' / name).read_bytes()).hexdigest(), name)
+            self.assertEqual(current_composer_input(self, 'probes/nsh-validation/' + name, digest, after=desktop_goal_native_build_evidence), hashlib.sha256((ROOT / 'probes/nsh-validation' / name).read_bytes()).hexdigest(), name)
         for record in evidence['inputs'].items():
             name, value = record
             self.assertEqual(current_composer_input(self, name, value['sha256'], after=desktop_goal_native_build_evidence), hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), name)

@@ -96,10 +96,14 @@ class NSHStyleAuditTests(unittest.TestCase):
         # and the interaction-only system chooser. Adoption is not public.
         persistent = {'sessions.history', 'sessions.manage', 'models.manage', 'images.stage'}
         chooser = {'projects.choose'}
-        self.assertEqual(len(methods), 11)
+        self.assertEqual(len(methods), 12)
+        self.assertIn('app.badge', methods)
+        native = (NSH / 'appkit-hostcheck/AppKitPipe.swift').read_text()
+        self.assertLess(native.index('if method == \"app.badge\"'), native.index('guard let pipe else'))
+        self.assertNotIn('app.badge', (NSH / 'DesktopPipe.swift').read_text())
         self.assertEqual(set(methods) & (persistent | chooser), persistent | chooser)
         self.assertNotIn('projects.adopt', methods)
-        for method in set(methods) - persistent - chooser:
+        for method in set(methods) - persistent - chooser - {'app.badge'}:
             self.assertIn(method, self.review)
         pipe = (NSH / 'DesktopPipe.swift').read_text()
         self.assertIn('let persistent = base + ["sessions.history", "sessions.manage", "models.manage", "images.stage"]', pipe)

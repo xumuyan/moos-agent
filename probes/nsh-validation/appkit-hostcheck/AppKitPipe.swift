@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import Darwin
 #if N01_APPKIT_CHAT
 import AppKit
@@ -27,7 +28,7 @@ public func call(_ method: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, 
         if method == "projects.list", pipe == nil || (pipe?.accepting == false && pipe?.exitCode != nil) {
             pipe = try? DesktopPipe()
         }
-        guard let pipe, let parameters = try? JSONSerialization.jsonObject(with: params) else {
+        guard let parameters = try? JSONSerialization.jsonObject(with: params) else {
             reply(context, nil, 0); return
         }
         let respond: (Result<[String: Any], Error>) -> Void = { result in
@@ -37,6 +38,22 @@ public func call(_ method: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, 
             }
             output.withUnsafeBytes { reply(context, $0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
         }
+#if N01_APPKIT_CHAT
+        if method == "app.badge" {
+            guard let object = parameters as? [String: Any], Set(object.keys) == ["count"],
+                  let number = object["count"] as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  number.doubleValue.isFinite, number.doubleValue.rounded() == number.doubleValue,
+                  (0...9999).contains(number.doubleValue) else { reply(context, nil, 0); return }
+            let count = number.intValue
+            NSApp.dockTile.badgeLabel = count == 0 ? nil : String(count)
+            NSApp.dockTile.display()
+            guard NSApp.dockTile.badgeLabel == (count == 0 ? nil : String(count)) else { reply(context, nil, 0); return }
+            respond(.success(["version": 1, "id": "native-badge", "ok": true, "result": ["count": count]]))
+            return
+        }
+#endif
+        guard let pipe else { reply(context, nil, 0); return }
 #if N01_APPKIT_CHAT
         if method == "projects.choose" {
             guard let empty = parameters as? [String: Any], empty.isEmpty else { reply(context, nil, 0); return }

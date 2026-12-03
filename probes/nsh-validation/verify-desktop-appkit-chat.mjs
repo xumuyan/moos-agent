@@ -36,19 +36,22 @@ const build = await realpath(resolve(buildPath));
 assert.match(relative(base, build), /^appkit-chat\.[A-Za-z0-9]+$/);
 assert.equal((await lstat(build)).mode & 0o7777, 0o700);
 assert.equal((await readFile(join(build, 'native.status'), 'utf8')).trim(), '0');
+assert.ok((await readFile(join(build, 'main.rs'), 'utf8')).includes('"app.badge"'), 'Rebuild native chat runner: app.badge support is required');
 const dir = await mkdtemp(join(base, `appkit-chat-${scripted ? 'check' : 'interactive'}.`));
 console.log(`Evidence directory: ${dir}`);
 const env = { PATH: '/usr/bin:/bin', TMPDIR: '/private/tmp/', LANG: 'en_US.UTF-8' };
 const run = (exe, args, opts = {}) => execFileSync(exe, args, { env, encoding: 'utf8', timeout: 120000, ...opts });
 const record = async path => createHash('sha256').update(await readFile(path)).digest('hex');
+// Scripted checks have a distinct OS identity so their badge cannot target the installed application's Dock tile.
 const id = 'dev.muma.probe.nsh.appkit.chat';
+const osId = scripted ? 'dev.muma.check.nsh.appkit.chat' : id;
 const nsh = join(base, 'toolchain/nsh/bin/nsh');
 const version = run(nsh, ['--version']).trim();
 assert.equal(version, 'nsh 0.5.0 (f4d68f7)');
-const methods = ['projects.list', 'sessions.list', 'sessions.create', 'sessions.history', 'tasks.submit', 'tasks.cancel', 'tasks.events', 'sessions.manage', 'models.manage', 'images.stage'];
+const methods = ['app.badge', 'projects.list', 'sessions.list', 'sessions.create', 'sessions.history', 'tasks.submit', 'tasks.cancel', 'tasks.events', 'sessions.manage', 'models.manage', 'images.stage'];
 // The two controller/transport owner inputs are used read-only in local copies.
 const view = ['DesktopView.tsx', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
-  'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-editor-drafts.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
+  'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-editor-drafts.ts', 'desktop-dock-badge.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
   'DesktopIcon.tsx', 'desktop-icon-paths.ts', 'desktop-control-style.ts', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts',
   'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts',
   'desktop-ui-transport.ts', 'desktop-contract.ts', 'assets/desktop/sidebar-icon.png', 'DSH-ICONS-LICENSE.txt', 'tsconfig.json'];
@@ -94,7 +97,7 @@ const nativeSourceFiles = ['DesktopPipe.swift', 'appkit-hostcheck/AppKitPipe.swi
 const nativeSources = Object.fromEntries(await Promise.all(nativeSourceFiles.map(async file => [file, await record(join(probe, file))])));
 const chatPackage = join(dir, 'ChatPackage.swift');
 await writeFile(chatPackage, (await readFile(join(probe, 'appkit-hostcheck/Package.swift'), 'utf8'))
-  .replaceAll('dev.muma.probe.nsh.appkit.package.check', id) + '\n@_cdecl("n01_chat_is_check") public func scriptedCheck() -> Bool { Bundle.main.object(forInfoDictionaryKey: "N01ScriptedCheck") as? Bool == true }\n');
+  .replaceAll('dev.muma.probe.nsh.appkit.package.check', osId) + '\n@_cdecl("n01_chat_is_check") public func scriptedCheck() -> Bool { Bundle.main.object(forInfoDictionaryKey: "N01ScriptedCheck") as? Bool == true }\n');
 run('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-Osize', '-D', 'PI_PERSISTENT', '-D', 'N01_APPKIT_CHAT',
   '-parse-as-library', '-emit-library', '-module-name', 'N01AppKitPipe', '-framework', 'AppKit',
   '-Xlinker', '-install_name', '-Xlinker', '@rpath/' + dylib,
@@ -104,7 +107,7 @@ const exported = run('/usr/bin/nm', ['-gU', join(macos, dylib)]);
 for (const symbol of ['_n01_pipe_start', '_n01_pipe_call', '_n01_chat_is_check']) assert.ok(exported.includes(symbol), 'Required native entry missing: ' + symbol);
 const plist = join(contents, 'Info.plist');
 run('/usr/bin/plutil', ['-create', 'xml1', plist]);
-for (const [name, value] of Object.entries({ CFBundleExecutable: executable, CFBundleIdentifier: id,
+for (const [name, value] of Object.entries({ CFBundleExecutable: executable, CFBundleIdentifier: osId,
   CFBundleName: 'MuMa', CFBundleDisplayName: '沐码', CFBundleIconFile: 'moos.icns', CFBundlePackageType: 'APPL',
   CFBundleShortVersionString: '1.0.0', CFBundleVersion: '1' })) run('/usr/bin/plutil', ['-insert', name, '-string', value, plist]);
 run('/usr/bin/plutil', ['-insert', 'N01ScriptedCheck', '-bool', String(scripted), plist]);
@@ -165,7 +168,7 @@ run('/usr/bin/codesign', ['--force', '--sign', '-', staging]);
 await verifyInternalLinks(staging);
 const verify = path => {
   run('/usr/bin/codesign', ['--verify', '--deep', '--strict', path]);
-  return verifyPackageIdentity(path, id);
+  return verifyPackageIdentity(path, osId);
 };
 verify(staging);
 // Fresh, owned temporary root for each build/mode. Never reuse formal data or
@@ -215,6 +218,7 @@ if (scripted) {
     assert.equal(result.status, 0, `${name} failed (signal=${result.signal}); see local log`);
     assert.match(output, /N01_HOST_EXIT 0 forced=false stderrBytes=0/);
     assert.doesNotMatch(output, /N01_APPKIT_CHAT_FAILED/);
+    assert.match(output, /N01_APPKIT_BADGE \[2,1,0\]/);
     const report = JSON.parse(output.match(/^(?:INFO js: )?N01_APPKIT_CHAT (\{.*\})$/m)?.[1] ?? 'null');
     assert.equal(report?.restart, restart);
     assert.deepEqual(report.checks, ['fixture catalog', 'no replay before Send', ...(restart

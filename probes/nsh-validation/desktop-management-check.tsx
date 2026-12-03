@@ -715,3 +715,15 @@ test('pasted file drafts survive workspace switching and removal without submitt
  expect(app.shows('id:remove-image-0')).toBe(false);
  expect(records(app).some(call => ['tasks.submit', 'tasks.cancel', 'images.stage'].includes(call.name))).toBe(false);
 });
+
+test('native badge failure keeps the unread result and retries the same count without submitting another task',async()=>{
+ const app=await open('./BadgeFailure.tsx',{width:1240,height:820,reducedMotion:true});
+ await app.waitFor('id:prompt');await app.type('id:prompt','完成后测试角标失败');await app.press('id:primary-action');
+ await app.waitFor('id:session-result-one-succeeded');await app.waitFor('id:dock-badge-retry');
+ expect(app.shows('id:reconnect-workbench')).toBe(false);
+ await app.press('id:dock-badge-retry');await app.waitUntil(()=>!app.shows('id:dock-badge-retry'));
+ await app.waitUntil(()=>records(app).filter(c=>c.name==='dockBadge').length===1);
+ await app.press('id:session-设计会话');await app.waitUntil(()=>records(app).filter(c=>c.name==='dockBadge').length===2);
+ expect(records(app).filter(c=>c.name==='dockBadge').map(c=>c.data)).toEqual([1,0]);
+ expect(records(app).filter(c=>c.name==='tasks.submit')).toHaveLength(1);
+});
