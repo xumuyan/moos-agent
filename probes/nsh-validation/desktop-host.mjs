@@ -734,6 +734,8 @@ export async function startDesktopHost({ projectNames = ['Desktop A', 'Desktop B
           if (p.teamGoal === 'start' && existing && status !== 'completed') reject('conflict');
           const goal = goalRequest ? {
             ...(resume ? existing : { id: randomUUID(), objective: p.text, initialObjective: p.text, revision: 0, round: 0 }),
+            elapsedBaseMs: resume ? desktopGoalView(store, existing).timing.elapsedMs : 0,
+            timingPartial: resume ? desktopGoalView(store, existing).timing.partial === true : false,
             modelId, reasoningEffort, requestId: p.requestId, phase: 'planning', verifiedMembers: 0, toolPreviewLimited: false,
           } : undefined;
           if ((history ? store.countActiveTasks() : requests.size) >= 32) reject('limit');

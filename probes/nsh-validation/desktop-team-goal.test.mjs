@@ -53,6 +53,7 @@ test('team goal continues on verified gap, completes only after independent evid
   const command = { ...a, text: 'N01_GOAL_REPAIR', requestId: 'repair', teamGoal: 'start' };
   const start = ok('tasks.submit', command);
   assert.equal(start.teamGoal.status, 'queued');
+  assert.deepEqual(start.teamGoal.timing, { elapsedMs: 0 });
   assert.equal(ok('tasks.submit', command).task.id, start.task.id);
   assert.equal(call('tasks.submit', { ...command, requestId: 'other-goal' }).error.code, 'conflict');
   assert.equal(call('tasks.submit', { ...command, teamGoal: 'bogus' }).error.code, 'invalid_request');
@@ -88,15 +89,19 @@ test('team goal pause drains the owned tool, preserves another project, and resu
   ok('tasks.cancel', { ...a, taskId: first.task.id });
   const stopped = await observe(ok, a, first.task.id);
   assert.equal(stopped.teamGoal.status, 'paused');
+  assert.ok(stopped.teamGoal.timing.elapsedMs > 0);
+  assert.equal(stopped.teamGoal.timing.runningSince, undefined);
   assert.throws(() => process.kill(child, 0), { code: 'ESRCH' });
   assert.equal((await observe(ok, b, parallel.task.id)).teamGoal.status, 'completed');
   const reopened = await box.open();
   assert.equal(reopened.ok('sessions.history', { ...a, before: null }).teamGoal.status, 'paused');
+  assert.deepEqual(reopened.ok('sessions.history', { ...a, before: null }).teamGoal.timing, stopped.teamGoal.timing);
   const replay = reopened.ok('tasks.submit', params);
   assert.equal(replay.replayed, true);
   assert.equal(replay.task.id, first.task.id);
   const next = reopened.ok('tasks.submit', { ...params, requestId: 'resume', teamGoal: 'resume' });
   assert.equal(next.teamGoal.id, first.teamGoal.id);
+  assert.equal(next.teamGoal.timing.elapsedMs, stopped.teamGoal.timing.elapsedMs);
   assert.notEqual(next.task.id, first.task.id);
   const result = await observe(reopened.ok, a, next.task.id);
   assert.equal(result.teamGoal.status, 'completed');

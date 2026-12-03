@@ -91,6 +91,7 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   expect(app.shows('text:命令 · 开始 · git status --short')).toBe(false);
   expect(app.shows('text:先读取再修改')).toBe(true);
   await app.waitFor('id:turn-final-answer');
+  await app.waitFor('text:已用时 1 分 16 秒');
   expect(app.shows('id:turn-loading-static')).toBe(false);
   await app.waitFor('text:工作区变化 · 11 个文件');
   expect(app.shows('text:test-file.txt')).toBe(false);
@@ -726,4 +727,22 @@ test('native badge failure keeps the unread result and retries the same count wi
  await app.press('id:session-设计会话');await app.waitUntil(()=>records(app).filter(c=>c.name==='dockBadge').length===2);
  expect(records(app).filter(c=>c.name==='dockBadge').map(c=>c.data)).toEqual([1,0]);
  expect(records(app).filter(c=>c.name==='tasks.submit')).toHaveLength(1);
+});
+
+
+test('goal elapsed time advances locally, freezes when stopped and survives switching without extra submission', async () => {
+ const app = await open('./GoalActive.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('id:team-goal-elapsed');
+ const label = () => app.texts().find(text => text.startsWith('已用时 '));
+ const first = label();
+ await app.waitUntil(() => label() !== first);
+ await app.screenshot('goal-elapsed-running.png');
+ await app.press('id:primary-action');await app.waitFor('id:clear-goal');
+ await app.waitFor('text:已用时 1 分 14 秒');
+ const stoppedAt = Date.now();await app.waitUntil(() => Date.now() - stoppedAt >= 1300);
+ expect(app.shows('text:已用时 1 分 14 秒')).toBe(true);
+ await app.press('id:project-隔离验收');await app.waitUntil(() => !app.shows('id:team-goal-elapsed'));
+ await app.press('id:project-候选验收');await app.waitFor('text:已用时 1 分 14 秒');
+ expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(0);
+ await app.screenshot('goal-elapsed-stopped.png');
 });

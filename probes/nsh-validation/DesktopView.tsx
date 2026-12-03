@@ -15,6 +15,7 @@ import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
+import { DesktopGoalTime } from './DesktopGoalTime';
 import { dockBadgeSync } from './desktop-dock-badge';
 import { editorDrafts } from './desktop-editor-drafts';
 import { nextTurnReady, turnQueue, validTurnText } from './desktop-turn-queue';
@@ -168,7 +169,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     if (!goal) return;
     const key = scopeKey(scope), before = teamGoals().get(key);
     if (before?.taskId === goal.taskId && before.round === goal.round && before.phase === goal.phase &&
-        before.status === goal.status && before.objective === goal.objective && before.revision === goal.revision && before.verifiedMembers === goal.verifiedMembers &&
+        JSON.stringify(before.timing) === JSON.stringify(goal.timing) && before.status === goal.status && before.objective === goal.objective && before.revision === goal.revision && before.verifiedMembers === goal.verifiedMembers &&
         before.detailVersion === goal.detailVersion && before.toolPreviewLimited === goal.toolPreviewLimited && before.errorCode === goal.errorCode) return;
     teamGoals.set(new Map(teamGoals()).set(key, goal));
   }
@@ -1004,7 +1005,8 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       if (!isCurrent()) return;
       const first = newDraft ? undefined : list.sessions[0];
       const scope = first && { projectId: id, sessionId: first.id };
-      const page = scope && (historyCache.get(scopeKey(scope)) ?? await readHistory(scope, null));
+      const cachedPage = scope && historyCache.get(scopeKey(scope));
+      const page = cachedPage ?? (scope && await readHistory(scope, null));
       if (!isCurrent()) return;
       if (page) cacheHistory(page);
 
@@ -1026,7 +1028,9 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         visibleImported.set(list.imported ?? []);
         sessionDetails.set(list.sessions);
         previews.remember(id, list.sessions);
-        if (page && goalAvailable()) rememberGoal(page, page.teamGoal);
+        // Cached history may predate the last terminal poll or a resumed task.
+        // Keep the newer goal/clock already observed in this window.
+        if (page && goalAvailable() && (!cachedPage || !teamGoals().has(scopeKey(page)))) rememberGoal(page, page.teamGoal);
         if (newDraft) setDraftScope(); else restoreEditor();
         refresh();
       });
@@ -1637,6 +1641,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>
                 {`目标模式 · ${teamGoalStatuses[teamGoal()!.status]}${teamGoal()!.round ? ` · 第 ${teamGoal()!.round} 轮` : ''}${teamGoal()!.status === 'running' ? ` · ${teamGoalPhases[teamGoal()!.phase]}` : ''}`}
               </Text>
+              <DesktopGoalTime goal={teamGoal()!} color={muted()} />
               <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12, numberOfLines: 2 }}>{teamGoal()!.objective}</Text>
               {!!teamGoal()!.members?.length && <Button testID="team-member-details" style={menuItem}
                 hoverStyle={controlHover} onPress={() => goalDetailsOpen.set(!goalDetailsOpen())}>

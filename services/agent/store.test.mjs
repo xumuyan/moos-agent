@@ -363,3 +363,20 @@ test('durable public events page beyond 4096, survive reopening, and reject fore
     assert.equal(reopened.publicEventPage(task.id, cursor).events.length, 0);
   } finally { reopened.close(); }
 });
+
+test('execution timing uses lifecycle rows, excludes queued time and records interruption before offline time', async t => {
+ const {store,path,dbPath}=await fixture(t);const project=await store.addProject(path);const conversation=store.createConversation(project.id,'clock');
+ const task=store.createTask({conversationId:conversation.id,message:'goal'});
+ store.appendEvent(task.id,'task_state',{status:'queued'});
+ assert.equal(store.taskExecutionWindow(task.id).start,undefined);
+ store.updateTask(task.id,{status:'running'});const running=store.appendEvent(task.id,'task_state',{status:'running'});
+ for(let i=0;i<300;i++)store.appendEvent(task.id,'text_delta',{delta:'x'});
+ assert.equal(store.taskExecutionWindow(task.id).start,running.createdAt);
+ assert.equal(store.taskExecutionWindow(task.id).end,undefined);
+ const db=new DatabaseSync(dbPath);const heartbeat='2026-12-03T00:00:01.000Z';
+ db.prepare('UPDATE tasks SET heartbeatAt = ? WHERE id = ?').run(heartbeat,task.id);db.close();
+ store.interruptUnfinished();assert.equal(store.taskExecutionWindow(task.id).end,heartbeat);
+ assert.equal(store.taskExecutionWindow(task.id).partial,false);
+ const queued=store.createTask({conversationId:conversation.id,message:'never ran'});store.appendEvent(queued.id,'task_state',{status:'queued'});store.updateTask(queued.id,{status:'cancelled'});
+ assert.equal(store.taskExecutionWindow(queued.id).start,undefined);
+});

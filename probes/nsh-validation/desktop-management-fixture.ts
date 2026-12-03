@@ -25,7 +25,7 @@ export function managementFixture(switching = false, maintenance = false, direct
   let computerEnabled = false;
   let goalSubmission = activeGoal, cancelledGoal = false;
   let goal: TeamGoal | undefined = activeGoal ? { id: 'goal', taskId: task.id, projectId: 'demo', sessionId: 'one',
-    objective: '原目标', revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
+    objective: '原目标', timing: { elapsedMs: 74000, runningSince: Date.now() }, revision: 0, round: 1, status: 'running', phase: 'working', verifiedMembers: 0, members: [], toolPreviewLimited: false, errorCode: null } : undefined;
   return { handlers: {
     'app.badge': (p: { count: number }) => ok({ count: p.count }),
     'projects.list': (p: { offset?: number }) => {
@@ -165,7 +165,7 @@ export function managementFixture(switching = false, maintenance = false, direct
       goalSubmission = p.teamGoal === 'start';
       if (goalSubmission) goal = { id: 'goal', taskId: task.id, projectId: p.projectId, sessionId: p.sessionId,
         objective: p.text, round: 1, status: 'running', phase: 'working', verifiedMembers: 0,
-        members: [], toolPreviewLimited: false, errorCode: null };
+        members: [], toolPreviewLimited: false, errorCode: null, timing: { elapsedMs: 74000, runningSince: Date.now() } };
       const first = p.draft ? { id: p.sessionId, projectId: p.projectId, title: `新会话 ${sessions.length + 1}` } : undefined;
       if (first) sessions = [...sessions, first];
       return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: 'running' }, ...(goal && { teamGoal: goal }), replayed: false, ...(first && { session: first }) });
@@ -192,12 +192,12 @@ export function managementFixture(switching = false, maintenance = false, direct
 
       if (activeGoal) {
         await new Promise(resolve => setTimeout(resolve, 20));
-        if (goal && cancelledGoal) goal = { ...goal, status: 'paused' };
+        if (goal && cancelledGoal) goal = { ...goal, status: 'paused', timing: { elapsedMs: 74000 } };
         return ok({ task: { ...task, projectId: p.projectId, sessionId: p.sessionId, status: cancelledGoal ? 'cancelled' : 'running' },
           ...(goal && { teamGoal: goal }), events: [], hasMore: false, terminal: cancelledGoal, cursor: 'task:0', eventProtocol: 'durable-v1' });
       }
       if (goalSubmission) await new Promise(resolve => setTimeout(resolve, 1500));
-      if (goalSubmission && goal) goal = { ...goal, status: 'completed', phase: 'verified', verifiedMembers: 1 };
+      if (goalSubmission && goal) goal = { ...goal, status: 'completed', phase: 'verified', verifiedMembers: 1, timing: { elapsedMs: 76000 } };
       const failed = p.sessionId === 'fast';
       const result = { status: failed ? 'failed' : 'succeeded', errorCode: failed ? 'fixture_failure' : null };
       return ok({

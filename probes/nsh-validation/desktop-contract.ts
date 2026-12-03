@@ -15,6 +15,7 @@ export type TeamGoalMember = { id: string; role: 'implementer' | 'verifier'; sta
   inputTokens: number; outputTokens: number; requests: number; files: string[];
   outcome?: { code: string; toolsSucceeded: number; toolsFailed: number; evidenceCount: number } };
 export type TeamGoal = Scope & {
+  timing?: { elapsedMs: number; runningSince?: number; partial?: true };
   id: string; taskId: string; objective: string; revision?: number; round: number;
   status: 'queued' | 'running' | 'paused' | 'blocked' | 'waiting' | 'completed';
   phase: 'planning' | 'working' | 'checking' | 'continuing' | 'verified' | 'recovering' | 'waiting';

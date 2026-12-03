@@ -4046,3 +4046,23 @@
 - 验证结果：核心500通过1跳过，管理36/36，排队6项及打包首次/重启通过；文档首轮补记缺审计字段2失败，补齐后再复核（dock-badge-docs-final.log保留）。
 - 遗留问题：正式应用未安装，正式Dock肉眼可见性待授权更新后核对。
 - 对应 Git 提交：唯一说明 `fix(N01-D15): verify native Dock badge writes and resynchronize unread counts`；查询 `git log --oneline --grep="verify native Dock badge writes and resynchronize unread counts"`，推送后核对远端。
+
+
+## 2026-12-03 23:12:31 +08:00 | N01-D16 目标任务累计执行用时
+
+- 修改或新增内容：按用户确认增加目标状态旁“已用时”；Host基于持久化生命周期事件计算当前段，恢复时沿用已累计基数，排队/暂停/待处理/终态不持续计时；跨会话及重启保留。
+- 遇到的难题：此前无跨恢复累计时间，客户端纯计时会丢失；旧任务缺时间不能伪造；异常重启时间不能算执行时长。
+- 处理方式：可选目标元数据扩展，不修改数据库结构或迁移历史；Store读取至多两个生命周期行，不解码工具/文字大历史。中断事件追加先前最后活动时间。客户端独立组件一秒局部文字更新，终态/卸载释放定时器，无额外模型请求或Host轮询；旧任务显示已记录用时。
+- 验证结果：工作区基线97fb2cd，首次定向25/25（goal-time-focused.log），新增暂停恢复/重启断言与原生计时/切换/冻结用例后完整回归中。高负载核心早期两个15秒超时如实保留，待后续复验；正式应用只读预检11项目15会话1947消息，活动任务0，尚未退出/替换。
+- 遗留问题：完整测试、打包和本机更新验收未完成，不将源码通过当安装成功；用户更新授权沿用本会话，保护原数据。
+- 对应 Git 提交：唯一说明 `feat(N01-D16): persist goal execution time across pause and resume`；查询 `git log --oneline --grep="persist goal execution time across pause and resume"`，验证后提交推送核对远端。证据位于artifacts/computer-skills-recheck/goal-time-*，来源摘要desktop-goal-time-evidence.json。
+
+- N01-D16 中间结果补记：完整核心504项498通过、3失败2取消1跳过；5项均为等待/启动超时，日志goal-time-core.log保留。控制器等待与目标独立验收两项同源码定向2/2通过（goal-time-controller-goal-retry.log）；adapter取消用例复验通过，续聊用例在Node22/24复验仍15秒超时，未改阈值，等待低负载复验。Electron133通过10跳过；Python276/276通过（goal-time-docs.log）。
+- 原生首轮37项36通过1失败：新计时用例误点当前会话，修正为切换工作区。第二轮34通过3失败：2项旧重连超时，计时用例暴露真实缓存覆盖问题；项目切回时缓存历史会覆盖较新的已停止目标。修复为已有目标快照时不从旧缓存重新覆盖，首次/新鲜Host历史继续接收；当前源码计时/停止/跨工作区复验1/1通过（goal-time-ui-focused.log）。原失败日志保留，完整管理回归和核心最终复验另记。
+- 隔离包中间验收HUyHMR首次6项、重启19项、原生Dock2→1→0与双协议loopback通过，上游真实请求0；该包早于最后的缓存保护修改，不冒充最终前端源码包。非fixture中间候选87zzDl验签通过、ZIP81407805字节，亦不安装；当前源码另构建最终候选。
+
+- 当前源码原生管理整套37/37通过（goal-time-ui-final.log，run-i2Q1nj），含动态计时、终态冻结、工作区切换保留、原完成/错误角标、重连等；排队6/6通过（goal-time-queue.log，run-R1Gdlr）。已查看goal-elapsed-running截图核对中文时间位于目标状态旁，无伪造思考；专项切换后停止截图已保存在artifacts/computer-skills-recheck。
+- 最终非fixture候选sVgShQ构建/签名/ZIP解包验证通过，ZIP81407827字节；每个viewInputs和hostInputs与当前源码逐项摘要一致，包括最后缓存保护；三段开屏/原皮肤保留。尚未启动/安装。核心最终回归仍在执行，最终结果另记。
+
+- 2026-12-03 23:40:44 +08:00 最终源码验收：Node22执行完整串行核心命令 `node --test --test-concurrency=1 probes/m01/*.test.mjs probes/nsh-validation/*.test.mjs services/agent/*.test.mjs packages/pi-adapter/*.test.mjs packages/pi-runtime/*.test.mjs scripts/*.test.mjs`，504项502通过0失败1取消1平台跳过（goal-time-core-complete.log）；取消项为旧browser bridge诊断15秒超时，同源码 `node --test --test-name-pattern="browser bridge diagnoses only its fixture" services/agent/provider-diagnostics.test.mjs` 1/1通过（goal-time-diagnostics-final.log）。先前adapter续聊、Swift管道、控制器及目标超时项在完整复验均通过，另有原样专项通过记录。单项续聊再次1/1通过（goal-time-resume-final.log），未改超时掩盖失败。
+- 同源码原生管理37/37、排队6/6、Electron兼容133通过10跳过，文档276/276（goal-time-docs-final.log）；最后计划/日志补记后再执行文档复核及diff检查。原生源码验收全部对应当前工作区，未安装或修改正式数据。候选和旧包签名、同标识、非fixture、原皮肤/三段片头内容相同已在预检核实。独立安装脚本已准备并语法检查，执行前仍复核活动任务。

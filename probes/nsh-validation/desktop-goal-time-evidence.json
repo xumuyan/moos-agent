@@ -1,0 +1,175 @@
+{
+  "base": "97fb2cdb114aa264c669d82ea1cb478fcc1cb245",
+  "previousInputs": {
+    "PLAN.md": "8edbaa79cb8ad7ce7a7874af00389c0c5b8c2e9b483f23963d16277a1357d840",
+    "operatelog.md": "1ebedda237f653b39f0f80ee63fe57d9b9f68d93b70902ce911a564153195e8e",
+    "probes/nsh-validation/DesktopView.tsx": "61a787a6c4724e1fe983f76ab02ca8f194eec2339745cd3e1295608e256739f1",
+    "probes/nsh-validation/desktop-contract.ts": "eb84cd91476359d34dd3f3928b9fed7906511053e67438a6ffda1e9ae50ccf3d",
+    "probes/nsh-validation/desktop-host.mjs": "cc6f5af3f29166e483c75bb2166e68f4ffd4c7e62a8573c2fc80b4ce0567bdf0",
+    "probes/nsh-validation/desktop-management-check.tsx": "ac67e503a9833e5f1eeafe0f57e80772f3d0f32500e404f8adc8cee0e91d690d",
+    "probes/nsh-validation/desktop-management-fixture.ts": "2739a7a5b8e555906f0d2236819c593fb6f28a532eacb298dbce711a5e5347ef",
+    "probes/nsh-validation/desktop-team-goal.mjs": "5674f0fe3546b5450addb4ba125fa7c67f2e9b188af699087ebb346fc4bbe85e",
+    "probes/nsh-validation/desktop-team-goal.test.mjs": "2ec167dde7c55b5ee7565a6b019c55efc5ec844978b038d3b2bde2ede384d609",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "cabaaaf67a9fea09b2b07f6a671aee8be129284b3a67f4d065b1c4e379844cf8",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "91aa7f41e137a1401970a751bb04069eae3ec35901888fa978f8f78661e7108e",
+    "services/agent/store.mjs": "5d02860bea51d172dae6cddbed178c0a2efd382a2b18677b9f9f115a3048c976",
+    "services/agent/store.test.mjs": "27cdd5118c33b8b603be44004ed8e0f04da53bed78fcc1f16e5802c274f3dd92",
+    "tests/nsh_composer_provenance.py": "1a112c5d5111dffbe3646ce380f64ccce422ee473348a70e819a12097e8a9cb3",
+    "tests/test_nsh_desktop_appkit_chat.py": "c29bd64189541a1da0af92b285985081463b30bb31035e236095cef49d1d61bb",
+    "tests/test_nsh_desktop_appkit_package.py": "4dca554a33de1d9272f1f96c6ac8b63f49d76f1033422894f2a4c0401cfb3117"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 395765,
+      "sha256": "3ab3a47d3399f3e30a2255eab38b06dc90dd4a2fef94fcd714664892ba7711da"
+    },
+    "operatelog.md": {
+      "bytes": 1193976,
+      "sha256": "2267231230c6e85c7481c97e1f35ccc657baf9b2401541228d7a10f4a4ce85b4"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 142679,
+      "sha256": "8ab97aa28f5c25839835691efc8c14d03818a7a520110ae888d0b3997aa56717"
+    },
+    "probes/nsh-validation/desktop-contract.ts": {
+      "bytes": 15397,
+      "sha256": "460c214b5336f9261e872afbcc7d43984d9d47d959d81a166d5eb55232b75b3d"
+    },
+    "probes/nsh-validation/desktop-host.mjs": {
+      "bytes": 55054,
+      "sha256": "df7df498b59c04ecdbcaebe32296324def307f8f0a3e09c39058aa5b6f115bf8"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 46409,
+      "sha256": "890887634c4941eb7dc82410424f5c5e5f0f8e1ad561c9b668739470d3e21605"
+    },
+    "probes/nsh-validation/desktop-management-fixture.ts": {
+      "bytes": 18849,
+      "sha256": "903ed43a575dd76236c0fb271b0378c7c7aa7dfdf79a3f03efd3ee2b52ec839e"
+    },
+    "probes/nsh-validation/desktop-team-goal.mjs": {
+      "bytes": 5921,
+      "sha256": "a9aab32f84c31fd694ccfc4782f13c0d4dc35e435fdd5bd58cb59950c6a2a51a"
+    },
+    "probes/nsh-validation/desktop-team-goal.test.mjs": {
+      "bytes": 10400,
+      "sha256": "e59c5017c0e155a25186bf72225c25e99a7944ee9a66e27d8c22e89f61c1d2b3"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 20049,
+      "sha256": "f610b57caf154cc87b9bc5f3580b8571fbc6719cdd1edaaa15c9bcc7c9cd15d4"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 22292,
+      "sha256": "21ec1a349c887bb9fd9388a7cc631695ba0dd9e7db606e77ae598bccd17297f1"
+    },
+    "services/agent/store.mjs": {
+      "bytes": 28552,
+      "sha256": "f245bc235638fbe69cfe9051953a39793546127593d317876b2457b6a8c271bc"
+    },
+    "services/agent/store.test.mjs": {
+      "bytes": 22864,
+      "sha256": "edfb28a2ce66be0fb4317f6c861f6680537a6556bf35d96b40cb5964520f8b41"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 11131,
+      "sha256": "18343030fa6851ab543be4abd0530fe9dfffeb264920887ebc767361271df570"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 53260,
+      "sha256": "050e41ec57c011831c943b8b1f6610e465a9b0ba5a90eede175720bc59eabfa6"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9694,
+      "sha256": "f710c53dac34a5e12b435e954a3e19e47d661a03861b96a5ccd2a1010f4130e5"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/DesktopGoalTime.tsx": {
+      "bytes": 873,
+      "sha256": "e66f01bb039d5a4bc7b49d6b8f4bce9d4a0c04adb6bcdda8c4aeef00eebc4282"
+    },
+    "probes/nsh-validation/desktop-goal-time.ts": {
+      "bytes": 961,
+      "sha256": "229886a94aebab46d40906bb0448d10f6dc20d24722f0987b9ef2fd4bab77de9"
+    },
+    "probes/nsh-validation/desktop-goal-time.test.mjs": {
+      "bytes": 1733,
+      "sha256": "24167a82f50171c25fea1818249de990abc31d058582ba8aa64c1f2366ecb003"
+    },
+    "docs/superpowers/specs/2026-12-03-nsh-goal-elapsed-design.md": {
+      "bytes": 1897,
+      "sha256": "7c15a9dee2564d5398f2c9a5ec67fa46a79c411de6bf41780de4988aea41fb41"
+    }
+  },
+  "validation": {
+    "status": "source and isolated acceptance verified; authorized formal installation pending",
+    "focused": {
+      "pass": 25,
+      "log": "artifacts/computer-skills-recheck/goal-time-focused.log",
+      "note": "initial focused suite; additional resume/restart assertions covered by final core"
+    },
+    "nativeUi": {
+      "pass": 37,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-time-ui-final.log",
+      "result": "artifacts/nsh-validation/desktop-theme/run-i2Q1nj/result.json"
+    },
+    "queueUi": {
+      "pass": 6,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-time-queue.log",
+      "result": "artifacts/nsh-validation/desktop-theme/run-R1Gdlr/result.json"
+    },
+    "electron": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-time-electron.log"
+    },
+    "intermediatePackage": {
+      "result": "artifacts/nsh-validation/appkit-chat-check.HUyHMR/result.json",
+      "firstChecks": 6,
+      "reopenedChecks": 19,
+      "note": "before final cached-goal guard; Host timing source unchanged",
+      "nativeDockReadback": [
+        2,
+        1,
+        0
+      ]
+    },
+    "candidate": {
+      "result": "artifacts/nsh-validation/appkit-chat-interactive.sVgShQ/result.json",
+      "zipBytes": 81407827,
+      "fixtureOnly": false,
+      "sourceBytesVerified": true,
+      "installed": false
+    },
+    "formalInstallation": {
+      "status": "authorized, pending full verification"
+    },
+    "core": {
+      "tests": 504,
+      "pass": 502,
+      "fail": 0,
+      "cancelled": 1,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/goal-time-core-complete.log",
+      "cancelledCase": "browser bridge diagnoses only its fixture and rejects foreign URLs and keys",
+      "unchangedSourceRerun": {
+        "pass": 1,
+        "fail": 0,
+        "log": "artifacts/computer-skills-recheck/goal-time-diagnostics-final.log"
+      },
+      "note": "each applicable case has passing evidence; not a single clean full-suite run"
+    },
+    "documentation": {
+      "pass": 276,
+      "log": "artifacts/computer-skills-recheck/goal-time-docs-complete.log"
+    },
+    "diffCheckPassed": true
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "feat(N01-D16): persist goal execution time across pause and resume"
+}

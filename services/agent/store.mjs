@@ -178,6 +178,20 @@ export class Store {
     return this.getTask(id);
   }
   listTasks() { return this.#all('SELECT * FROM tasks ORDER BY rowid DESC'); }
+  taskExecutionWindow(taskId) {
+    const task = this.getTask(taskId);
+    // Only lifecycle rows, never decode the potentially large tool/text history.
+    const states = this.#all("SELECT payload, createdAt FROM events WHERE taskId = ? AND type = 'task_state' ORDER BY id LIMIT 2", taskId);
+    const start = states.find(row => JSON.parse(row.payload).status === 'running')?.createdAt;
+    let end = task.updatedAt, partial = false;
+    if (task.status === 'interrupted') {
+      const last = this.#one("SELECT payload FROM events WHERE taskId = ? AND type = 'task_state' ORDER BY id DESC LIMIT 1", taskId);
+      const recorded = last && JSON.parse(last.payload).lastActiveAt;
+      if (typeof recorded === 'string') end = recorded;
+      else { end = start; partial = true; }
+    }
+    return { start, end: task.status === 'running' ? undefined : end, partial };
+  }
   latestTask(conversationId) {
     return this.#one('SELECT * FROM tasks WHERE conversationId = ? ORDER BY rowid DESC LIMIT 1', conversationId);
   }
@@ -430,7 +444,7 @@ export class Store {
       const tasks = this.#all("SELECT * FROM tasks WHERE status IN ('queued','running') ORDER BY rowid");
       for (const task of tasks) {
         this.updateTask(task.id, { status: 'interrupted', errorCode: 'host_interrupted', error: '应用或任务宿主中断，任务未自动重放。' });
-        this.appendEvent(task.id, 'task_state', { status: 'interrupted', errorCode: 'host_interrupted', error: '应用或任务宿主中断，任务未自动重放。' });
+        this.appendEvent(task.id, 'task_state', { status: 'interrupted', errorCode: 'host_interrupted', error: '应用或任务宿主中断，任务未自动重放。', lastActiveAt: task.heartbeatAt ?? task.updatedAt });
       }
       return tasks.length;
     });

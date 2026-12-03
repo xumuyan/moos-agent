@@ -18,11 +18,18 @@ export function desktopGoalView(store, goal) {
     queued: 'queued', running: 'running', succeeded: 'completed',
     cancelled: 'paused', interrupted: 'paused', failed: goal.phase === 'waiting' ? 'waiting' : 'blocked',
   }[task.status];
+  const window = store.taskExecutionWindow(task.id);
+  const start = Date.parse(window.start), end = Date.parse(window.end);
+  const base = Number.isSafeInteger(goal.elapsedBaseMs) && goal.elapsedBaseMs >= 0 ? goal.elapsedBaseMs : 0;
+  const running = status === 'running' && Number.isFinite(start);
+  const elapsedMs = base + (!running && Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : 0);
+  const timing = { elapsedMs, ...(running && { runningSince: start }),
+    ...((goal.elapsedBaseMs === undefined || goal.timingPartial || window.partial || (status !== 'queued' && !Number.isFinite(start))) && { partial: true }) };
   return {
     id: goal.id, taskId: goal.taskId, projectId: task.projectId, sessionId: task.conversationId,
     objective: goal.objective, revision: goal.revision ?? 0, round: goal.round, status, phase: goal.phase,
     verifiedMembers: goal.verifiedMembers, members: goal.members, detailVersion: goal.detailVersion, toolPreviewLimited: goal.toolPreviewLimited === true, errorCode: goal.errorCode ?? task.errorCode,
-    lastGap: goal.lastGap ?? null, checks: goal.checks ?? [], usage: goal.usage,
+    lastGap: goal.lastGap ?? null, checks: goal.checks ?? [], usage: goal.usage, timing,
   };
 }
 
