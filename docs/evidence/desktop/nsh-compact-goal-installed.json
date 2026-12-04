@@ -1,0 +1,65 @@
+{
+  "task": "N01-D17 user-authorized compact goal bar installation",
+  "installedAt": "2026-12-04 23:06:20 +08:00",
+  "sourceCommit": "eaadfd47853b7ee3930f987f63c968cf5d13dbfb",
+  "authorization": "用户在已知模型输入与原生采样回归未全绿后明确要求安装更新",
+  "target": "~/Applications/沐码 NSH/沐码.app",
+  "identity": "dev.muma.probe.nsh.appkit.chat",
+  "knownRegressionLimitations": [
+    "native model-input test",
+    "native owned process sample test"
+  ],
+  "originalCounts": {
+    "projects": 12,
+    "conversations": 16,
+    "messages": 1965,
+    "tasks": 150,
+    "usage_records": 0
+  },
+  "postGuiCounts": {
+    "projects": 12,
+    "conversations": 16,
+    "messages": 1965,
+    "tasks": 150,
+    "usage_records": 0
+  },
+  "verification": {
+    "historyTablesAndIdsPreserved": true,
+    "protectedProfileAndCredentialBytesPreserved": true,
+    "credentialMode0600": true,
+    "configurationPreserved": {
+      "nonGoalSettingsPreserved": true,
+      "goalIdentityAndConfigurationPreserved": true,
+      "goalProgressChanges": 0
+    },
+    "assetsAndThreeStartupClipsPreserved": true,
+    "signature": "deep strict",
+    "singleAppAndHost": true,
+    "installerOpenCalls": 1,
+    "gui": {
+      "oldHistoryVisible": true,
+      "projectListVisible": true,
+      "existingModelListVisible": true,
+      "compactGoalBarVisible": true,
+      "goalTimeVisible": true,
+      "goalDetailsOpenAndCloseVerified": true,
+      "longAuditRenderedAsMarkdownInBoundedDialog": true,
+      "originalChatRestored": true,
+      "defaultModelAndEffortVisible": true,
+      "realTaskSubmitted": false,
+      "knownRegressionFailuresNotReclassified": true
+    },
+    "backupAndOldAppCleanedAfterGuiVerification": true,
+    "zipUpdated": true,
+    "zipBytes": 81408357
+  },
+  "activeTasksAfterLaunch": 0,
+  "dataMigration": false,
+  "realModelRequestSubmittedForAcceptance": false,
+  "localReceipt": "artifacts/nsh-deploy-d17-20261204/result.json",
+  "candidateReceipt": "artifacts/nsh-validation/appkit-chat-interactive.alcyc8/result.json",
+  "limits": [
+    "安装授权不代表原失败回归已通过；未修改或删除其失败记录",
+    "仅验证本机NSH安装和既有聊天/模型可读，未进行真实模型任务验收"
+  ]
+}

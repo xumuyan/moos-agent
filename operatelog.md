@@ -4106,3 +4106,13 @@
 - 全核心命令同前轮Node22串行所有tests：504项495通过、2失败6取消1平台跳过（compact-goal-core.log）；复验选8项7通过，剩自有Node原生sample为unavailable（compact-goal-core-retry.log）。采样用例反复失败、原样Node22和随包Node复验均未通过；独立仅采样自有临时子进程确认3秒超时、输出文件0字节，未改3秒阈值、未采其他应用、临时文件已删除。当前系统负载曾超过350，不能据此断言全部失败都是负载根因。
 - 隔离包Node24执行verify-desktop-appkit-chat.mjs --check，gxW4u1首次6项、重启19项、原生Dock2→1→0读回、退出清理与双协议loopback通过（compact-goal-package.log）；公开上游请求0。包的viewInputs/hostInputs随后逐项与当前源码核对，测试夹具后续修正不改变产品包。Electron兼容133通过10跳过（compact-goal-electron.log）。
 - 遗留明确：完整回归尚未全绿，产品源码仅形成未完成检查点；请求用户说明是否有其他大型任务以决定复验时机，未安装正式应用、未触碰真实聊天/模型/权限。检查点提交说明改为 `wip(N01-D17): compact goal bar with full regression pending`；查询 `git log --oneline --grep="compact goal bar with full regression pending"`。不将此提交或推送描述为已完成验收。
+
+
+## 2026-12-04 23:06:20 +08:00 | N01-D17 用户授权安装紧凑目标栏版
+
+- 修改或新增内容：用户在已知模型输入和原生采样回归未全绿后明确“安装更新吧”，按此授权将源码eaadfd4的非fixture候选alcyc8替换到原NSH路径/标识；只替换应用包，不修改或重置聊天、模型、密钥或工作区。
+- 遇到的难题：源码检查点存在两项已记录回归限制，不将本次安装授权当成测试已通过。数据目录包含完整历史，不能用消息总数或窗口出现代替保留验证。
+- 处理方式：源/目标签名与标识、包内源码摘要逐项复核，确认无活动任务且应用已退出；由校验祖先不属沐码/Host的独立更新进程接手。停机备份整份profile/storage、根0700/凭据0600，逐文件及全表历史指纹核对后同卷移包；读取独立结果和GUI，再核对模型与旧聊天。
+- 验证结果：独立result为complete/ok，历史表/ID/归属、非目标设置/目标身份、保护文件及凭据字节和权限、皮肤/图标/三段开屏保留；签名deep strict、实际代码与候选一致，单App/Host，安装器open一次。原有计数{'projects': 12, 'conversations': 16, 'messages': 1965, 'tasks': 150, 'usage_records': 0}，GUI后计数{'projects': 12, 'conversations': 16, 'messages': 1965, 'tasks': 150, 'usage_records': 0}，活动任务0；未为验收发送真实模型请求。GUI具体观察见脱敏证据docs/evidence/desktop/nsh-compact-goal-installed.json，独立回执artifacts/nsh-deploy-d17-20261204/result.json；本次文档回归276/276通过（artifacts/nsh-deploy-d17-20261204/docs.log），补记本句后再次最终复核。
+- 遗留问题：旧模型输入和原生采样回归限制未消除，不宣称全回归通过。确认聊天和模型均可读取后，仅清理本次停机备份及对应旧包，并更新同目录ZIP；其他历史备份、用户工作区及测试所有者文件未触碰。
+- 对应 Git 提交：唯一说明 `docs(N01-D17): record authorized compact goal bar installation`；查询 `git log --oneline --grep="record authorized compact goal bar installation"`。文档检查/差异核对后提交推送确认远端，应用安装与源码验收状态分开记录。

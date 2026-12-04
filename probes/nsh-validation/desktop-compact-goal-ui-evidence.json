@@ -15,16 +15,16 @@
   },
   "inputs": {
     "PLAN.md": {
-      "bytes": 398499,
-      "sha256": "4692bf92f311c9c22051d208b5f72934a89909b0336d7f2914440781ea281da5"
+      "bytes": 399050,
+      "sha256": "708d5b617d6667e18ec733aa5c2e9d7eedcc370160309ac4b24d6b734a4df7b3"
     },
     "docs/superpowers/specs/2026-12-04-nsh-compact-goal-bar-design.md": {
       "bytes": 2292,
       "sha256": "4651e89f0ca0cc1b28107f698b2f5ab18e96b6b52caf89fac5083299a2fdcbf7"
     },
     "operatelog.md": {
-      "bytes": 1202508,
-      "sha256": "7210c07105a949f4f23c76c3218dc8746b132f94bc7fb57a6bc9f18a0242802d"
+      "bytes": 1204786,
+      "sha256": "8f1d767334a508f738b95b4856b025f09e80caa744cadaf8db2fe3833975b8fa"
     },
     "probes/nsh-validation/DesktopGoalTime.tsx": {
       "bytes": 1070,
@@ -67,10 +67,14 @@
     "probes/nsh-validation/desktop-goal-chat.test.mjs": {
       "bytes": 1341,
       "sha256": "1d746d313c95f4124f36b4ad2fe4a8e635d8748709ea4bc2cf38c5f269ba7139"
+    },
+    "docs/evidence/desktop/nsh-compact-goal-installed.json": {
+      "bytes": 2266,
+      "sha256": "55d576233cc10b5522e93c551fa34a1bdb13bab0027d45bf241d06b46cb59625"
     }
   },
-  "installed": false,
-  "productionTouched": false,
+  "installed": true,
+  "productionTouched": true,
   "validation": {
     "status": "feature acceptance passed; full regression incomplete",
     "focused": {
@@ -123,7 +127,18 @@
       "fail": 0,
       "log": "artifacts/computer-skills-recheck/compact-goal-docs-final.log"
     },
-    "diffCheckPassed": true
+    "diffCheckPassed": true,
+    "installation": {
+      "status": "user authorized with known regression limitations; GUI/data verified",
+      "receipt": "docs/evidence/desktop/nsh-compact-goal-installed.json"
+    },
+    "installationDocumentation": {
+      "pass": 276,
+      "fail": 0,
+      "log": "artifacts/nsh-deploy-d17-20261204/docs-final.log"
+    }
   },
-  "commitSubject": "wip(N01-D17): compact goal bar with full regression pending"
+  "commitSubject": "wip(N01-D17): compact goal bar with full regression pending",
+  "installationReceipt": "docs/evidence/desktop/nsh-compact-goal-installed.json",
+  "installationCommitSubject": "docs(N01-D17): record authorized compact goal bar installation"
 }
