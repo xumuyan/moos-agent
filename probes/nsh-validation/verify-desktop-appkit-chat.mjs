@@ -50,7 +50,7 @@ const version = run(nsh, ['--version']).trim();
 assert.equal(version, 'nsh 0.5.0 (f4d68f7)');
 const methods = ['app.badge', 'projects.list', 'sessions.list', 'sessions.create', 'sessions.history', 'tasks.submit', 'tasks.cancel', 'tasks.events', 'sessions.manage', 'models.manage', 'images.stage'];
 // The two controller/transport owner inputs are used read-only in local copies.
-const view = ['DesktopView.tsx', 'DesktopGoalTime.tsx', 'desktop-goal-time.ts', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
+const view = ['DesktopView.tsx', 'desktop-goal-chat.ts', 'DesktopGoalTime.tsx', 'desktop-goal-time.ts', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', ...(scripted ? [] : ['DesktopStartupSplash.tsx']), 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts',
   'DesktopTurnQueue.tsx', 'desktop-turn-queue.ts', 'desktop-editor-drafts.ts', 'desktop-dock-badge.ts', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts',
   'DesktopIcon.tsx', 'desktop-icon-paths.ts', 'desktop-control-style.ts', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts',
   'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts',

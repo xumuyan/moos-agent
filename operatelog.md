@@ -4090,3 +4090,19 @@
 - 对应 Git 提交：唯一说明 `docs(N01-D17): specify compact goal bar and normal chat flow`；查询 `git log --oneline --grep="specify compact goal bar and normal chat flow"`，文档复核通过后提交推送核对远端。
 
 - 本次文档首轮276项中3项来源链校验失败：PLAN新增设计后仍被旧验收摘要约束；新增仅记录设计文档的后继来源摘要并接续既有链，未更改旧证据或放宽断言。首轮日志保留，修正后复验见compact-goal-design-docs-final.log。
+
+
+## 2026-12-04 22:17:52 +08:00 | N01-D17 紧凑目标栏与普通聊天投影
+
+- 修改或新增内容：用户明确确认书面设计后，NSH目标区改为固定40高目标栏，保留单行状态/省略摘要/紧凑用时/暂停继续/删除展开，移除编辑器中重复继续按钮；长统计/成员/修改目标/完整过程放独立有界详情弹层。
+- 遇到的难题：仅缩小卡片仍会把验收长文留在底部；旧目标可能只有lastGap摘要，直接隐藏会丢失可读信息；已流式/历史文字不能重复追加。
+- 处理方式：保留正常聊天与Markdown渲染链，仅将等待/待处理的已有公开摘要在缺失时做只读聊天行投影，按目标/任务/轮次提供稳定key，公开文本跨分片去重，不用用户文字或工具输出误判。详情提示摘要已在聊天，不重复长篇。原暂停/恢复/删除保护沿用，不新增任务/Token限制，不触碰真实数据。
+- 验证结果：新增去重/投影单元2/2通过（compact-goal-focused.log）；管理原生和全核心/旧Electron回归中。首次新增详情链接类型检查失败（scope需字符串，误传对象），已修正并重跑，保留compact-goal-ui-final.log失败证据。窄680/宽1240窗口长目标和长验收新增实机合成用例待结论。
+- 遗留问题：完整回归及打包验收未完成，不提前标完成；正式应用未安装/重启，不把合成桥验收当真实模型请求验收。
+- 对应 Git 提交：唯一说明 `feat(N01-D17): show compact goal bar above normal chat composer`；查询 `git log --oneline --grep="show compact goal bar above normal chat composer"`。验证后提交推送核对远端。
+
+- N01-D17 当前实际验收：去重投影2/2（compact-goal-focused.log）；原生首轮37/37通过，但当时源码仍在补充，脚本来源保护因此失败，不把它当最终源码整套成功。后续最终39项38通过1模型设置输入失败（compact-goal-ui-complete.log）；新目标专项和旧目标用例均通过，未把不同轮当最终39/39。模型设置场景DesktopSettings.tsx、ManagementSettings.tsx、desktop-management-fixture.ts三份输入与首轮逐字节相同；试过粘贴、显式聚焦/滚动后仍无有效输入，已还原该旧用例，不修改产品设置实现或放宽断言，失败保留。
+- 测试场景Markdown换行最初生成了字面转义，纠正为真实段落后再次原生窄680/宽1240专项2/2（compact-goal-audit-focused.log），当前截图compact-goal-680/1240.png及details截图已查看，证据均在artifacts/computer-skills-recheck；测试只操作隔离合成数据。
+- 全核心命令同前轮Node22串行所有tests：504项495通过、2失败6取消1平台跳过（compact-goal-core.log）；复验选8项7通过，剩自有Node原生sample为unavailable（compact-goal-core-retry.log）。采样用例反复失败、原样Node22和随包Node复验均未通过；独立仅采样自有临时子进程确认3秒超时、输出文件0字节，未改3秒阈值、未采其他应用、临时文件已删除。当前系统负载曾超过350，不能据此断言全部失败都是负载根因。
+- 隔离包Node24执行verify-desktop-appkit-chat.mjs --check，gxW4u1首次6项、重启19项、原生Dock2→1→0读回、退出清理与双协议loopback通过（compact-goal-package.log）；公开上游请求0。包的viewInputs/hostInputs随后逐项与当前源码核对，测试夹具后续修正不改变产品包。Electron兼容133通过10跳过（compact-goal-electron.log）。
+- 遗留明确：完整回归尚未全绿，产品源码仅形成未完成检查点；请求用户说明是否有其他大型任务以决定复验时机，未安装正式应用、未触碰真实聊天/模型/权限。检查点提交说明改为 `wip(N01-D17): compact goal bar with full regression pending`；查询 `git log --oneline --grep="compact goal bar with full regression pending"`。不将此提交或推送描述为已完成验收。

@@ -1,0 +1,129 @@
+{
+  "base": "6b9737708e96a48d1325a69d1dc56be4ee1c6f7c",
+  "previousInputs": {
+    "PLAN.md": "f43f40fb8c9bc356d0e1baf4110e47e1ba34ec4a8afbdb6e70e32b00e6497fd5",
+    "docs/superpowers/specs/2026-12-04-nsh-compact-goal-bar-design.md": "7a4f70f74cd6727430dac8aaafae663637c90ed5ee6752836b61224c682043ab",
+    "operatelog.md": "2988cc2138b09aa737047b384970056325ef525c77ec843370d32ee37f196841",
+    "probes/nsh-validation/DesktopGoalTime.tsx": "e66f01bb039d5a4bc7b49d6b8f4bce9d4a0c04adb6bcdda8c4aeef00eebc4282",
+    "probes/nsh-validation/DesktopView.tsx": "8ab97aa28f5c25839835691efc8c14d03818a7a520110ae888d0b3997aa56717",
+    "probes/nsh-validation/desktop-management-check.tsx": "890887634c4941eb7dc82410424f5c5e5f0f8e1ad561c9b668739470d3e21605",
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": "f610b57caf154cc87b9bc5f3580b8571fbc6719cdd1edaaa15c9bcc7c9cd15d4",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "21ec1a349c887bb9fd9388a7cc631695ba0dd9e7db606e77ae598bccd17297f1",
+    "tests/nsh_composer_provenance.py": "eb2ecae722ebdf6102c2d3a9078a3c5364f28a6269e7589b7328fc3708a453aa",
+    "tests/test_nsh_desktop_appkit_chat.py": "0dd720b27460db9e1a26935fd3b243b4a0b9b36a80eefb70ce128f73c800328f",
+    "tests/test_nsh_desktop_appkit_package.py": "e32e698cfc4fb76dfa0bdf366a4cd6963695c48c9767ca6cd455810f8c610631"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 398499,
+      "sha256": "4692bf92f311c9c22051d208b5f72934a89909b0336d7f2914440781ea281da5"
+    },
+    "docs/superpowers/specs/2026-12-04-nsh-compact-goal-bar-design.md": {
+      "bytes": 2292,
+      "sha256": "4651e89f0ca0cc1b28107f698b2f5ab18e96b6b52caf89fac5083299a2fdcbf7"
+    },
+    "operatelog.md": {
+      "bytes": 1202508,
+      "sha256": "7210c07105a949f4f23c76c3218dc8746b132f94bc7fb57a6bc9f18a0242802d"
+    },
+    "probes/nsh-validation/DesktopGoalTime.tsx": {
+      "bytes": 1070,
+      "sha256": "2dbe27fdea81c39e1b9dcdc97e2fe226f66f6af2ddd21ef250f440be5d4e475f"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 144501,
+      "sha256": "924b746944861ac1b6c026c99ea0d763ad178c5ca557832ae8d894d26652ab2f"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 48080,
+      "sha256": "bf5c2ed5b1ec3e9fe80d27dc94f7d9f536a84de94ad43c4b8acf732fac427b70"
+    },
+    "probes/nsh-validation/verify-desktop-appkit-chat.mjs": {
+      "bytes": 20073,
+      "sha256": "0a2be2c64d6a459dde2540529ee9cbcad0730ff64fd39e5daa914508b06b2383"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 23331,
+      "sha256": "2c612c1becbd32df976973d546ca45f0525676e9afc0ff333f8b16fd8f7da5ca"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 11433,
+      "sha256": "58bac10f5439d6a176bf808ce81acae75a71d2a670db7306cfb0dd13cf4e1204"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 54392,
+      "sha256": "656875f9b7fda94d458351952342f2db64c56f7da28a34f6d225ed94c852ba7b"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9928,
+      "sha256": "d463fdb5e303ed2284d3bdc76b58acc7de73b89cebd2a2f552d4f8c0e86d23d3"
+    }
+  },
+  "addedInputs": {
+    "probes/nsh-validation/desktop-goal-chat.ts": {
+      "bytes": 998,
+      "sha256": "a21c456f8945f39e61e6b6ec56dd5b18a04d04be1825f3cb3e2947cdfde2a1ab"
+    },
+    "probes/nsh-validation/desktop-goal-chat.test.mjs": {
+      "bytes": 1341,
+      "sha256": "1d746d313c95f4124f36b4ad2fe4a8e635d8748709ea4bc2cf38c5f269ba7139"
+    }
+  },
+  "installed": false,
+  "productionTouched": false,
+  "validation": {
+    "status": "feature acceptance passed; full regression incomplete",
+    "focused": {
+      "pass": 2,
+      "log": "artifacts/computer-skills-recheck/compact-goal-focused.log"
+    },
+    "native": {
+      "tests": 39,
+      "pass": 38,
+      "fail": 1,
+      "log": "artifacts/computer-skills-recheck/compact-goal-ui-complete.log",
+      "unresolved": "settings adds a model with site-specific protocol and selectable reasoning"
+    },
+    "correctedMarkdownFixture": {
+      "pass": 2,
+      "log": "artifacts/computer-skills-recheck/compact-goal-audit-focused.log",
+      "widths": [
+        680,
+        1240
+      ]
+    },
+    "core": {
+      "tests": 504,
+      "pass": 495,
+      "fail": 2,
+      "cancelled": 6,
+      "skip": 1,
+      "log": "artifacts/computer-skills-recheck/compact-goal-core.log",
+      "rerun": {
+        "pass": 7,
+        "fail": 1,
+        "log": "artifacts/computer-skills-recheck/compact-goal-core-retry.log"
+      },
+      "unresolved": "actual owned Node sample remains unavailable; manual owned child sample timed out after 3 seconds"
+    },
+    "electron": {
+      "pass": 133,
+      "skip": 10,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/compact-goal-electron.log"
+    },
+    "package": {
+      "result": "artifacts/nsh-validation/appkit-chat-check.gxW4u1/result.json",
+      "first": 6,
+      "reopened": 19,
+      "realUpstreamRequests": 0
+    },
+    "documentation": {
+      "pass": 276,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/compact-goal-docs-final.log"
+    },
+    "diffCheckPassed": true
+  },
+  "commitSubject": "wip(N01-D17): compact goal bar with full regression pending"
+}

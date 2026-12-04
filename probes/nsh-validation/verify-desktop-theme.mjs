@@ -29,7 +29,7 @@ const controlHover = process.argv.includes('--control-hover');
 const composer = process.argv.includes('--composer');
 const capture = management || process.argv.includes('--capture') || evidence || typography || chrome || activity || cards || icons || composer || controlHover || sessionPreview || turnQueue || statistics || settings, native = process.argv.includes('--native') || capture || rich || live;
 const nativeCheck = settings ? 'desktop-settings-check.tsx' : statistics ? 'desktop-composer-statistics-check.tsx' : turnQueue ? 'desktop-turn-queue-check.tsx' : sessionPreview ? 'desktop-session-preview-check.tsx' : controlHover ? 'desktop-control-hover-check.tsx' : composer ? 'desktop-composer-check.tsx' : icons ? 'desktop-icons-check.tsx' : cards ? 'desktop-chat-cards-check.tsx' : activity ? 'desktop-sidebar-activity-check.tsx' : chrome ? 'desktop-window-chrome-check.tsx' : typography ? 'desktop-typography-check.tsx' : live ? 'desktop-live-sidebar-check.tsx' : rich ? 'desktop-theme-rich-check.tsx' : evidence ? 'desktop-style-capture.tsx' : capture ? 'desktop-theme-capture.tsx' : 'desktop-theme-native-check.tsx';
-const files = ['DesktopView.tsx', 'DesktopGoalTime.tsx', 'desktop-goal-time.ts', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts', 'desktop-turn-queue.ts', 'desktop-editor-drafts.ts', 'desktop-dock-badge.ts', 'DesktopTurnQueue.tsx', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts', 'DesktopIcon.tsx', 'desktop-control-style.ts', 'desktop-icon-paths.ts', 'DSH-ICONS-LICENSE.txt', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts', 'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-theme-fixture.ts', 'desktop-style-assert.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts', 'desktop-ui-transport.ts', 'desktop-contract.ts',
+const files = ['DesktopView.tsx', 'desktop-goal-chat.ts', 'DesktopGoalTime.tsx', 'desktop-goal-time.ts', 'DesktopSkills.tsx', 'DesktopPlugins.tsx', 'DesktopGoalHistory.tsx', 'DesktopGoalEditor.tsx', 'desktop-view-refresh.ts', 'DesktopImportedHistory.tsx', 'DesktopSettings.tsx', 'DesktopWorkspaceTools.tsx', 'DesktopComposerStatistics.tsx', 'desktop-composer-statistics.ts', 'desktop-turn-queue.ts', 'desktop-editor-drafts.ts', 'desktop-dock-badge.ts', 'DesktopTurnQueue.tsx', 'desktop-session-preview.ts', 'DesktopModelPicker.tsx', 'desktop-model-picker.ts', 'DesktopIcon.tsx', 'desktop-control-style.ts', 'desktop-icon-paths.ts', 'DSH-ICONS-LICENSE.txt', 'desktop-sidebar-footer.ts', 'desktop-sidebar-tree.ts', 'desktop-live-sidebar.ts', 'desktop-theme.ts', 'desktop-theme-layers.tsx', 'desktop-theme-art.ts', 'desktop-theme-fixture.ts', 'desktop-style-assert.ts', 'desktop-ui-controller.ts', 'desktop-session-controller.ts', 'desktop-ui-transport.ts', 'desktop-contract.ts',
   ...(management ? ['desktop-management-check.tsx', 'desktop-management-fixture.ts', 'desktop-picker-hit-fixture.tsx', 'desktop-image-copy-fixture.tsx'] : !native ? ['desktop-theme.test.tsx', 'DesktopApp.test.tsx'] : []), ...(turnQueue ? ['ThemeTurnQueue.tsx', 'ThemeGoalQueue.tsx'] : []), ...(statistics || settings ? ['ThemeStatistics.tsx'] : [])];
 for (const file of files) await cp(resolve('probes/nsh-validation', file), join(source, file));
 await cp(resolve('probes/nsh-validation/assets/desktop'), join(source, 'assets/desktop'), { recursive: true });
@@ -67,7 +67,7 @@ mount(() => <View style={{ flex: 1 }}>
     if (n === 2) throw Error('not_found');
     return { id: 'picked', name: '新目录', path: '/private/tmp/测试 新目录' };
   }}` : ''} onGeometry={(name, bounds) => {
-    if (!['prompt','composer-attachments','composer-actions'].includes(name)) return;
+    if (!['prompt','composer-attachments','composer-actions','team-goal-status','composer','messages'].includes(name)) return;
     if (JSON.stringify(geometry()[name]) !== JSON.stringify(bounds)) geometry.set({ ...geometry(), [name]: bounds });
   }} onDockBadge={data => record('dockBadge', data)} call={async (name, data) => {
     const handle = (handlers as Record<string, (data: unknown) => { result: any } | Promise<{ result: any }>>)[name];
@@ -90,6 +90,16 @@ if (management) {
   await writeFile(join(source, 'Plugins.tsx'), managementEntry(false, false, false, false, false, true));
   await writeFile(join(source, 'ConversationFlow.tsx'), managementEntry(false, false, false, false, true));
   await writeFile(join(source, 'GoalActive.tsx'), managementEntry(false, false, false, true));
+  const waiting = managementEntry(false, false, false, true).replace('return (await handle(data)).result;', `
+    const result = (await handle(data)).result;
+    const audit = '# 审核结论\\n\\n**当前目标尚未完成**。已核对现有成果，仍有待验收项目。\\n\\n' + '公开验收记录，按正常聊天阅读。'.repeat(160);
+    if (result.teamGoal) result.teamGoal = { ...result.teamGoal, objective: '整理文档并核对全部验收结果'.repeat(60), status: 'waiting', phase: 'waiting', lastGap: audit, timing: { elapsedMs: 3723000 } };
+    if (name === 'sessions.history') result.messages = [{ id: 'audit', role: 'assistant', text: audit, truncated: false }];
+    if (result.task) result.task = { ...result.task, status: 'failed', errorCode: 'network' };
+    if (name === 'tasks.events') Object.assign(result, { terminal: true, hasMore: false, events: [] });
+    return result;`);
+  await writeFile(join(source, 'CompactWaiting.tsx'), waiting);
+
   await writeFile(join(source, 'SessionSwitch.tsx'), managementEntry(true));
   const reconnectEntry = managementEntry(true).replace('let browses = 0;', 'let browses = 0; let first = true;')
     .replace("const handle = (handlers", "if (name === 'projects.list' && first) { first = false; throw Error('desktop_unavailable'); }\n    const handle = (handlers");

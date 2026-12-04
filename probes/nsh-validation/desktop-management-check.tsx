@@ -91,7 +91,7 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   expect(app.shows('text:命令 · 开始 · git status --short')).toBe(false);
   expect(app.shows('text:先读取再修改')).toBe(true);
   await app.waitFor('id:turn-final-answer');
-  await app.waitFor('text:已用时 1 分 16 秒');
+  await app.waitFor('text:1分16秒');
   expect(app.shows('id:turn-loading-static')).toBe(false);
   await app.waitFor('text:工作区变化 · 11 个文件');
   expect(app.shows('text:test-file.txt')).toBe(false);
@@ -106,6 +106,8 @@ test('the bottom-left plus contains the single goal mode and opens a scoped subm
   await app.scroll('id:messages', 600);
   await app.waitFor('text:last.txt');
   await app.screenshot('chat-disclosures.png');
+  await app.press('id:goal-bar-expand');
+  await app.waitFor('id:goal-details-dialog');
   await app.press('id:goal-process-open');
   await app.waitFor('id:goal-process-history');
   await app.waitFor('id:goal-history-command');
@@ -540,6 +542,8 @@ test('reattached active goal edits the full objective, stops and deletes without
   await app.waitFor('id:team-goal-status');
   await app.waitFor('id:icon-stop');
   expect(records(app).some(call => call.name === 'tasks.submit')).toBe(false);
+  await app.press('id:goal-bar-expand');
+  await app.waitFor('id:goal-details-dialog');
   await app.press('id:goal-edit');
   await app.waitFor('id:goal-editor');
   await app.type('id:goal-objective', '；新增要求');
@@ -733,16 +737,36 @@ test('native badge failure keeps the unread result and retries the same count wi
 test('goal elapsed time advances locally, freezes when stopped and survives switching without extra submission', async () => {
  const app = await open('./GoalActive.tsx', { width: 1240, height: 820, reducedMotion: true });
  await app.waitFor('id:team-goal-elapsed');
- const label = () => app.texts().find(text => text.startsWith('已用时 '));
+ const label = () => app.texts().find(text => /^1分[0-9]+秒$/.test(text));
  const first = label();
  await app.waitUntil(() => label() !== first);
  await app.screenshot('goal-elapsed-running.png');
  await app.press('id:primary-action');await app.waitFor('id:clear-goal');
- await app.waitFor('text:已用时 1 分 14 秒');
+ await app.waitFor('text:1分14秒');
  const stoppedAt = Date.now();await app.waitUntil(() => Date.now() - stoppedAt >= 1300);
- expect(app.shows('text:已用时 1 分 14 秒')).toBe(true);
+ expect(app.shows('text:1分14秒')).toBe(true);
  await app.press('id:project-隔离验收');await app.waitUntil(() => !app.shows('id:team-goal-elapsed'));
- await app.press('id:project-候选验收');await app.waitFor('text:已用时 1 分 14 秒');
+ await app.press('id:project-候选验收');await app.waitFor('text:1分14秒');
  expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(0);
  await app.screenshot('goal-elapsed-stopped.png');
+});
+
+
+for (const width of [680, 1240]) test(`compact waiting goal keeps the chat normal and long audit out of the composer (${width})`, async () => {
+ const app = await open('./CompactWaiting.tsx', { width, height: 820, reducedMotion: true });
+ await app.waitFor('id:team-goal-status');await app.waitFor('text:等待恢复');
+ const geometry = () => JSON.parse(app.texts().find(text => text.startsWith('ATTACHMENT_GEOMETRY '))!.slice('ATTACHMENT_GEOMETRY '.length));
+ await app.waitUntil(() => !!geometry()['team-goal-status'] && !!geometry().composer);
+ const bar = geometry()['team-goal-status'];
+ expect(bar.size.height).toBe(40);expect(bar.origin.y + bar.size.height <= geometry().composer.origin.y).toBe(true);
+ expect(app.shows('id:goal-details-dialog')).toBe(false);expect(app.shows('id:goal-edit')).toBe(false);
+ expect(app.texts().some(text => text.includes('审核结论'))).toBe(true);
+ expect(app.texts().some(text => text.startsWith('# 审核结论'))).toBe(false);
+ expect(app.shows('id:team-goal-resume')).toBe(true);
+ await app.screenshot(`compact-goal-${width}.png`);
+ await app.press('id:goal-bar-expand');await app.waitFor('id:goal-details-dialog');
+ await app.waitFor('id:goal-detail-gap');await app.screenshot(`compact-goal-details-${width}.png`);
+ await app.press('id:goal-details-close');await app.waitUntil(() => !app.shows('id:goal-details-dialog'));
+ expect(geometry()['team-goal-status'].size.height).toBe(40);
+ expect(records(app).some(call => call.name === 'tasks.submit' || call.name === 'tasks.cancel')).toBe(false);
 });

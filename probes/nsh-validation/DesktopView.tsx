@@ -15,6 +15,7 @@ import { DesktopGoalHistory } from './DesktopGoalHistory';
 import { DesktopWorkspaceTools } from './DesktopWorkspaceTools';
 import { defaultShortcuts, DesktopSettings, validShortcuts, type DesktopAppearance, type DesktopShortcuts } from './DesktopSettings';
 import { DesktopTurnQueue } from './DesktopTurnQueue';
+import { appendGoalChatSummary, goalSummaryInChat } from './desktop-goal-chat';
 import { DesktopGoalTime } from './DesktopGoalTime';
 import { dockBadgeSync } from './desktop-dock-badge';
 import { editorDrafts } from './desktop-editor-drafts';
@@ -508,7 +509,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
     const byTurn = new Map([...changes()].filter(([id]) => id.startsWith(key + ':')).map(([, value]) => [value.row, value.summary]));
     const grouped = presentTurns(live, { live: !!c?.busy, stopping: !!c?.stopping, state: c?.task?.status,
       error: c?.error || (!c?.busy && c?.task?.errorCode) ? error() : '' }, byTurn);
-    return cachedRows(key, [...saved, ...grouped]);
+    return cachedRows(key, appendGoalChatSummary([...saved, ...grouped], teamGoals().get(key)));
   };
   const hasImage = () => files().some(asset => asset.image);
   const modelCanSee = () => catalog()?.options.some(m => m.id === modelChoice(pickerScope())?.modelId && m.imageInput);
@@ -1636,45 +1637,22 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
               queue.remove(pickerScope(), id); queueChanged(); refresh();
             }} onResume={() => pumpQueue(true)} />}
           <View testID="composer-safe-area" onLayout={measured('composer-safe-area')} style={{ paddingTop: safe().composerTop, paddingBottom: safe().composerBottom, flexShrink: 0 }}>
-            {teamGoal() && <View testID="team-goal-status" onLayout={measured('team-goal-status')} style={{ flexShrink: 0, padding: 8, marginBottom: 10, gap: 4,
-              borderRadius: 8, backgroundColor: dark() ? t.dark.glass : t.glass }}>
-              <Text style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12 }}>
-                {`目标模式 · ${teamGoalStatuses[teamGoal()!.status]}${teamGoal()!.round ? ` · 第 ${teamGoal()!.round} 轮` : ''}${teamGoal()!.status === 'running' ? ` · ${teamGoalPhases[teamGoal()!.phase]}` : ''}`}
-              </Text>
-              <DesktopGoalTime goal={teamGoal()!} color={muted()} />
-              <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12, numberOfLines: 2 }}>{teamGoal()!.objective}</Text>
-              {!!teamGoal()!.members?.length && <Button testID="team-member-details" style={menuItem}
-                hoverStyle={controlHover} onPress={() => goalDetailsOpen.set(!goalDetailsOpen())}>
-                <Text style={menuLabel()}>{goalDetailsOpen() ? '收起执行详情' : '查看执行与验收详情'}</Text>
-              </Button>}
-              {goalDetailsOpen() && !!teamGoal()!.members?.length && <Scroll style={{ maxHeight: 170 }} contentStyle={{ gap: 8 }}>
-                {teamGoal()!.members!.map(member => <View style={{ gap: 3 }}>
-                  <Text style={{ ...menuLabel(), color: ink() }}>{`${member.role === 'verifier' ? '独立验收' : '执行'} · ${member.id} · ${teamGoal()!.status === 'paused' && ['queued', 'running'].includes(member.state) ? '已停止' : {
-                    queued: '排队中', running: '进行中', completed: '已结束', blocked: '待恢复',
-                  }[member.state]}`}</Text>
-                  <Text style={{ ...menuLabel(), color: muted(), fontSize: 12 }}>{`${member.requests} 次用量记录 · 输入 ${member.inputTokens.toLocaleString('zh-CN')} · 输出 ${member.outputTokens.toLocaleString('zh-CN')}`}</Text>
-                  {member.outcome && <Text style={menuLabel()}>{`工具成功 ${member.outcome.toolsSucceeded} · 失败 ${member.outcome.toolsFailed} · 验收证据 ${member.outcome.evidenceCount}`}
-                    {member.outcome.code === 'rejected' ? ' · 独立验收未通过' : member.outcome.code === 'missing_verdict' ? ' · 缺少验收结论' :
-                      member.outcome.code === 'tool_failure' ? ' · 验收工具失败' : ''}</Text>}
-                  {!!member.files.length && <Text style={menuLabel()}>{member.files.join(' · ')}</Text>}
-                </View>)}
-              </Scroll>}
-              {teamGoal()!.toolPreviewLimited && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>聊天仅显示部分工具事件，完整事件已存入任务记录。</Text>}
-              {['blocked', 'waiting'].includes(teamGoal()!.status) && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>
-                {teamGoal()!.lastGap || '目标尚未完成，请处理错误后继续。'}
-              </Text>}
-              {teamGoal()!.lastGap && teamGoal()!.status === 'running' && <Text style={menuLabel()} class={goalDetailsOpen() ? '' : 'line-clamp-2'}>{teamGoal()!.lastGap}</Text>}
-              {goalDetailsOpen() && teamGoal()!.checks?.map(check => <Text style={menuLabel()}>{`${check.passed ? '✓' : '○'} ${check.requirement}`}</Text>)}
-              {teamGoal()!.status !== 'completed' && <Button testID="goal-edit" onPress={() => goalEditor.set({ ...teamGoal()! })} style={menuItem} hoverStyle={controlHover}>
-                <Text style={menuLabel()}>修改目标</Text>
-              </Button>}
-              <Button testID="goal-process-open" onPress={() => goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: teamGoal()!.taskId })} style={menuItem} hoverStyle={controlHover}>
-                <Text style={menuLabel()}>查看完整执行记录</Text>
+            {teamGoal() && <View testID="team-goal-status" onLayout={measured('team-goal-status')} style={{ flexShrink: 0, height: 40, marginBottom: 6,
+              paddingHorizontal: 10, gap: 8, flexDirection: 'row', alignItems: 'center', borderRadius: 12, backgroundColor: dark() ? t.dark.glass : t.glass }}>
+              <Text testID="goal-bar-state" style={{ fontFamily: t.fontFamily, color: ink(), fontSize: 12, flexShrink: 0, numberOfLines: 1 }}>{snapshot().current?.stopping ? '正在停止' : teamGoalStatuses[teamGoal()!.status]}</Text>
+              <Button testID="team-member-details" accessibilityLabel="展开目标详情" onPress={() => goalDetailsOpen.set(true)} hoverStyle={controlHover}
+                style={{ flex: 1, minWidth: 0, height: 32, justifyContent: 'center' }}>
+                <Text testID="goal-bar-summary" style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12, numberOfLines: 1 }}>{teamGoal()!.objective}</Text>
               </Button>
-              {!!snapshot().current?.droppedRows && <Text style={menuLabel()}>较早过程已从当前视图折叠，可在完整执行记录中查看。</Text>}
-              {!busy() && ['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" onPress={() => void clearGoal()} style={menuItem} hoverStyle={controlHover}>
-                <Text style={menuLabel()}>删除目标（保留聊天与文件）</Text>
-              </Button>}
+              <DesktopGoalTime goal={teamGoal()!} color={muted()} compact />
+              {['queued', 'running'].includes(teamGoal()!.status) && <Button testID="goal-bar-pause" accessibilityLabel="暂停目标" onPress={stop} disabled={!canStop()}
+                style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} disabledStyle={{ opacity: .4 }}><Text style={menuLabel()}>Ⅱ</Text></Button>}
+              {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续目标模式" onPress={resumeGoal} onLayout={measured('team-goal-resume')}
+                style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Text style={menuLabel()}>▷</Text></Button>}
+              {!busy() && ['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" accessibilityLabel="删除目标，保留聊天和文件" onPress={() => void clearGoal()}
+                style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} hoverStyle={controlHover}><DesktopIcon name="trash" size={14} color={muted()} /></Button>}
+              <Button testID="goal-bar-expand" accessibilityLabel="展开目标详情" onPress={() => goalDetailsOpen.set(true)}
+                style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Text style={menuLabel()}>↗</Text></Button>
             </View>}
             <View testID="composer" onLayout={measured('composer')}
               onFileDrop={event => void dropAttachments(event.uris)} style={{ flexShrink: 0,
@@ -1744,12 +1722,6 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 <View style={{ flex: 1, minWidth: 0 }} />
                 {!!retryTask() && <Button testID="retry-task" onPress={resumeTask}
                   style={{ ...controlSurface, padding: 7 }} hoverStyle={controlHover}><Text style={{ ...menuLabel(), color: t.composerInk }}>继续上次任务</Text></Button>}
-                {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续目标模式" onPress={resumeGoal}
-                  onLayout={measured('team-goal-resume')}
-                  hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus}
-                  style={{ ...controlSurface, flexShrink: 0, paddingHorizontal: 8, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: t.fontFamily, color: t.composerInk, fontSize: 12 }}>继续目标</Text>
-                </Button>}
                 {stopMode() && queueIntent() && <Button testID="stop-current-task" accessibilityLabel="停止当前任务" onPress={stop} disabled={!canStop()}
                   hoverStyle={controlHover} activeStyle={controlPressed} focusVisibleStyle={controlFocus} disabledStyle={{ opacity: .48 }}
                   style={{ ...controlSurface, flexShrink: 0, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
@@ -1787,6 +1759,39 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
       </Button>
       {goalEditor() && <DesktopGoalEditor goal={goalEditor()!} save={text => saveGoalUpdate(text, goalEditor()!)} close={() => goalEditor.set(null)} dark={dark()} />}
       {goalHistory() && <DesktopGoalHistory scope={goalHistory()!} call={transport} close={() => goalHistory.set(null)} dark={dark()} />}
+      {goalDetailsOpen() && teamGoal() && <Dialog testID="goal-details-dialog" accessibilityLabel="目标详情" animation="none" onOpenChange={event => { if (!event.open) goalDetailsOpen.set(false); }}
+        style={{ position: 'absolute', width: Math.min(680, windowSize().width - 32), height: Math.min(580, windowSize().height - 48), left: Math.max(16, (windowSize().width - 680) / 2), top: Math.max(24, (windowSize().height - 580) / 2), padding: 16, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: dark() ? '#111d37fa' : '#f6f8fffa' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ ...menuLabel(), fontSize: 16 }}>目标详情</Text>
+          <Button testID="goal-details-close" onPress={() => goalDetailsOpen.set(false)} style={menuItem}><Text style={menuLabel()}>关闭</Text></Button>
+        </View>
+        <Scroll testID="goal-details-scroll" style={{ flex: 1 }} contentStyle={{ gap: 10 }}>
+          <Text style={menuLabel()}>{`目标模式 · ${teamGoalStatuses[teamGoal()!.status]} · 第 ${teamGoal()!.round} 轮`}</Text>
+          <Text style={menuLabel()}>{teamGoal()!.objective}</Text>
+              {!!teamGoal()!.members?.length && <Scroll style={{ maxHeight: 170 }} contentStyle={{ gap: 8 }}>
+                {teamGoal()!.members!.map(member => <View style={{ gap: 3 }}>
+                  <Text style={{ ...menuLabel(), color: ink() }}>{`${member.role === 'verifier' ? '独立验收' : '执行'} · ${member.id} · ${teamGoal()!.status === 'paused' && ['queued', 'running'].includes(member.state) ? '已停止' : {
+                    queued: '排队中', running: '进行中', completed: '已结束', blocked: '待恢复',
+                  }[member.state]}`}</Text>
+                  <Text style={{ ...menuLabel(), color: muted(), fontSize: 12 }}>{`${member.requests} 次用量记录 · 输入 ${member.inputTokens.toLocaleString('zh-CN')} · 输出 ${member.outputTokens.toLocaleString('zh-CN')}`}</Text>
+                  {member.outcome && <Text style={menuLabel()}>{`工具成功 ${member.outcome.toolsSucceeded} · 失败 ${member.outcome.toolsFailed} · 验收证据 ${member.outcome.evidenceCount}`}
+                    {member.outcome.code === 'rejected' ? ' · 独立验收未通过' : member.outcome.code === 'missing_verdict' ? ' · 缺少验收结论' :
+                      member.outcome.code === 'tool_failure' ? ' · 验收工具失败' : ''}</Text>}
+                  {!!member.files.length && <Text style={menuLabel()}>{member.files.join(' · ')}</Text>}
+                </View>)}
+              </Scroll>}
+              {teamGoal()!.toolPreviewLimited && <Text style={{ fontFamily: t.fontFamily, color: muted(), fontSize: 12 }}>聊天仅显示部分工具事件，完整事件已存入任务记录。</Text>}
+              {teamGoal()!.lastGap && <TextView testID="goal-detail-gap" markdown={goalSummaryInChat(messageRows(), teamGoal()!.lastGap!) ? '验收说明已显示在聊天记录中；完整过程可通过下方入口查看。' : teamGoal()!.lastGap!} selectable onLinkPress={event => void openChatLink(event.url, pickerScope())} styles={{ root: { fontFamily: t.fontFamily, color: ink(), fontSize: 13, lineHeight: 20 } }} />}
+              {teamGoal()!.checks?.map(check => <Text style={menuLabel()}>{`${check.passed ? '✓' : '○'} ${check.requirement}`}</Text>)}
+              {teamGoal()!.status !== 'completed' && <Button testID="goal-edit" onPress={() => { goalDetailsOpen.set(false); goalEditor.set({ ...teamGoal()! }); }} style={menuItem} hoverStyle={controlHover}>
+                <Text style={menuLabel()}>修改目标</Text>
+              </Button>}
+              <Button testID="goal-process-open" onPress={() => { goalDetailsOpen.set(false); goalHistory.set({ projectId: selectedProject(), sessionId: selectedSession(), taskId: teamGoal()!.taskId }); }} style={menuItem} hoverStyle={controlHover}>
+                <Text style={menuLabel()}>查看完整执行记录</Text>
+              </Button>
+              {!!snapshot().current?.droppedRows && <Text style={menuLabel()}>较早过程已从当前视图折叠，可在完整执行记录中查看。</Text>}
+        </Scroll>
+      </Dialog>}
       {workspaceChoice() && <Dialog testID="new-session-directory" accessibilityLabel="选择新会话的目录" animation="none"
         onOpenChange={e => { if (!e.open) closeWorkspaceChoice(); }}
         style={{ ...popup(), position: 'absolute', left: Math.max(8, (windowSize().width - 460) / 2),
