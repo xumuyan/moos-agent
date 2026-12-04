@@ -4078,3 +4078,15 @@
 - 对应 Git 提交：唯一说明 `docs(N01-D16): record NSH goal time and Dock installation verification`；查询 `git log --oneline --grep="record NSH goal time and Dock installation verification"`。本次仅证据/文档更新，Python检查及差异复核后提交推送核对远端，源码提交3a15754已与远端一致。
 
 - 本次安装证据的文档检查 `python3 -m unittest discover -s tests -v` 276/276通过（artifacts/nsh-deploy-d16-20261203/docs-final.log），差异检查通过；补记本句后以docs-complete.log最终复核。没有再构建/重复执行产品测试或重复安装，当前仅同步验收记录。
+
+
+## 2026-12-04 21:50:37 +08:00 | N01-D17 紧凑目标栏设计复核
+
+- 修改或新增内容：依据用户沐码/Codex截图，记录普通聊天与紧凑目标栏的具体设计及计划，未修改产品源码。
+- 遇到的难题：当前目标区把成员统计、lastGap验收长文与控制放在输入框上方，展开后占用大量空间且Markdown直接作为纯文本显示。仅折叠卡片不能解决公开答复归属。
+- 处理方式：设计为正常聊天流加单行目标摘要/状态/用时/控制，详情有界按需打开，公开输出按身份去重。brainstorming技能要求设计经用户复核后进入实现；本次只交付可复核范围，不提前宣称功能已改好。
+- 验证结果：只读检查DesktopView.tsx目标区及DesktopGoalTime.tsx，范围已形成书面设计并自检；本次文档变更执行Python文档回归与diff检查，实际结果另记。不以文档检查代替尚未实施的产品验收。
+- 遗留问题：设计待用户复核，产品实现/原生验收未执行；正式应用未退出、替换或重启，真实数据未操作。
+- 对应 Git 提交：唯一说明 `docs(N01-D17): specify compact goal bar and normal chat flow`；查询 `git log --oneline --grep="specify compact goal bar and normal chat flow"`，文档复核通过后提交推送核对远端。
+
+- 本次文档首轮276项中3项来源链校验失败：PLAN新增设计后仍被旧验收摘要约束；新增仅记录设计文档的后继来源摘要并接续既有链，未更改旧证据或放宽断言。首轮日志保留，修正后复验见compact-goal-design-docs-final.log。

@@ -1,0 +1,48 @@
+{
+  "base": "989698f7b1ab4846befe948f80c7bc30375f101a",
+  "designOnly": true,
+  "implemented": false,
+  "installed": false,
+  "previousInputs": {
+    "PLAN.md": "bfe4f4da9f2a0729cb2fc6f93fbfca2778ab05d493896a2d9e6fa8e9f9896b78",
+    "operatelog.md": "a790589b6ffe5d3564d78810a4fdc0dfb664088f68986041f90cb97d7fe4f1f4",
+    "tests/nsh_composer_provenance.py": "18343030fa6851ab543be4abd0530fe9dfffeb264920887ebc767361271df570",
+    "tests/test_nsh_desktop_appkit_chat.py": "050e41ec57c011831c943b8b1f6610e465a9b0ba5a90eede175720bc59eabfa6",
+    "tests/test_nsh_desktop_appkit_package.py": "f710c53dac34a5e12b435e954a3e19e47d661a03861b96a5ccd2a1010f4130e5"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 397156,
+      "sha256": "f43f40fb8c9bc356d0e1baf4110e47e1ba34ec4a8afbdb6e70e32b00e6497fd5"
+    },
+    "operatelog.md": {
+      "bytes": 1198493,
+      "sha256": "2988cc2138b09aa737047b384970056325ef525c77ec843370d32ee37f196841"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 11288,
+      "sha256": "eb2ecae722ebdf6102c2d3a9078a3c5364f28a6269e7589b7328fc3708a453aa"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 53840,
+      "sha256": "0dd720b27460db9e1a26935fd3b243b4a0b9b36a80eefb70ce128f73c800328f"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 9815,
+      "sha256": "e32e698cfc4fb76dfa0bdf366a4cd6963695c48c9767ca6cd455810f8c610631"
+    }
+  },
+  "design": "docs/superpowers/specs/2026-12-04-nsh-compact-goal-bar-design.md",
+  "validation": {
+    "kind": "documentation only",
+    "log": "artifacts/computer-skills-recheck/compact-goal-design-docs-final.log",
+    "passCount": 276,
+    "failCount": 0
+  },
+  "addedInputs": {
+    "docs/superpowers/specs/2026-12-04-nsh-compact-goal-bar-design.md": {
+      "bytes": 2229,
+      "sha256": "7a4f70f74cd6727430dac8aaafae663637c90ed5ee6752836b61224c682043ab"
+    }
+  }
+}
