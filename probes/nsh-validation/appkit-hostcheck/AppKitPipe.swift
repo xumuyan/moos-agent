@@ -25,7 +25,7 @@ public func call(_ method: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, 
     DispatchQueue.main.async {
         // Only explicit catalog reads may replace a fully reaped failed Host.
         // Task submissions and outstanding operations are never replayed here.
-        if method == "projects.list", pipe == nil || (pipe?.accepting == false && pipe?.exitCode != nil) {
+        if ["projects.list", "sessions.list"].contains(method), pipe == nil || (pipe?.accepting == false && pipe?.exitCode != nil) {
             pipe = try? DesktopPipe()
         }
         guard let parameters = try? JSONSerialization.jsonObject(with: params) else {

@@ -4143,3 +4143,13 @@
 - 验证结果：独立result为complete/ok，源和新包deep strict签名、数据/配置/凭据字节及0600、图标/皮肤/三段开屏保留；原计数{'projects': 12, 'conversations': 16, 'messages': 1971, 'tasks': 154, 'usage_records': 0}，GUI后{'projects': 12, 'conversations': 16, 'messages': 1977, 'tasks': 158, 'usage_records': 0}，活动任务1；单App/Host，安装器open一次。具体GUI观察见docs/evidence/desktop/nsh-stopped-goal-delete-installed.json；回执artifacts/nsh-deploy-d18-20261205/result.json。本轮不运行全量，只验证本次删除行为及安装保留数据，文档仅检查修改规则/日志/来源链。
 - 遗留问题：实际删除用户目标未执行（定向隔离验收已通过），无新增真实模型请求；旧无关回归记录保留，不继续重跑或称其通过。成功核对聊天与模型后仅清理本次备份和对应旧包，并同步同目录安装ZIP。
 - 对应 Git 提交：唯一说明 `docs(N01-D18): record stopped goal deletion update installation`；查询 `git log --oneline --grep="record stopped goal deletion update installation"`。相关文档定向检查7/7通过（命令：`PYTHONPATH=tests python3 -m unittest` 指定RepositoryDocsTests的规则/范围/日志3项、test_nsh_goal_mode及AppKitChatEvidenceTests来源链1项；完整选项及结果见artifacts/nsh-deploy-d18-20261205/docs.log）；diff复核后提交推送核对远端。
+
+
+## 2026-12-06T01:51:02+08:00 | N01-D19 工作区切换的断连恢复
+
+- 修改或新增内容：AppKitPipe的sessions.list只读调用允许在旧Host完全回收后重建连接；任务提交和其他写操作仍不自动恢复、不重放。补充原生失败后直接切项目的回归。
+- 遇到的难题：现场Host已退出，仅App存活且任务残留running；现有projects.list可恢复但切项目只调用sessions.list，导致一直无响应。退出具体诱因无可靠日志，不能断言CPU/超时或模型导致。
+- 处理方式：GUI显式重连恢复现场，不重启App、不发送真实任务；源码只调整读入口；原生夹具首个Host退出7，写请求必须失败，随后sessions.list恢复并正常关闭新Host。
+- 验证结果：`PATH=/Users/xuguopeng/.nvm/versions/node/v24.15.0/bin:$PATH node probes/nsh-validation/verify-desktop-reconnect.mjs` 通过（artifacts/nsh-validation/reconnect.zXAFaE/result.json，恰好两次启动、无提交重放）。同一回归使用HEAD旧AppKitPipe运行失败MOOS_RECONNECT_FAIL（before.log），证明覆盖原故障。实际GUI重连后原会话恢复，进程为一个App和一个Host。仅测试受影响链路，未运行全量。
+- 遗留问题：源码未打包/部署，正式版当前为手动恢复；宿主初始退出根因未查明，不能称彻底修复；未修改用户文件或自动续跑遗留任务。
+- 对应 Git 提交：唯一说明 `fix(N01-D19): recover workspace reads after host exit`；查询 `git log --oneline --grep="recover workspace reads after host exit"`。

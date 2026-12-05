@@ -25,6 +25,8 @@ import Darwin
             try await Task.sleep(nanoseconds: 200_000_000)
             // A write cannot revive or replay against the failed Host.
             guard !(await request("tasks.submit")) else { throw DesktopPipe.Failure.rejected }
+            // Clicking a workspace lists sessions; it must recover without requiring a catalog button.
+            guard await request("sessions.list") else { throw DesktopPipe.Failure.rejected }
             guard await request("projects.list") else { throw DesktopPipe.Failure.rejected }
             guard await closePipeForCheck() else { throw DesktopPipe.Failure.rejected }
             print("MOOS_RECONNECT_PASS")

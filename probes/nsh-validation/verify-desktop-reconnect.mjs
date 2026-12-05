@@ -6,12 +6,12 @@ import { resolve, join } from 'node:path';
 const dir = await mkdtemp(resolve('artifacts/nsh-validation/reconnect.'));
 const script = join(dir, 'host.mjs');
 const launches = join(dir, 'launches');
-await writeFile(script, `import { appendFileSync } from 'node:fs';
+await writeFile(script, `import { appendFileSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 appendFileSync(${JSON.stringify(launches)}, 'launch\\n');
 createInterface({input:process.stdin}).on('line', line => {
  const r = JSON.parse(line);
- if(r.method === 'sessions.list') process.exit(7);
+ if(r.method === 'sessions.list' && readFileSync(${JSON.stringify(launches)}, 'utf8').split('launch').length === 2) process.exit(7);
  if(r.method === 'tasks.submit') throw Error('unexpected replay');
  process.stdout.write(JSON.stringify({version:1,id:r.id,ok:true,result:{}})+'\\n');
 });
