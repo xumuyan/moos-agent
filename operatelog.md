@@ -4133,3 +4133,13 @@
 - 本次唯一提交说明更新为 `fix(N01-D18): restore stopped goal deletion with scoped verification`，包含按用户新要求调整的验证规则、相关断言及本次删除修复；不拆出或带入他人未跟踪文件。查询 `git log --oneline --grep="restore stopped goal deletion with scoped verification"`。仅需相关文档来源/审计规则复核后提交推送；正式应用仍未操作。
 
 - 按新范围执行相关文档检查7/7通过（goal-clear-related-docs.log）：测试策略、五项义务、日志字段及受影响来源链。仅复核本次相关项，未再运行276项文档套件或全核心。差异检查通过；本句补记后按同7项复核，随后提交推送核对远端。
+
+
+## 2026-12-05 09:24:52 +08:00 | N01-D18 目标删除修复版安装
+
+- 修改或新增内容：按用户“更新吧”明确授权，更新原NSH安装为源码2d78f0d548a25d5ee31d69b775aa703a9b9a556d，仅带已停止目标删除/缓存修复和已确认的测试策略，不改变原模型或聊天数据。
+- 遇到的难题：旧应用正在运行，必须确认无活动任务后正常退出；不能把删除入口验收变成实际删除用户目标，也不能把数据条数相同当全部内容保留。
+- 处理方式：核对非fixture包、签名/标识、包内当前源码，独立更新进程检查非沐码祖先，等待正常退出后备份profile/storage；逐文件、SQLite全表历史指纹和ID归属检查后同卷换包。只读GUI核对旧聊天和模型；所选会话当前无目标栏，删除入口依据定向原生验收；真实用户目标未删除。
+- 验证结果：独立result为complete/ok，源和新包deep strict签名、数据/配置/凭据字节及0600、图标/皮肤/三段开屏保留；原计数{'projects': 12, 'conversations': 16, 'messages': 1971, 'tasks': 154, 'usage_records': 0}，GUI后{'projects': 12, 'conversations': 16, 'messages': 1977, 'tasks': 158, 'usage_records': 0}，活动任务1；单App/Host，安装器open一次。具体GUI观察见docs/evidence/desktop/nsh-stopped-goal-delete-installed.json；回执artifacts/nsh-deploy-d18-20261205/result.json。本轮不运行全量，只验证本次删除行为及安装保留数据，文档仅检查修改规则/日志/来源链。
+- 遗留问题：实际删除用户目标未执行（定向隔离验收已通过），无新增真实模型请求；旧无关回归记录保留，不继续重跑或称其通过。成功核对聊天与模型后仅清理本次备份和对应旧包，并同步同目录安装ZIP。
+- 对应 Git 提交：唯一说明 `docs(N01-D18): record stopped goal deletion update installation`；查询 `git log --oneline --grep="record stopped goal deletion update installation"`。相关文档定向检查7/7通过（命令：`PYTHONPATH=tests python3 -m unittest` 指定RepositoryDocsTests的规则/范围/日志3项、test_nsh_goal_mode及AppKitChatEvidenceTests来源链1项；完整选项及结果见artifacts/nsh-deploy-d18-20261205/docs.log）；diff复核后提交推送核对远端。

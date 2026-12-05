@@ -14,12 +14,12 @@
   },
   "inputs": {
     "PLAN.md": {
-      "bytes": 400787,
-      "sha256": "ae6d0d87782fd823ba667bb1aa73a8756ae7440ae69b94930ffcfcf898edb369"
+      "bytes": 401410,
+      "sha256": "0b0c7e614de19a515f8285e2039a6f8495cd8975959b1a1c67c6892abbac4e28"
     },
     "operatelog.md": {
-      "bytes": 1208138,
-      "sha256": "f4f0b8ee9df98c4e57a792b73f7ea0f894b62bd6df6deb680306173a15caaa8e"
+      "bytes": 1210467,
+      "sha256": "dcc67ae99c663bb97b1ae3d5152a3bd8024846083d8bb0b4c2cf3f3715e14b56"
     },
     "probes/nsh-validation/DesktopView.tsx": {
       "bytes": 145064,
@@ -81,9 +81,24 @@
       "pass": 7,
       "fail": 0,
       "log": "artifacts/computer-skills-recheck/goal-clear-related-docs-final.log"
+    },
+    "installation": {
+      "status": "GUI and data preservation verified",
+      "receipt": "docs/evidence/desktop/nsh-stopped-goal-delete-installed.json"
+    },
+    "installationDocs": {
+      "status": "passed 7/7 scoped checks",
+      "log": "artifacts/nsh-deploy-d18-20261205/docs.log"
     }
   },
-  "installed": false,
-  "productionTouched": false,
-  "commitSubject": "fix(N01-D18): restore stopped goal deletion with scoped verification"
+  "installed": true,
+  "productionTouched": true,
+  "commitSubject": "fix(N01-D18): restore stopped goal deletion with scoped verification",
+  "installationReceipt": "docs/evidence/desktop/nsh-stopped-goal-delete-installed.json",
+  "addedInputs": {
+    "docs/evidence/desktop/nsh-stopped-goal-delete-installed.json": {
+      "bytes": 1679,
+      "sha256": "68d9a136cda70ba1dd918b65792cee21cb2a0d59b7bde710a3b19884ae233967"
+    }
+  }
 }

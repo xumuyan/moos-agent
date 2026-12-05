@@ -1,0 +1,53 @@
+{
+  "task": "N01-D18 authorized stopped goal deletion update",
+  "installedAt": "2026-12-05 09:24:52 +08:00",
+  "sourceCommit": "2d78f0d548a25d5ee31d69b775aa703a9b9a556d",
+  "authorization": "用户明确要求更新",
+  "target": "~/Applications/沐码 NSH/沐码.app",
+  "identity": "dev.muma.probe.nsh.appkit.chat",
+  "before": {
+    "projects": 12,
+    "conversations": 16,
+    "messages": 1971,
+    "tasks": 154,
+    "usage_records": 0
+  },
+  "afterGui": {
+    "projects": 12,
+    "conversations": 16,
+    "messages": 1977,
+    "tasks": 158,
+    "usage_records": 0
+  },
+  "verification": {
+    "historyAndOwnershipPreserved": true,
+    "credentialsAndProtectedFilesPreserved": true,
+    "credentialMode0600": true,
+    "configuration": {
+      "nonGoalSettingsPreserved": true,
+      "goalIdentityAndConfigurationPreserved": true,
+      "goalProgressChanges": 0
+    },
+    "assetsPreserved": true,
+    "gui": {
+      "oldHistoryVisible": true,
+      "projectListVisible": true,
+      "existingModelListVisible": true,
+      "modelConfigurationReadable": true,
+      "originalChatRestored": true,
+      "stoppedGoalDeleteEntryCurrentlyVisible": false,
+      "goalAbsentInSelectedConversation": true,
+      "realUserGoalDeleted": false,
+      "scopedNativeDeleteAcceptancePassed": true
+    },
+    "singleAppAndHost": true,
+    "installerOpenCalls": 1,
+    "backupAndOldAppCleaned": true,
+    "zipUpdated": true,
+    "zipBytes": 81408464
+  },
+  "scope": "only changed goal deletion, related safeguards and installation data preservation",
+  "realUserGoalDeleted": false,
+  "realModelRequestSubmitted": false,
+  "localReceipt": "artifacts/nsh-deploy-d18-20261205/result.json"
+}
