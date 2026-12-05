@@ -4116,3 +4116,20 @@
 - 验证结果：独立result为complete/ok，历史表/ID/归属、非目标设置/目标身份、保护文件及凭据字节和权限、皮肤/图标/三段开屏保留；签名deep strict、实际代码与候选一致，单App/Host，安装器open一次。原有计数{'projects': 12, 'conversations': 16, 'messages': 1965, 'tasks': 150, 'usage_records': 0}，GUI后计数{'projects': 12, 'conversations': 16, 'messages': 1965, 'tasks': 150, 'usage_records': 0}，活动任务0；未为验收发送真实模型请求。GUI具体观察见脱敏证据docs/evidence/desktop/nsh-compact-goal-installed.json，独立回执artifacts/nsh-deploy-d17-20261204/result.json；本次文档回归276/276通过（artifacts/nsh-deploy-d17-20261204/docs.log），补记本句后再次最终复核。
 - 遗留问题：旧模型输入和原生采样回归限制未消除，不宣称全回归通过。确认聊天和模型均可读取后，仅清理本次停机备份及对应旧包，并更新同目录ZIP；其他历史备份、用户工作区及测试所有者文件未触碰。
 - 对应 Git 提交：唯一说明 `docs(N01-D17): record authorized compact goal bar installation`；查询 `git log --oneline --grep="record authorized compact goal bar installation"`。文档检查/差异核对后提交推送确认远端，应用安装与源码验收状态分开记录。
+
+
+## 2026-12-05 08:44:56 +08:00 | N01-D18 已停止目标删除入口
+
+- 修改或新增内容：目标终态删除入口不再由整个会话busy隐藏，点击仍交Host按目标任务及收尾状态检查；删除成功同步清缓存并拒绝已清目标的迟到旧快照。
+- 遇到的难题：截图目标已停止但仍有普通聊天/思考，不能据此认定当前聊天加载是假的；只读正式库看到已取消旧目标与不同后续任务，前端会话busy守卫与后端目标自身守卫不一致。缓存也可能让已删除目标切换后重现。
+- 处理方式：仅修目标UI和缓存，保留Host活跃/收尾冲突保护，不停止普通任务；若目标真的还在收尾仍显示明确失败提示。不自动删除用户目标，不重写聊天或文件。回归场景以隔离桥复现已停止目标及新普通任务并行，确认清理不调用tasks.cancel且切换不复现。
+- 验证结果：当前源码进行原生管理整套与完整核心回归，日志artifacts/computer-skills-recheck/goal-clear-ui.log、goal-clear-core.log；结果待收尾，不提前称通过。
+- 遗留问题：正式应用未安装/重启，当前用户目标未直接清除；完整验收尚未完成。
+- 对应 Git 提交：唯一说明 `fix(N01-D18): clear stopped goals independently of ordinary task activity`；查询 `git log --oneline --grep="clear stopped goals independently of ordinary task activity"`，验证后提交推送核对远端。
+
+- 按用户2026-12-05最新指示“以后改了什么测什么”，更新AGENTS测试规则及交付顺序，并补策略断言；不再默认全量（含安装更新），只有用户明确要求时才跑全量。已对本轮自有核心与原生整套进程及其子进程发送SIGTERM，未结束其他会话、正式沐码或用户任务；中止日志如实保留。D18后续仅测目标删除/缓存与Host保护及本次文档规则，原整套要求由此明确覆盖。
+
+- D18定向验收：同一原生用例对修复前HEAD预期失败1项，精确复现“已停止、普通聊天思考中、无clear-goal”（goal-clear-before.log）；对当前源码1/1通过（goal-clear-focused.log），清目标不调用tasks.cancel、不丢当前普通任务，切换不复现；合成桥还提供已清目标迟到快照，代码同时禁止旧目标重新attach。Host既有清理保护用例1/1（goal-clear-host-focused.log），测试规则及五条义务2/2（scoped-testing-policy.log）。此前中止整套不计作通过；仅保留与本次修改有关的验收，不继续旧基线采样、模型、手机等广泛回归。
+- 本次唯一提交说明更新为 `fix(N01-D18): restore stopped goal deletion with scoped verification`，包含按用户新要求调整的验证规则、相关断言及本次删除修复；不拆出或带入他人未跟踪文件。查询 `git log --oneline --grep="restore stopped goal deletion with scoped verification"`。仅需相关文档来源/审计规则复核后提交推送；正式应用仍未操作。
+
+- 按新范围执行相关文档检查7/7通过（goal-clear-related-docs.log）：测试策略、五项义务、日志字段及受影响来源链。仅复核本次相关项，未再运行276项文档套件或全核心。差异检查通过；本句补记后按同7项复核，随后提交推送核对远端。

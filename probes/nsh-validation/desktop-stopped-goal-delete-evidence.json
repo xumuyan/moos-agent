@@ -1,0 +1,89 @@
+{
+  "base": "8574b39316d5b799d30e8de0f966ca96aaf43a8e",
+  "previousInputs": {
+    "PLAN.md": "708d5b617d6667e18ec733aa5c2e9d7eedcc370160309ac4b24d6b734a4df7b3",
+    "operatelog.md": "8f1d767334a508f738b95b4856b025f09e80caa744cadaf8db2fe3833975b8fa",
+    "probes/nsh-validation/DesktopView.tsx": "924b746944861ac1b6c026c99ea0d763ad178c5ca557832ae8d894d26652ab2f",
+    "probes/nsh-validation/desktop-management-check.tsx": "bf5c2ed5b1ec3e9fe80d27dc94f7d9f536a84de94ad43c4b8acf732fac427b70",
+    "probes/nsh-validation/verify-desktop-theme.mjs": "2c612c1becbd32df976973d546ca45f0525676e9afc0ff333f8b16fd8f7da5ca",
+    "tests/nsh_composer_provenance.py": "58bac10f5439d6a176bf808ce81acae75a71d2a670db7306cfb0dd13cf4e1204",
+    "tests/test_nsh_desktop_appkit_chat.py": "656875f9b7fda94d458351952342f2db64c56f7da28a34f6d225ed94c852ba7b",
+    "tests/test_nsh_desktop_appkit_package.py": "d463fdb5e303ed2284d3bdc76b58acc7de73b89cebd2a2f552d4f8c0e86d23d3",
+    "AGENTS.md": "4592667b749318fa0e2b12fa29281690f19f63ac975dee32d72cafd37f820e3d",
+    "tests/test_repository_docs.py": "6842e1e29b3fdb70a0ffbe044661ba621fcae46981dedf69441bf8570687908e"
+  },
+  "inputs": {
+    "PLAN.md": {
+      "bytes": 400787,
+      "sha256": "ae6d0d87782fd823ba667bb1aa73a8756ae7440ae69b94930ffcfcf898edb369"
+    },
+    "operatelog.md": {
+      "bytes": 1208138,
+      "sha256": "f4f0b8ee9df98c4e57a792b73f7ea0f894b62bd6df6deb680306173a15caaa8e"
+    },
+    "probes/nsh-validation/DesktopView.tsx": {
+      "bytes": 145064,
+      "sha256": "570784daae3578b8432ea7d8b1d91771d0afe6126cd8b8e9665c11fbf2dd7bb2"
+    },
+    "probes/nsh-validation/desktop-management-check.tsx": {
+      "bytes": 49456,
+      "sha256": "ac28bb6057aa5a8d21d78365a71390d7864c8925d14d5c61c7e2829487e197f3"
+    },
+    "probes/nsh-validation/verify-desktop-theme.mjs": {
+      "bytes": 24227,
+      "sha256": "b803c901106ad532ca72b8e2e8d7f3bc9bdfd502c64ff7841951b692cf7da0b2"
+    },
+    "tests/nsh_composer_provenance.py": {
+      "bytes": 11590,
+      "sha256": "cb063be49c827626ddd3b98487e131a8ed84e8ff4bc7c9ccb2007101ddedc54b"
+    },
+    "tests/test_nsh_desktop_appkit_chat.py": {
+      "bytes": 54972,
+      "sha256": "e35801067324eb14d8b9661339722a2c5937d4a328470451d7c7851d43f0f74f"
+    },
+    "tests/test_nsh_desktop_appkit_package.py": {
+      "bytes": 10049,
+      "sha256": "bb5021b59c255eedb77ff6478d3349ffe89304a3a76fa73b8085b73ef70768ff"
+    },
+    "AGENTS.md": {
+      "bytes": 18858,
+      "sha256": "3fba283907678538a530ff2116ac17cab3673e98ed81239cd767368f5e5444f3"
+    },
+    "tests/test_repository_docs.py": {
+      "bytes": 220964,
+      "sha256": "ccee6b035eb7dbb27e1a56610b6737b9cb7bc85a8bee9cf91712b73099a283b3"
+    }
+  },
+  "validation": {
+    "status": "targeted acceptance passed under explicit user-scoped testing policy",
+    "beforeFix": {
+      "expectedFailure": true,
+      "log": "artifacts/computer-skills-recheck/goal-clear-before.log"
+    },
+    "native": {
+      "pass": 1,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-clear-focused.log"
+    },
+    "host": {
+      "pass": 1,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-clear-host-focused.log"
+    },
+    "policy": {
+      "pass": 2,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/scoped-testing-policy.log"
+    },
+    "broadSuites": "stopped by explicit user instruction; not counted as passed",
+    "scope": "only stopped-goal deletion, cache, server safeguards and changed documentation rules",
+    "documentation": {
+      "pass": 7,
+      "fail": 0,
+      "log": "artifacts/computer-skills-recheck/goal-clear-related-docs-final.log"
+    }
+  },
+  "installed": false,
+  "productionTouched": false,
+  "commitSubject": "fix(N01-D18): restore stopped goal deletion with scoped verification"
+}

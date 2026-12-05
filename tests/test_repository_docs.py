@@ -2359,6 +2359,14 @@ class RepositoryDocsTests(unittest.TestCase):
                 with self.subTest(term=term):
                     self.assertIn(term, rule)
 
+    def test_testing_policy_is_scoped_to_changed_and_directly_affected_parts(self):
+        rules = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertIn('本次改动及直接受影响部分', rules)
+        self.assertIn('开发、交付和安装更新均不默认运行全量测试', rules)
+        self.assertIn('只有用户明确要求时才运行全量测试', rules)
+        self.assertNotIn('相关测试、现有全部测试及对应实际验收必须全部通过', rules)
+        self.assertIn('运行本次相关测试与对应实际验收', rules)
+
     def test_log_records_required_audit_fields(self):
         text = (ROOT / 'operatelog.md').read_text(encoding='utf-8')
         self.assertRegex(text, r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \+08:00')

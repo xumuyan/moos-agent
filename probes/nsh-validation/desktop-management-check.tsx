@@ -770,3 +770,21 @@ for (const width of [680, 1240]) test(`compact waiting goal keeps the chat norma
  expect(geometry()['team-goal-status'].size.height).toBe(40);
  expect(records(app).some(call => call.name === 'tasks.submit' || call.name === 'tasks.cancel')).toBe(false);
 });
+
+
+test('a stopped goal can be removed while an unrelated ordinary turn runs, without cancellation or cached resurrection', async () => {
+ const app = await open('./StoppedGoalOrdinary.tsx', { width: 1240, height: 820, reducedMotion: true });
+ await app.waitFor('id:clear-goal');
+ await app.type('id:prompt', '继续普通聊天');await app.press('id:primary-action');
+ await app.waitFor('id:icon-stop');await app.waitFor('id:clear-goal');
+ await app.press('id:clear-goal');await app.waitUntil(() => !app.shows('id:team-goal-status'));
+ expect(app.shows('id:icon-stop')).toBe(true);
+ expect(records(app).filter(call => call.name === 'tasks.cancel')).toHaveLength(0);
+ expect(records(app).filter(call => call.name === 'sessions.manage' && (call.data as {action?:string}).action === 'clearGoal')).toHaveLength(1);
+ await app.press('id:project-隔离验收');await app.waitUntil(() => !app.shows('id:session-设计会话'));
+ await app.press('id:project-候选验收');await app.waitFor('id:session-设计会话');
+ expect(app.shows('id:team-goal-status')).toBe(false);
+ expect(records(app).filter(call => call.name === 'tasks.submit')).toHaveLength(1);
+ expect(records(app).filter(call => call.name === 'goal-clear-poll').every(call => (call.data as {taskId:string}).taskId !== 'previous-goal')).toBe(true);
+ await app.screenshot('stopped-goal-cleared-during-ordinary.png');
+});

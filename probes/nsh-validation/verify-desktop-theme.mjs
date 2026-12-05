@@ -90,6 +90,15 @@ if (management) {
   await writeFile(join(source, 'Plugins.tsx'), managementEntry(false, false, false, false, false, true));
   await writeFile(join(source, 'ConversationFlow.tsx'), managementEntry(false, false, false, false, true));
   await writeFile(join(source, 'GoalActive.tsx'), managementEntry(false, false, false, true));
+  await writeFile(join(source, 'StoppedGoalOrdinary.tsx'), managementEntry(false, false, false, true).replace('let browses = 0;', 'let browses = 0; let priorGoal: any; let cleared = false;').replace('return (await handle(data)).result;', `
+    const result = (await handle(data)).result;
+    if (result.teamGoal) { result.teamGoal = { ...result.teamGoal, taskId: 'previous-goal', status: 'paused', timing: { elapsedMs: 74000 } }; priorGoal = result.teamGoal; }
+    if (name === 'sessions.manage' && (data as any).action === 'clearGoal') cleared = true;
+    if (cleared && name === 'sessions.history') result.teamGoal = { ...priorGoal, status: 'running' };
+    if (name === 'tasks.events') record('goal-clear-poll', data);
+    if (name === 'tasks.events') Object.assign(result, { task: { ...result.task, status: 'running' }, terminal: false, hasMore: false, events: [] });
+    return result;`));
+
   const waiting = managementEntry(false, false, false, true).replace('return (await handle(data)).result;', `
     const result = (await handle(data)).result;
     const audit = '# 审核结论\\n\\n**当前目标尚未完成**。已核对现有成果，仍有待验收项目。\\n\\n' + '公开验收记录，按正常聊天阅读。'.repeat(160);

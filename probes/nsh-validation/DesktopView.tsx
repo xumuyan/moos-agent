@@ -165,10 +165,12 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   const goalHistory = signal<TaskRef | null>(null), goalEditor = signal<TeamGoal | null>(null);
   const goalAvailable = signal(false), goalSelected = signal(false), goalDetailsOpen = signal(false);
   const teamGoals = signal(new Map<string, TeamGoal>());
+  const clearedGoalIds = new Map<string, string>();
   function rememberGoal(scope: Scope, value: unknown, taskId?: string) {
     const goal = goalSnapshot(value, scope, taskId);
     if (!goal) return;
     const key = scopeKey(scope), before = teamGoals().get(key);
+    if (clearedGoalIds.get(key) === goal.id) return;
     if (before?.taskId === goal.taskId && before.round === goal.round && before.phase === goal.phase &&
         JSON.stringify(before.timing) === JSON.stringify(goal.timing) && before.status === goal.status && before.objective === goal.objective && before.revision === goal.revision && before.verifiedMembers === goal.verifiedMembers &&
         before.detailVersion === goal.detailVersion && before.toolPreviewLimited === goal.toolPreviewLimited && before.errorCode === goal.errorCode) return;
@@ -461,7 +463,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
         if (goalAvailable()) {
           rememberGoal(scope, page.teamGoal);
           const goal = goalSnapshot(page.teamGoal, scope);
-          if (goal && ['queued', 'running'].includes(goal.status)) controller.attach({ id: goal.taskId, ...scope, status: goal.status, errorCode: null }, goal.objective);
+          if (goal && clearedGoalIds.get(scopeKey(scope)) !== goal.id && ['queued', 'running'].includes(goal.status)) controller.attach({ id: goal.taskId, ...scope, status: goal.status, errorCode: null }, goal.objective);
         }
         historyState.set('ready');
         // Quiesce the queue until the selected history is available.
@@ -916,10 +918,17 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
   }
   async function clearGoal() {
     const current = controller.current;
-    if (!current || busy() || !['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()?.status ?? '')) return;
+    const goal = teamGoal();
+    if (!current || !goal || !['paused', 'blocked', 'waiting', 'completed'].includes(goal.status)) return;
     const scope = { ...current.scope }, key = scopeKey(scope);
     try {
       await transport('sessions.manage', { ...scope, action: 'clearGoal' });
+      clearedGoalIds.set(key, goal.id);
+      const cached = historyCache.get(key);
+      if (cached?.teamGoal?.id === goal.id) historyCache.set(key, { ...cached, teamGoal: undefined });
+      const page = historyPage();
+      if (page && scopeKey(page) === key && page.teamGoal?.id === goal.id) historyPage.set({ ...page, teamGoal: undefined });
+      if (teamGoals().get(key)?.id !== goal.id) return;
       const next = new Map(teamGoals()); next.delete(key); teamGoals.set(next);
       goalDetailsOpen.set(false); goalEditor.set(null);
     } catch { sessionError.set('目标仍在收尾或连接不可用，请稍后再删除。'); }
@@ -1649,7 +1658,7 @@ export function DesktopView(props: { ready?: (actions: DesktopActions) => void; 
                 style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} disabledStyle={{ opacity: .4 }}><Text style={menuLabel()}>Ⅱ</Text></Button>}
               {canResumeGoal() && <Button testID="team-goal-resume" accessibilityLabel="继续目标模式" onPress={resumeGoal} onLayout={measured('team-goal-resume')}
                 style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Text style={menuLabel()}>▷</Text></Button>}
-              {!busy() && ['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" accessibilityLabel="删除目标，保留聊天和文件" onPress={() => void clearGoal()}
+              {['paused', 'blocked', 'waiting', 'completed'].includes(teamGoal()!.status) && <Button testID="clear-goal" accessibilityLabel="删除目标，保留聊天和文件" onPress={() => void clearGoal()}
                 style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} hoverStyle={controlHover}><DesktopIcon name="trash" size={14} color={muted()} /></Button>}
               <Button testID="goal-bar-expand" accessibilityLabel="展开目标详情" onPress={() => goalDetailsOpen.set(true)}
                 style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Text style={menuLabel()}>↗</Text></Button>
